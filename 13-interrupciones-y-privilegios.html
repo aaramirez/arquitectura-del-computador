@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interrupciones y privilegios · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="interrupciones-y-privilegios">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 13 DE 14</span><h1>Entrada y salida, interrupciones y privilegios</h1><p class="lede">Hasta aquí el computador del curso solo sumaba su lista. Ahora gana un teclado, y con él aparecen tres preguntas que el hardware tiene que responder antes de que exista un sistema operativo: cómo habla el procesador con un dispositivo, cómo se entera de que pasó algo sin quedarse mirando y cómo impide que un programa toque lo que no le toca. Las respuestas son la E/S mapeada en memoria, las interrupciones y los modos de privilegio de RISC-V.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Buses y registros de dispositivo: del bus compartido a PCIe y USB, y la E/S mapeada en memoria</h2><div class="prose"><p>Hasta el capítulo 12, el computador del curso vivía encerrado: leía su programa y su lista, sumaba y se detenía en el <code>ebreak</code>. Ahora gana su primer dispositivo, un teclado.</p></div><div class="analogia"><b>Imagínalo así</b><p>Imagina la recepción de un edificio de oficinas con una pared de casilleros numerados. Cada empresa del edificio tiene dos o tres casilleros: en uno deja un papel que dice «tengo correspondencia» o «estoy ocupada», en otro deja la correspondencia misma, y en un tercero recibe instrucciones. La recepcionista no entra a las oficinas: lee y escribe casilleros. El procesador trabaja igual con sus dispositivos: no sabe cómo funciona por dentro un disco o una tarjeta de red, solo lee y escribe unos pocos registros con dirección conocida.</p></div><div class="prose"><p>Cada dispositivo tiene un <b>controlador de dispositivo</b> (<i>device controller</i>), un circuito propio que se encarga de los detalles físicos (la matriz de teclas, el motor de un disco, la señal de un cable de red) y que le presenta al procesador unos pocos <b>registros de dispositivo</b> (<i>device registers</i>). Casi siempre hay tres clases:</p><ul><li>un registro de <b>estado</b> (<i>status</i>), que dice si el dispositivo está listo, ocupado o tuvo un error;</li><li>un registro de <b>control</b> (<i>control</i>), donde el procesador escribe órdenes, como «empieza» o «avísame cuando termines»;</li><li>un registro de <b>datos</b> (<i>data</i>), por donde pasa el byte o la palabra que se lee o se escribe.</li></ul><p>No confundas el controlador, que es hardware, con el <b>manejador de dispositivo</b> (<i>device driver</i>, o simplemente <i>driver</i>), que es el programa del sistema operativo que sabe usar esos registros. Este capítulo trata lo primero; lo segundo está en <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>.</p><h3>El bus: el pasillo por donde viajan los datos</h3><p>Un <b>bus</b> (<i>bus</i>) es el conjunto de cables y reglas por los que se comunican el procesador, la memoria y los controladores. Los primeros computadores personales (PC, <i>personal computers</i>) usaban un <b>bus compartido</b> (<i>shared bus</i>), cables paralelos a los que se conectaban todos, con un árbitro que decidía quién hablaba. El bus PCI (<i>Peripheral Component Interconnect</i>, interconexión de componentes periféricos), de 1992, repartía así unos 133 MB/s entre todas las tarjetas.</p><p>A frecuencias altas, los bits de los distintos cables de un bus paralelo llegan desfasados. Por eso los buses de hoy son <b>seriales y punto a punto</b>. <b>PCIe</b> (<i>PCI Express</i>), de comienzos de los 2000, une cada dispositivo con el procesador por uno o varios <b>carriles</b> (<i>lanes</i>): 16 para una tarjeta gráfica (x16), 4 para un disco NVMe (x4; <i>NVM Express</i>, el protocolo de los discos de estado sólido). Cada generación ha duplicado, más o menos, la velocidad por carril. <b>USB</b> (<i>Universal Serial Bus</i>, bus serial universal), de 1996, conecta lo que se enchufa por fuera, en árbol, a un <b>controlador anfitrión</b> (<i>host controller</i>) que a su vez es un dispositivo PCIe.</p><h3>E/S mapeada en memoria</h3><p>¿Cómo lee el procesador un registro de dispositivo? Hay dos maneras. La arquitectura x86 tiene un espacio de direcciones aparte para la entrada y salida, con instrucciones propias (<code>in</code> y <code>out</code>): es la <b>E/S por puertos</b> (<i>port-mapped I/O</i>). RISC-V, ARM y casi todos los diseños nuevos usan la <b>E/S mapeada en memoria</b> (<i>memory-mapped I/O</i>, MMIO): los registros de dispositivo tienen direcciones dentro del mismo espacio que la memoria, y se leen y escriben con las instrucciones de siempre, <code>lw</code> y <code>sw</code>. El circuito que decodifica las direcciones decide si una dirección va a la RAM (<i>Random Access Memory</i>, memoria de acceso aleatorio) o a un dispositivo.</p><p>En el computador del curso, el código empieza en 0x00 y la lista está desde 0x100, como en el mapa del <a href="07-funciones-y-pila.html">capítulo 7</a>. El teclado ocupa dos registros de 32 bits en la dirección <b>0x1000_0000</b>:</p><div class="tbl"><table><thead><tr><th>Dirección</th><th>Registro</th><th>Qué contiene</th></tr></thead><tbody><tr><td>0x1000_0000</td><td>ESTADO</td><td>bit 0 = LISTO (hay una tecla esperando); bit 1 = AVISA (el teclado interrumpe cuando llega una tecla)</td></tr><tr><td>0x1000_0004</td><td>DATO</td><td>el código ASCII (<i>American Standard Code for Information Interchange</i>) de la última tecla; leerlo apaga LISTO</td></tr></tbody></table></div><p>Leer el teclado es un <code>lw</code> a 0x1000_0004, igual que leer <code>lista[0]</code>, con una diferencia: esa dirección <b>no pasa por la caché</b> del capítulo 12. Si la caché guardara una copia de DATO, el procesador leería siempre la tecla vieja.</p></div><figure class="fig fig-arquitectura" id="13-diagrama-1"><div class="lienzo"><svg viewBox="0 0 910 430" style="min-width:720px" role="img" aria-label="El computador del curso conectado a sus buses: el procesador con su caché unido a la memoria y al complejo raíz PCIe, del que salen carriles x16 a la tarjeta gráfica, x4 a un disco NVMe y x1 al controlador USB, que atiende al teclado y al ratón. A la derecha, el mapa de memoria: el programa de la lista desde 0x00, la lista desde 0x100, el manejador en 0x200, el búfer del teclado en 0x300 y los registros ESTADO y DATO del teclado en 0x1000_0000 y 0x1000_0004, que no pasan por la caché. El modo U solo puede usar la región del programa y la lista." xmlns="http://www.w3.org/2000/svg">
+
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">BUSES DEL COMPUTADOR DEL CURSO</text>
+<rect x="30.0" y="44.0" width="200.0" height="64.0" rx="6" class="c-red"/>
+<text x="130.0" y="70.0" class="t t-b" text-anchor="middle">Procesador</text>
+<text x="130.0" y="90.0" class="t t-s" text-anchor="middle">núcleo RV32I + caché</text>
+<rect x="30.0" y="150.0" width="200.0" height="54.0" rx="6" class="c-enl"/>
+<text x="130.0" y="174.0" class="t t-b" text-anchor="middle">Memoria principal</text>
+<text x="130.0" y="192.0" class="t t-s t-m" text-anchor="middle">(RAM)</text>
+<line x1="130.0" y1="108.0" x2="130.0" y2="150.0" class="ln" style="stroke-width:3"/>
+<rect x="300.0" y="44.0" width="200.0" height="64.0" rx="6" class="caja"/>
+<text x="400.0" y="70.0" class="t t-b" text-anchor="middle">Complejo raíz PCIe</text>
+<text x="400.0" y="90.0" class="t t-s t-m" text-anchor="middle">(root complex)</text>
+<line x1="230.0" y1="76.0" x2="300.0" y2="76.0" class="ln" style="stroke-width:3"/>
+<rect x="190.0" y="250.0" width="120.0" height="50.0" rx="6" class="c-fis"/>
+<text x="250.0" y="280.0" class="t t-s t-b" text-anchor="middle">Tarjeta gráfica</text>
+<path d="M400 108 C400 170 250 180 250 250" class="ln" style="stroke-width:6"/>
+<text x="258.0" y="242.0" class="t t-s t-mono t-b" text-anchor="start">x16</text>
+<rect x="320.0" y="250.0" width="120.0" height="50.0" rx="6" class="c-fis"/>
+<text x="380.0" y="280.0" class="t t-s t-b" text-anchor="middle">Disco NVMe</text>
+<path d="M400 108 C400 170 380 180 380 250" class="ln" style="stroke-width:3.5"/>
+<text x="388.0" y="242.0" class="t t-s t-mono t-b" text-anchor="start">x4</text>
+<rect x="450.0" y="250.0" width="120.0" height="50.0" rx="6" class="c-fis"/>
+<text x="510.0" y="280.0" class="t t-s t-b" text-anchor="middle">Controlador USB</text>
+<path d="M400 108 C400 170 510 180 510 250" class="ln" style="stroke-width:1.6"/>
+<text x="518.0" y="242.0" class="t t-s t-mono t-b" text-anchor="start">x1</text>
+<rect x="410.0" y="350.0" width="90.0" height="36.0" rx="6" class="caja"/>
+<text x="455.0" y="373.0" class="t t-s" text-anchor="middle">Teclado</text>
+<line x1="510.0" y1="300.0" x2="455.0" y2="350.0" class="ln ln-d"/>
+<rect x="520.0" y="350.0" width="90.0" height="36.0" rx="6" class="caja"/>
+<text x="565.0" y="373.0" class="t t-s" text-anchor="middle">Ratón</text>
+<line x1="510.0" y1="300.0" x2="565.0" y2="350.0" class="ln ln-d"/>
+<text x="300.0" y="410.0" class="t t-s t-m" text-anchor="start">PCIe: serial, punto a punto, por carriles</text>
+<text x="30.0" y="410.0" class="t t-s t-m" text-anchor="start">USB: en árbol, bajo un controlador anfitrión</text>
+<text x="640.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">MAPA DE MEMORIA</text>
+<rect x="650.0" y="44.0" width="150.0" height="36.0" rx="4" class="d-sis"/>
+<text x="725.0" y="66.0" class="t t-s" text-anchor="middle">DATO del teclado</text>
+<text x="642.0" y="66.0" class="t t-s t-mono" text-anchor="end">0x1000_0004</text>
+<rect x="650.0" y="84.0" width="150.0" height="36.0" rx="4" class="d-sis"/>
+<text x="725.0" y="106.0" class="t t-s" text-anchor="middle">ESTADO del teclado</text>
+<text x="642.0" y="106.0" class="t t-s t-mono" text-anchor="end">0x1000_0000</text>
+<text x="725.0" y="151.0" class="t t-s t-m" text-anchor="middle">… sin uso …</text>
+<rect x="650.0" y="174.0" width="150.0" height="36.0" rx="4" class="c-red"/>
+<text x="725.0" y="196.0" class="t t-s" text-anchor="middle">búfer del teclado</text>
+<text x="642.0" y="196.0" class="t t-s t-mono" text-anchor="end">0x300</text>
+<rect x="650.0" y="214.0" width="150.0" height="36.0" rx="4" class="c-red"/>
+<text x="725.0" y="236.0" class="t t-s" text-anchor="middle">manejador (modo M)</text>
+<text x="642.0" y="236.0" class="t t-s t-mono" text-anchor="end">0x200</text>
+<rect x="650.0" y="254.0" width="150.0" height="40.0" rx="4" class="c-enl"/>
+<text x="725.0" y="278.0" class="t t-s" text-anchor="middle">la lista: 3, 7, 1, 9, 5</text>
+<text x="642.0" y="278.0" class="t t-s t-mono" text-anchor="end">0x100</text>
+<rect x="650.0" y="298.0" width="150.0" height="40.0" rx="4" class="c-enl"/>
+<text x="725.0" y="322.0" class="t t-s" text-anchor="middle">programa de la lista</text>
+<text x="642.0" y="322.0" class="t t-s t-mono" text-anchor="end">0x00</text>
+<text x="725.0" y="358.0" class="t t-xs t-m" text-anchor="middle">direcciones crecen hacia arriba</text>
+<path d="M808 44 h8 V120 h-8" class="ln"/>
+<text x="820.0" y="78.0" class="t t-xs t-m" text-anchor="start">no pasa</text>
+<text x="820.0" y="91.0" class="t t-xs t-m" text-anchor="start">por la caché</text>
+<path d="M808 254 h8 V338 h-8" class="ln s-enl"/>
+<text x="820.0" y="292.0" class="t t-xs k-enl t-b" text-anchor="start">modo U</text>
+<text x="820.0" y="305.0" class="t t-xs k-enl" text-anchor="start">(PMP)</text>
+</svg></div><figcaption><b>El computador del curso conectado al mundo.</b> A la izquierda, el procesador con su caché y la memoria principal, unidos al complejo raíz de PCIe, del que salen carriles hacia una tarjeta gráfica (x16), un disco NVMe (x4) y el controlador USB (x1), que a su vez atiende al teclado y al ratón. A la derecha, el mapa de memoria del computador del curso: el código desde 0x00, la lista desde 0x100, el manejador de interrupciones en 0x200, el búfer del teclado en 0x300 y, muy arriba, los dos registros del teclado en 0x1000_0000 y 0x1000_0004, en una región que no pasa por la caché.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira los dispositivos que cuelgan de los buses de tu equipo</h3></div><p>Vas a listar los controladores conectados a PCIe y a USB. Son comandos de solo lectura; en macOS tardan unos segundos.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-PnpDevice -PresentOnly</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Get-PnpDevice -PresentOnly | Group-Object Class | Sort-Object Count -Descending</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>system_profiler SPPCIDataType SPUSBDataType</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>system_profiler SPUSBHostDataType</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>lspci</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>lsusb</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Cuenta cuántos dispositivos aparecen. En macOS 15 la lista USB suele salir vacía con <code>SPUSBDataType</code>: usa la segunda línea.</span></li><li><span>Busca el controlador USB anfitrión («Concentrador raíz USB» en Windows en español) y, debajo, tu teclado o tu ratón.</span></li></ol><p><b>Qué observar:</b> que hay muchos más controladores de los que ves por fuera: puentes, audio, energía, sensores. En Windows, la clase <code>System</code> suele ser la más numerosa. Todos se le presentan al procesador igual, como unos pocos registros en alguna dirección; en Linux, <code>lspci -v</code> muestra esas regiones (<i>Memory at …</i>).</p></div></section>
+<section><h2>Sondeo, interrupciones y DMA vistos desde el hardware (cómo los usa el núcleo está en Sistemas operativos)</h2><div class="prose"><p>Llegó una tecla. ¿Cómo se entera el procesador? Hay tres maneras, y conviene compararlas con algo cotidiano.</p></div><div class="analogia"><b>Imagínalo así</b><p>Pediste una pizza. Puedes asomarte a la ventana cada minuto para ver si llegó el repartidor: no haces otra cosa en toda la tarde. Puedes seguir trabajando y esperar el timbre: cuando suena, dejas lo que estás haciendo, abres y vuelves. O, si pediste el mercado de la semana, puedes dejarle la llave al repartidor para que guarde todo en la despensa y te toque el timbre una sola vez, al final. Son el sondeo, la interrupción y el acceso directo a memoria.</p></div><div class="prose"><p><b>Sondeo</b> (<i>polling</i>). El procesador lee el registro de estado una y otra vez hasta que el dispositivo está listo. Con el teclado del curso, en ensamblador de RISC-V:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">        lui   t2, 0x10000        # t2 = 0x1000_0000, la dirección del teclado</span>
+<span class="ln">espera: lw    t1, 0(t2)          # lee ESTADO</span>
+<span class="ln">        andi  t1, t1, 1          # se queda con el bit LISTO</span>
+<span class="ln">        beq   t1, x0, espera     # si no hay tecla, vuelve a mirar</span>
+<span class="ln">        lw    t1, 4(t2)          # lee DATO: el código de la tecla</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Es simple, pero mientras gira en <code>espera</code> el procesador no suma ninguna lista, y aunque mire solo de vez en cuando, tiene que mirar seguido, haya o no algo que leer.</p><p><b>Interrupción</b> (<i>interrupt</i>). El dispositivo tiene una línea propia hacia el procesador. Cuando llega una tecla, el controlador la activa. El procesador, que estaba ejecutando otra cosa, termina la instrucción en curso, guarda dónde iba y salta a un <b>manejador de interrupción</b> (<i>interrupt handler</i>), un trozo de código que lee la tecla y vuelve al programa interrumpido. El costo aparece solo cuando pasa algo, pero cada interrupción cuesta cientos de ciclos entre guardar, atender y volver.</p><p>Las líneas no llegan directo al núcleo: pasan por un <b>controlador de interrupciones</b> (<i>interrupt controller</i>) que las ordena por prioridad y avisa al núcleo que corresponde. En RISC-V se llama <b>PLIC</b> (<i>Platform-Level Interrupt Controller</i>, controlador de interrupciones de la plataforma). En PCIe ni siquiera hay cables: un dispositivo interrumpe escribiendo un mensaje en una dirección especial, lo que se llama <b>MSI</b> (<i>Message Signaled Interrupts</i>, interrupciones señaladas por mensaje).</p><p><b>DMA</b> (<i>Direct Memory Access</i>, acceso directo a memoria). Para un disco o una tarjeta de red, una interrupción por cada palabra sería impagable. Con DMA, el procesador le escribe al controlador un <b>descriptor</b> (<i>descriptor</i>): «copia 4.096 bytes desde el disco a la dirección tal de la memoria». El controlador se convierte en <b>maestro del bus</b> (<i>bus master</i>), mueve los datos él solo, palabra por palabra, y al terminar interrumpe una vez. El procesador gasta ciclos en preparar el descriptor y en atender esa interrupción final, y nada en el medio. El bus y la memoria sí trabajan, y a veces el procesador tiene que esperar su turno para usarlos.</p><p>El DMA trae dos problemas. Si el controlador escribe un dato que el procesador tiene en su caché, la copia queda vieja y alguien tiene que mantener la coherencia. Y un dispositivo que escribe donde quiere es peligroso, así que los chips modernos ponen una <b>IOMMU</b> (<i>I/O Memory Management Unit</i>, unidad de gestión de memoria de E/S) que limita dónde escribe cada uno.</p></div><figure class="fig fig-comparacion" id="13-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 430" style="min-width:680px" role="img" aria-label="Tres líneas de tiempo para recibir cuatro palabras de un dispositivo. Con sondeo, el procesador pasa casi todo el tiempo en el ciclo de espera y copia cada palabra cuando llega. Con interrupciones, el procesador ejecuta el programa de la lista y cada palabra le cuesta una franja del manejador: cuatro interrupciones. Con DMA, el procesador prepara un descriptor al principio, sigue con su programa, el controlador mueve las cuatro palabras por el bus y una sola interrupción avisa al final." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a13d2-ln" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">RECIBIR 16 BYTES (4 PALABRAS) DEL DISPOSITIVO: QUIÉN TRABAJA EN CADA MOMENTO</text>
+<text x="20.0" y="90.0" class="t t-b" text-anchor="start">Sondeo</text>
+<text x="205.0" y="79.0" class="t t-xs t-m" text-anchor="end">procesador</text>
+<text x="205.0" y="112.0" class="t t-xs t-m" text-anchor="end">bus</text>
+<rect x="215.0" y="64.0" width="625.0" height="22.0" rx="3" class="caja"/>
+<rect x="215.0" y="100.0" width="625.0" height="16.0" rx="3" class="caja"/>
+<rect x="215.0" y="64.0" width="500.0" height="22.0" rx="3" class="c-fis"/>
+<rect x="327.5" y="64.0" width="16.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="327.5" y="100.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="452.5" y="64.0" width="16.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="452.5" y="100.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="577.5" y="64.0" width="16.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="577.5" y="100.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="702.5" y="64.0" width="16.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="702.5" y="100.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="731.0" y="64.0" width="109.0" height="22.0" rx="3" class="c-red"/>
+<text x="265.0" y="79.0" class="t t-xs" text-anchor="start">ciclo espera</text>
+<text x="777.5" y="79.0" class="t t-xs" text-anchor="middle">programa</text>
+<text x="20.0" y="195.0" class="t t-b" text-anchor="start">Interrupción</text>
+<text x="205.0" y="184.0" class="t t-xs t-m" text-anchor="end">procesador</text>
+<text x="205.0" y="217.0" class="t t-xs t-m" text-anchor="end">bus</text>
+<rect x="215.0" y="169.0" width="625.0" height="22.0" rx="3" class="caja"/>
+<rect x="215.0" y="205.0" width="625.0" height="16.0" rx="3" class="caja"/>
+<rect x="215.0" y="169.0" width="625.0" height="22.0" rx="3" class="c-red"/>
+<rect x="327.5" y="169.0" width="40.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="341.5" y="205.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="452.5" y="169.0" width="40.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="466.5" y="205.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="577.5" y="169.0" width="40.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="591.5" y="205.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="702.5" y="169.0" width="40.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="716.5" y="205.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<text x="265.0" y="184.0" class="t t-xs" text-anchor="middle">programa</text>
+<text x="347.5" y="161.0" class="t t-xs k-apl t-b" text-anchor="start">manejador ×4</text>
+<text x="20.0" y="300.0" class="t t-b" text-anchor="start">DMA</text>
+<text x="205.0" y="289.0" class="t t-xs t-m" text-anchor="end">procesador</text>
+<text x="205.0" y="322.0" class="t t-xs t-m" text-anchor="end">bus</text>
+<rect x="215.0" y="274.0" width="625.0" height="22.0" rx="3" class="caja"/>
+<rect x="215.0" y="310.0" width="625.0" height="16.0" rx="3" class="caja"/>
+<rect x="215.0" y="274.0" width="625.0" height="22.0" rx="3" class="c-red"/>
+<rect x="227.5" y="274.0" width="44.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="752.5" y="274.0" width="40.0" height="22.0" rx="2" class="c-apl"/>
+<rect x="327.5" y="310.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="452.5" y="310.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="577.5" y="310.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<rect x="702.5" y="310.0" width="16.0" height="16.0" rx="2" class="c-enl"/>
+<text x="227.5" y="266.0" class="t t-xs k-apl t-b" text-anchor="start">descriptor</text>
+<text x="752.5" y="266.0" class="t t-xs k-apl t-b" text-anchor="start">1 interrupción</text>
+<text x="496.2" y="289.0" class="t t-xs" text-anchor="middle">programa</text>
+<text x="515.0" y="339.0" class="t t-xs k-enl" text-anchor="middle">el controlador mueve las palabras solo</text>
+<line x1="215.0" y1="372.0" x2="840.0" y2="372.0" class="ln" marker-end="url(#a13d2-ln)"/>
+<text x="840.0" y="390.0" class="t t-xs t-m" text-anchor="end">tiempo</text>
+<line x1="335.5" y1="366.0" x2="335.5" y2="378.0" class="ln"/>
+<line x1="460.5" y1="366.0" x2="460.5" y2="378.0" class="ln"/>
+<line x1="585.5" y1="366.0" x2="585.5" y2="378.0" class="ln"/>
+<line x1="710.5" y1="366.0" x2="710.5" y2="378.0" class="ln"/>
+<text x="327.5" y="390.0" class="t t-xs t-m" text-anchor="start">llegan las palabras</text>
+<rect x="20.0" y="404.0" width="14.0" height="14.0" rx="3" class="c-fis"/>
+<text x="40.0" y="415.0" class="t t-s" text-anchor="start">sondeo (ciclo espera)</text>
+<rect x="225.0" y="404.0" width="14.0" height="14.0" rx="3" class="c-red"/>
+<text x="245.0" y="415.0" class="t t-s" text-anchor="start">programa de la lista</text>
+<rect x="430.0" y="404.0" width="14.0" height="14.0" rx="3" class="c-apl"/>
+<text x="450.0" y="415.0" class="t t-s" text-anchor="start">copia, manejador o descriptor</text>
+<rect x="635.0" y="404.0" width="14.0" height="14.0" rx="3" class="c-enl"/>
+<text x="655.0" y="415.0" class="t t-s" text-anchor="start">transferencia por el bus</text>
+</svg></div><figcaption><b>Tres maneras de recibir 16 bytes del dispositivo.</b> Tres líneas de tiempo, una por técnica, con el procesador arriba y el bus abajo. Con sondeo, el procesador pasa casi todo el tiempo en el ciclo <code>espera</code> (naranja) y solo copia cuando hay dato. Con interrupciones, el procesador ejecuta el programa de la lista (azul) y cada palabra que llega le cuesta una franja del manejador (rosa): cuatro interrupciones para cuatro palabras. Con DMA, el procesador prepara un descriptor al principio, sigue con su programa, el controlador mueve las cuatro palabras por el bus (verde) y una sola interrupción avisa al final.</figcaption></figure><div class="lab" id="13-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Sondeo, interrupción o DMA: mueve la velocidad del dispositivo y mira cuántos ciclos gasta el procesador en cada caso</h3></div><p class="hint">Elige un dispositivo o mueve su velocidad, del teclado al disco más rápido, y mira qué fracción de un procesador de 1 GHz se va en atenderlo con cada técnica. Baja la actividad del dispositivo y fíjate cuál de las tres sigue gastando lo mismo. Agranda el bloque de DMA y mira cuándo un disco rápido deja de ahogar al procesador.</p><style>
+[id="13-lab-2"] .a13b-barras{display:grid;gap:10px}
+[id="13-lab-2"] .a13b-fila{display:grid;grid-template-columns:minmax(90px,120px) 1fr minmax(78px,auto);gap:10px;align-items:center;font:500 .86rem var(--f-display)}
+[id="13-lab-2"] .a13b-pista{position:relative;height:26px;border-radius:6px;background:var(--paper);border:1px solid var(--line);overflow:hidden}
+[id="13-lab-2"] .a13b-pista i{position:absolute;left:0;top:0;bottom:0;border-radius:5px 0 0 5px;transition:width .25s}
+[id="13-lab-2"] .a13b-pista i.lleno{border-radius:5px;background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.35) 6px 12px)}
+[id="13-lab-2"] .a13b-val{font:600 .86rem var(--f-mono);text-align:right;white-space:nowrap}
+[id="13-lab-2"] .a13b-val.warn{color:var(--warm)}
+[id="13-lab-2"] .a13b-esc{display:flex;justify-content:space-between;font:500 .72rem var(--f-mono);color:var(--muted);margin-left:calc(min(120px,30%) + 10px);margin-right:calc(78px + 10px)}
+@media (prefers-reduced-motion: reduce){[id="13-lab-2"] .a13b-pista i{transition:none}}
+</style>
+<div class="btns" role="group" aria-label="Dispositivos de ejemplo">
+  <button type="button" data-dev="teclado">Teclado</button>
+  <button type="button" data-dev="audio">Audio</button>
+  <button type="button" data-dev="red">Red de 1 Gbit/s</button>
+  <button type="button" data-dev="ssd">Disco NVMe</button>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="c13l2-tasa">Velocidad del dispositivo</label><output id="c13l2-tasa-o"></output><input type="range" id="c13l2-tasa" min="0" max="100" step="1" value="53"></div>
+  <div class="ctl"><label for="c13l2-act">Tiempo que el dispositivo está activo</label><output id="c13l2-act-o"></output><input type="range" id="c13l2-act" min="1" max="100" step="1" value="100"></div>
+  <div class="ctl"><label for="c13l2-blq">Bloque de DMA</label><output id="c13l2-blq-o"></output><input type="range" id="c13l2-blq" min="9" max="20" step="1" value="12"></div>
+</div>
+<div class="a13b-barras" aria-hidden="true">
+  <div class="a13b-fila"><span>Sondeo</span><div class="a13b-pista"><i id="c13l2-b0" style="background:var(--c-fis)"></i></div><span class="a13b-val" id="c13l2-v0"></span></div>
+  <div class="a13b-fila"><span>Interrupción</span><div class="a13b-pista"><i id="c13l2-b1" style="background:var(--c-apl)"></i></div><span class="a13b-val" id="c13l2-v1"></span></div>
+  <div class="a13b-fila"><span>DMA</span><div class="a13b-pista"><i id="c13l2-b2" style="background:var(--c-enl)"></i></div><span class="a13b-val" id="c13l2-v2"></span></div>
+  <div class="a13b-esc"><span>0 %</span><span>50 %</span><span>100 % del procesador</span></div>
+</div>
+<p class="hint">Supuestos del laboratorio: procesador de 1 GHz; cada consulta de sondeo cuesta 400 ciclos y se sondea al menos 100 veces por segundo; cada interrupción cuesta 600 ciclos y trae una palabra de 4 bytes; con DMA, preparar el descriptor cuesta 2.000 ciclos y hay una interrupción de 600 ciclos al final de cada bloque.</p>
+<div class="readout texto" id="c13l2-out" aria-live="polite"></div></div><div class="prose"><p>Las tres conviven: un sensor lento se sondea, un teclado interrumpe, un disco usa DMA, y una tarjeta de red muy cargada se sondea, porque siempre hay algo que leer. Cuál elegir lo decide el núcleo: está en el capítulo de entrada y salida de <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>.</p></div></section>
+<section><h2>Excepciones, trampas e interrupciones: el vector, guardar el estado y saltar al manejador</h2><div class="prose"><p>También el propio programa puede provocar el salto: una instrucción que no existe, una lectura en una dirección prohibida o el <code>ebreak</code> con que termina el programa de la lista. RISC-V usa tres palabras con significado preciso:</p><ul><li><b>Excepción</b> (<i>exception</i>): un evento <b>síncrono</b>, causado por la instrucción que se está ejecutando. Si se vuelve a ejecutar la misma instrucción con el mismo estado, vuelve a ocurrir.</li><li><b>Interrupción</b> (<i>interrupt</i>): un evento <b>asíncrono</b>, que viene de afuera (un dispositivo, un temporizador, otro núcleo) y no tiene que ver con la instrucción en curso.</li><li><b>Trampa</b> (<i>trap</i>): el salto mismo, la transferencia de control a un manejador, sea por una excepción o por una interrupción (en x86, <i>trap</i> es un tipo de excepción).</li></ul><h3>Los registros de control y estado</h3><p>Para atender una trampa, el procesador tiene unos registros especiales, aparte de los 32 enteros del capítulo 6, llamados <b>CSR</b> (<i>Control and Status Registers</i>, registros de control y estado) y se leen y escriben con instrucciones propias, como <code>csrr</code> (leer) y <code>csrw</code> (escribir). Los del modo máquina empiezan con <code>m</code>:</p><ul><li><code>mtvec</code> (<i>trap vector</i>): la dirección del manejador. En el computador del curso, 0x200.</li><li><code>mepc</code> (<i>exception program counter</i>): dónde iba el programa cuando llegó la trampa.</li><li><code>mcause</code>: la causa. El bit más alto dice si es interrupción (1) o excepción (0) y el resto, el código.</li><li><code>mtval</code>: un dato extra, como la dirección que falló o los bits de la instrucción inválida.</li><li><code>mstatus</code>: el estado global, con <code>MIE</code> (interrupciones habilitadas), <code>MPIE</code> (cómo estaba <code>MIE</code> antes) y <code>MPP</code> (el modo en que estaba el procesador).</li><li><code>mie</code> y <code>mip</code>: qué interrupciones están habilitadas y cuáles pendientes, una por bit.</li><li><code>mscratch</code>: un registro libre para que el manejador guarde algo al entrar.</li></ul><p>Algunos códigos de <code>mcause</code> que aparecen en este capítulo:</p><div class="tbl"><table><thead><tr><th>Código</th><th>Tipo</th><th>Causa</th></tr></thead><tbody><tr><td>2</td><td>excepción</td><td>instrucción ilegal</td></tr><tr><td>3</td><td>excepción</td><td>punto de ruptura (<code>ebreak</code>)</td></tr><tr><td>5 y 7</td><td>excepción</td><td>lectura o escritura en una dirección prohibida</td></tr><tr><td>8, 9 y 11</td><td>excepción</td><td><code>ecall</code> desde el modo U, S o M</td></tr><tr><td>12, 13 y 15</td><td>excepción</td><td>fallo de página al buscar una instrucción, al leer o al escribir</td></tr><tr><td>7</td><td>interrupción</td><td>temporizador del modo M</td></tr><tr><td>11</td><td>interrupción</td><td>interrupción externa del modo M (el PLIC, el teclado)</td></tr></tbody></table></div><h3>Qué hace el hardware, en un solo paso</h3><p>Cuando el procesador decide tomar una trampa, hace todo esto a la vez, entre una instrucción y la siguiente, sin ejecutar ni una instrucción de software:</p><ol class="steps"><li><span>Guarda en <code>mepc</code> la dirección de la instrucción que no llegó a completarse: la que falló, en una excepción, o la siguiente que tocaba, en una interrupción.</span></li><li><span>Escribe la causa en <code>mcause</code> y el dato extra en <code>mtval</code>.</span></li><li><span>Copia <code>MIE</code> en <code>MPIE</code> y pone <code>MIE</code> en 0: el manejador empieza con las interrupciones apagadas, para que otra no lo interrumpa antes de guardar lo que necesita.</span></li><li><span>Anota en <code>MPP</code> el modo en que estaba y pasa al modo máquina.</span></li><li><span>Pone en el contador de programa la dirección de <code>mtvec</code>.</span></li></ol><p>Si <code>mtvec</code> está en <b>modo vectorizado</b> (<i>vectored</i>), las interrupciones no saltan todas a la misma dirección: van a la base más cuatro veces la causa. Con la base en 0x200, la interrupción externa (causa 11) salta a 0x200 + 4 × 11 = 0x22C, donde suele haber un salto al manejador específico. Las excepciones siempre van a la base.</p><p>El regreso lo hace una sola instrucción, <code>mret</code> (<i>machine return</i>), que deshace el paso 3 y el 4: vuelve al modo guardado en <code>MPP</code>, restaura <code>MIE</code> desde <code>MPIE</code> y salta a la dirección de <code>mepc</code>.</p><p>Para el teclado del curso, el manejador más corto posible es este:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">manejador:                    # 0x200: mtvec apunta aquí</span>
+<span class="ln">        csrw  mscratch, t1    # guarda t1, el único registro que va a usar</span>
+<span class="ln">        lui   t1, 0x10000     # t1 = 0x1000_0000, el teclado</span>
+<span class="ln">        lw    t1, 4(t1)       # lee DATO: la tecla; el teclado apaga LISTO y baja su línea</span>
+<span class="ln">        sb    t1, 0x300(x0)   # deja la tecla en el búfer, en 0x300</span>
+<span class="ln">        csrr  t1, mscratch    # recupera t1 tal como estaba</span>
+<span class="ln">        mret                  # vuelve al programa interrumpido</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La regla de oro del manejador es <b>no dejar rastro</b>: todo registro que toque tiene que quedar como estaba. Este usa solo <code>t1</code> y lo guarda en <code>mscratch</code>. Y solo sirve para el teclado: el <code>ebreak</code> en 0x1C también saltaría a 0x200, leería el teclado y <code>mret</code> volvería al mismo <code>ebreak</code>. El del curso revisa <code>mcause</code> primero, como en el laboratorio de privilegios; uno de verdad, además, guarda decenas de registros en una pila propia.</p></div><figure class="fig fig-flujo" id="13-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 500" style="min-width:720px" role="img" aria-label="Diagrama de secuencia de una interrupción del teclado. Participantes: teclado, PLIC, núcleo, CSR y manejador. 1, el teclado guarda 0x41 en DATO y activa su línea. 2, el PLIC marca pendiente la interrupción externa. 3, el núcleo termina add en 0x0C y guarda mepc igual a 0x10, mcause igual a 0x8000000B, MPP igual a U y MIE en 0. 4, salta a mtvec, 0x200, en modo M. 5, el manejador lee DATO, lo deja en 0x300 y el teclado baja la línea. 6, mret vuelve al modo U en 0x10. A la derecha, las fases: dispositivo, hardware sin instrucciones, manejador de 6 instrucciones y regreso." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a133-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="a133-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="a133-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="a133-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="a133-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">ATENDER LA INTERRUPCIÓN DEL TECLADO, DE LA TECLA AL REGRESO</text>
+<rect x="20.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-fis"/>
+<text x="80.0" y="59.0" class="t t-s t-b" text-anchor="middle">Teclado</text>
+<text x="80.0" y="75.0" class="t t-xs t-m" text-anchor="middle">0x1000_0000</text>
+<line x1="80.0" y1="84.0" x2="80.0" y2="480.0" class="vida"/>
+<rect x="150.0" y="40.0" width="120.0" height="44.0" rx="6" class="caja"/>
+<text x="210.0" y="59.0" class="t t-s t-b" text-anchor="middle">PLIC</text>
+<text x="210.0" y="75.0" class="t t-xs t-m" text-anchor="middle">controlador de int.</text>
+<line x1="210.0" y1="84.0" x2="210.0" y2="480.0" class="vida"/>
+<rect x="290.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-red"/>
+<text x="350.0" y="59.0" class="t t-s t-b" text-anchor="middle">Núcleo</text>
+<text x="350.0" y="75.0" class="t t-xs t-m" text-anchor="middle">corre el programa</text>
+<line x1="350.0" y1="84.0" x2="350.0" y2="480.0" class="vida"/>
+<rect x="430.0" y="40.0" width="120.0" height="44.0" rx="6" class="caja"/>
+<text x="490.0" y="59.0" class="t t-s t-b" text-anchor="middle">CSR</text>
+<text x="490.0" y="75.0" class="t t-xs t-m" text-anchor="middle">mepc, mcause…</text>
+<line x1="490.0" y1="84.0" x2="490.0" y2="480.0" class="vida"/>
+<rect x="580.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-apl"/>
+<text x="640.0" y="59.0" class="t t-s t-b" text-anchor="middle">Manejador</text>
+<text x="640.0" y="75.0" class="t t-xs t-m" text-anchor="middle">0x200, modo M</text>
+<line x1="640.0" y1="84.0" x2="640.0" y2="480.0" class="vida"/>
+<line x1="84.0" y1="114.0" x2="204.0" y2="114.0" class="ln s-fis" marker-end="url(#a133-fis)" style="stroke-width:1.8"/>
+<text x="145.0" y="106.0" class="t t-s t-b k-fis" text-anchor="middle">① línea activa</text>
+<text x="145.0" y="130.0" class="t t-xs t-mono" text-anchor="middle">DATO = 0x41</text>
+<line x1="214.0" y1="172.0" x2="344.0" y2="172.0" class="ln s-fis" marker-end="url(#a133-fis)" style="stroke-width:1.8"/>
+<text x="280.0" y="164.0" class="t t-s t-b k-fis" text-anchor="middle">② pendiente</text>
+<text x="280.0" y="188.0" class="t t-xs t-mono" text-anchor="middle">mip.MEIP = 1</text>
+<line x1="354.0" y1="230.0" x2="484.0" y2="230.0" class="ln s-red" marker-end="url(#a133-red)" style="stroke-width:1.8"/>
+<text x="420.0" y="222.0" class="t t-s t-b k-red" text-anchor="middle">③ termina add (0x0C) y guarda</text>
+<text x="420.0" y="246.0" class="t t-xs t-mono" text-anchor="middle">mepc=0x10 mcause=0x8000000B MPP=U MIE=0</text>
+<line x1="354.0" y1="288.0" x2="634.0" y2="288.0" class="ln s-red" marker-end="url(#a133-red)" style="stroke-width:1.8"/>
+<text x="495.0" y="280.0" class="t t-s t-b k-red" text-anchor="middle">④ salta a mtvec</text>
+<text x="495.0" y="304.0" class="t t-xs t-mono" text-anchor="middle">pc = 0x200, modo M</text>
+<line x1="636.0" y1="346.0" x2="86.0" y2="346.0" class="ln s-apl" marker-end="url(#a133-apl)" style="stroke-width:1.8"/>
+<text x="360.0" y="338.0" class="t t-s t-b k-apl" text-anchor="middle">⑤ lee DATO y lo deja en 0x300</text>
+<text x="360.0" y="362.0" class="t t-xs t-mono" text-anchor="middle">el teclado apaga LISTO y baja la línea</text>
+<line x1="636.0" y1="404.0" x2="356.0" y2="404.0" class="ln s-enl" marker-end="url(#a133-enl)" style="stroke-width:1.8"/>
+<text x="495.0" y="396.0" class="t t-s t-b k-enl" text-anchor="middle">⑥ mret</text>
+<text x="495.0" y="420.0" class="t t-xs t-mono" text-anchor="middle">modo U, pc = mepc = 0x10</text>
+<rect x="780.0" y="92.0" width="10.0" height="102.0" rx="3" class="c-fis"/>
+<text x="798.0" y="139.0" class="t t-s t-b" text-anchor="start">Dispositivo</text>
+<text x="798.0" y="155.0" class="t t-xs t-m" text-anchor="start">aviso</text>
+<rect x="780.0" y="208.0" width="10.0" height="102.0" rx="3" class="c-red"/>
+<text x="798.0" y="255.0" class="t t-s t-b" text-anchor="start">Hardware</text>
+<text x="798.0" y="271.0" class="t t-xs t-m" text-anchor="start">0 instrucciones</text>
+<rect x="780.0" y="324.0" width="10.0" height="44.0" rx="3" class="c-apl"/>
+<text x="798.0" y="342.0" class="t t-s t-b" text-anchor="start">Manejador</text>
+<text x="798.0" y="358.0" class="t t-xs t-m" text-anchor="start">6 instrucciones</text>
+<rect x="780.0" y="382.0" width="10.0" height="44.0" rx="3" class="c-enl"/>
+<text x="798.0" y="400.0" class="t t-s t-b" text-anchor="start">Regreso</text>
+</svg></div><figcaption><b>Atender una interrupción, de la tecla al regreso.</b> Cinco participantes con su línea de vida: el teclado, el PLIC, el núcleo, sus CSR y el manejador en 0x200. ① El teclado guarda la «A» (0x41) en DATO y activa su línea. ② El PLIC marca la interrupción externa como pendiente (<code>mip.MEIP</code> = 1). ③ El núcleo termina <code>add a2, a2, t0</code> (en 0x0C) y, en un solo paso de hardware, guarda <code>mepc</code> = 0x10, <code>mcause</code> = 0x8000000B, <code>MPP</code> = U y <code>MIE</code> = 0. ④ Salta a <code>mtvec</code> = 0x200. ⑤ El manejador lee DATO, lo deja en 0x300 y el teclado baja la línea. ⑥ <code>mret</code> restaura el modo U y salta a 0x10. A la derecha, las fases: hardware (③ y ④, ningún ciclo de software), manejador (seis instrucciones) y regreso.</figcaption></figure><div class="prose"><p>En un procesador segmentado o fuera de orden (capítulos 9 y 10) hay varias instrucciones a medio hacer cuando llega la trampa. El hardware garantiza <b>excepciones precisas</b> (<i>precise exceptions</i>): las anteriores a <code>mepc</code> terminaron y las posteriores no dejaron rastro. Para eso vacía la segmentación (<i>pipeline</i>), como al fallar una predicción de salto, y por eso una trampa es cara aunque el manejador sea corto.</p></div></section>
+<section><h2>Por qué un programa no puede apagar el computador: modo usuario y modo supervisor, anillos de x86 y niveles de excepción de ARM y RISC-V</h2><div class="prose"><p>Si cualquier programa pudiera escribir <code>mtvec</code>, se quedaría con todas las interrupciones; si pudiera escribir en los registros del disco, borraría los archivos de los demás.</p></div><div class="analogia"><b>Imagínalo así</b><p>En un hotel, la tarjeta del huésped abre su habitación, el ascensor y el gimnasio. La del personal de limpieza abre todas las habitaciones de un piso. La de la gerencia abre también la caja fuerte y el cuarto de máquinas. Nadie puede fabricarse una tarjeta más poderosa: las entrega la recepción. Los modos de privilegio son esas tarjetas, y el hardware revisa la tarjeta en cada instrucción.</p></div><div class="prose"><p>RISC-V define tres <b>modos de privilegio</b> (<i>privilege modes</i>), numerados de menos a más poder:</p><ul><li><b>Modo U</b> (<i>User</i>, usuario), nivel 0: el de las aplicaciones. Puede usar los registros enteros, la memoria que se le permitió y poco más.</li><li><b>Modo S</b> (<i>Supervisor</i>, supervisor), nivel 1: el del núcleo de un sistema operativo como Linux. Tiene sus propios CSR (<code>stvec</code>, <code>sepc</code>, <code>scause</code>, <code>satp</code>…) y su instrucción de regreso, <code>sret</code>.</li><li><b>Modo M</b> (<i>Machine</i>, máquina), nivel 3: el único obligatorio, con acceso a todo. Es el del <b>firmware</b> (<i>firmware</i>), el programa grabado en la placa que corre al encender. Un microcontrolador sencillo puede tener solo M, o M y U (los de <a href="https://aaramirez.github.io/sistemas-embebidos/temario.html" target="_blank" rel="noopener">Sistemas embebidos e IoT</a> suelen ser así).</li></ul><p>El computador del curso tiene dos: M para el manejador y U para el programa de la lista.</p><p>El hardware hace cumplir los modos de tres maneras. Primero, cada CSR lleva su privilegio en la propia dirección: los bits 9 y 8 de los 12 bits de dirección dicen el modo mínimo que puede tocarlo. <code>mtvec</code> está en 0x305, con esos bits en 3: solo el modo M. Si el modo U ejecuta <code>csrw mtvec, t0</code>, el procesador no la ejecuta: toma una excepción de <b>instrucción ilegal</b> (causa 2). Lo mismo pasa con <code>mret</code> y <code>sret</code> fuera de su modo. Segundo, la <b>PMP</b> (<i>Physical Memory Protection</i>, protección de memoria física) es un juego de registros del modo M que dice qué rangos de direcciones puede leer, escribir o ejecutar el modo U. En el computador del curso, la PMP deja al programa solo la región de 0x000 a 0x1FF, donde están su código y su lista; leer el manejador o el teclado provoca una excepción de acceso (causas 5 y 7). Alcanza porque el programa de la lista no usa pila ni montículo. En el mapa del <a href="07-funciones-y-pila.html">capítulo 7</a> el montículo empieza en 0x400 y la pila baja desde 0x1000: un programa con pila, como la <code>suma</code> recursiva de ese capítulo, necesitaría una segunda región PMP de 0x400 a 0xFFF. Tercero, en un sistema con memoria virtual, la <b>MMU</b> (<i>Memory Management Unit</i>, unidad de gestión de memoria), que se ve más abajo, marca cada página como de usuario o de supervisor.</p></div><figure class="fig fig-capas" id="13-diagrama-4"><div class="lienzo"><svg viewBox="0 0 920 340" style="min-width:720px" role="img" aria-label="Niveles de privilegio de tres arquitecturas, con el más poderoso arriba. Filas: firmware y monitor seguro, hipervisor, núcleo, niveles sin uso habitual y aplicaciones. RISC-V: M nivel 3 con OpenSBI, HS de la extensión H, S nivel 1 y U nivel 0. x86-64: modo raíz de VT-x y AMD-V para el hipervisor, anillo 0 para el núcleo, anillos 1 y 2 casi sin uso y anillo 3 para aplicaciones. ARM: EL3, EL2, EL1 y EL0. A la derecha: se sube solo por una trampa (ecall, syscall, svc o una excepción) y se baja con una instrucción de regreso (mret o sret, sysret o iret, eret)." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a13d4-up" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="a13d4-dn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">NIVELES DE PRIVILEGIO: MÁS PODER ARRIBA</text>
+<text x="305.0" y="50.0" class="t t-b" text-anchor="middle">RISC-V</text>
+<rect x="230.0" y="62.0" width="150.0" height="42.0" rx="6" class="c-apl"/>
+<text x="305.0" y="88.0" class="t t-s" text-anchor="middle">M · nivel 3 (OpenSBI)</text>
+<rect x="230.0" y="114.0" width="150.0" height="42.0" rx="6" class="c-tra"/>
+<text x="305.0" y="140.0" class="t t-s" text-anchor="middle">HS (extensión H)</text>
+<rect x="230.0" y="166.0" width="150.0" height="42.0" rx="6" class="c-red"/>
+<text x="305.0" y="192.0" class="t t-s" text-anchor="middle">S · nivel 1</text>
+<rect x="230.0" y="270.0" width="150.0" height="42.0" rx="6" class="c-enl"/>
+<text x="305.0" y="296.0" class="t t-s" text-anchor="middle">U · nivel 0</text>
+<text x="475.0" y="50.0" class="t t-b" text-anchor="middle">x86-64</text>
+<rect x="400.0" y="114.0" width="150.0" height="42.0" rx="6" class="c-tra"/>
+<text x="475.0" y="140.0" class="t t-s" text-anchor="middle">modo raíz (VT-x, AMD-V)</text>
+<rect x="400.0" y="166.0" width="150.0" height="42.0" rx="6" class="c-red"/>
+<text x="475.0" y="192.0" class="t t-s" text-anchor="middle">anillo 0</text>
+<rect x="400.0" y="218.0" width="150.0" height="42.0" rx="6" class="caja apagado"/>
+<text x="475.0" y="244.0" class="t t-s" text-anchor="middle">anillos 1 y 2</text>
+<rect x="400.0" y="270.0" width="150.0" height="42.0" rx="6" class="c-enl"/>
+<text x="475.0" y="296.0" class="t t-s" text-anchor="middle">anillo 3</text>
+<text x="645.0" y="50.0" class="t t-b" text-anchor="middle">ARM</text>
+<rect x="570.0" y="62.0" width="150.0" height="42.0" rx="6" class="c-apl"/>
+<text x="645.0" y="88.0" class="t t-s" text-anchor="middle">EL3</text>
+<rect x="570.0" y="114.0" width="150.0" height="42.0" rx="6" class="c-tra"/>
+<text x="645.0" y="140.0" class="t t-s" text-anchor="middle">EL2</text>
+<rect x="570.0" y="166.0" width="150.0" height="42.0" rx="6" class="c-red"/>
+<text x="645.0" y="192.0" class="t t-s" text-anchor="middle">EL1</text>
+<rect x="570.0" y="270.0" width="150.0" height="42.0" rx="6" class="c-enl"/>
+<text x="645.0" y="296.0" class="t t-s" text-anchor="middle">EL0</text>
+<text x="20.0" y="88.0" class="t t-s t-b" text-anchor="start">Firmware y monitor seguro</text>
+<text x="20.0" y="140.0" class="t t-s t-b" text-anchor="start">Hipervisor</text>
+<text x="20.0" y="192.0" class="t t-s t-b" text-anchor="start">Núcleo del sistema operativo</text>
+<text x="20.0" y="244.0" class="t t-s t-m" text-anchor="start">(sin uso habitual)</text>
+<text x="20.0" y="296.0" class="t t-s t-b" text-anchor="start">Aplicaciones</text>
+<line x1="760.0" y1="320.0" x2="760.0" y2="70.0" class="ln s-apl" marker-end="url(#a13d4-up)" style="stroke-width:2.2"/>
+<text x="772.0" y="150.0" class="t t-s k-apl t-b" text-anchor="start">subir: solo por</text>
+<text x="772.0" y="166.0" class="t t-s k-apl t-b" text-anchor="start">una trampa</text>
+<text x="772.0" y="184.0" class="t t-xs t-mono" text-anchor="start">ecall · syscall · svc</text>
+<text x="772.0" y="198.0" class="t t-xs t-m" text-anchor="start">o una excepción</text>
+<line x1="740.0" y1="80.0" x2="740.0" y2="320.0" class="ln s-enl" marker-end="url(#a13d4-dn)" style="stroke-width:2.2"/>
+<text x="772.0" y="250.0" class="t t-s k-enl t-b" text-anchor="start">bajar: instrucción</text>
+<text x="772.0" y="266.0" class="t t-s k-enl t-b" text-anchor="start">de regreso</text>
+<text x="772.0" y="284.0" class="t t-xs t-mono" text-anchor="start">mret/sret · sysret/iret</text>
+<text x="772.0" y="298.0" class="t t-xs t-mono" text-anchor="start">· eret</text>
+</svg></div><figcaption><b>Tres arquitecturas, la misma idea.</b> Cada fila es un papel (<i>firmware</i> y monitor seguro, hipervisor o <i>hypervisor</i>, el programa que reparte la máquina entre varios sistemas operativos, núcleo y aplicaciones), con el más privilegiado arriba, y cada columna una arquitectura. RISC-V: M (<i>firmware</i>, OpenSBI), HS (hipervisor, con la extensión H), S (núcleo) y U (aplicaciones). x86-64: el modo raíz que agregaron VT-x y AMD-V para el hipervisor, el anillo 0 para el núcleo, los anillos 1 y 2 casi sin uso y el anillo 3 para las aplicaciones. ARM: los niveles de excepción EL3 (monitor seguro), EL2 (hipervisor), EL1 (núcleo) y EL0 (aplicaciones). Las flechas muestran las dos maneras de subir: una instrucción explícita (<code>ecall</code>, <code>syscall</code>, <code>svc</code>) o una excepción; y la única de bajar: la instrucción de regreso (<code>mret</code>/<code>sret</code>, <code>sysret</code>/<code>iret</code>, <code>eret</code>).</figcaption></figure><div class="prose"><p>En x86 los niveles se llaman <b>anillos</b> (<i>rings</i>), del 0 al 3, aunque los sistemas operativos usan solo el 0 y el 3. En ARM son los <b>niveles de excepción</b> (<i>exception levels</i>), de EL0 a EL3. La regla es la misma: <b>se sube solo por una puerta que controla el nivel de arriba</b>, una trampa que salta a una dirección que el nivel de arriba eligió, y se baja con una instrucción de regreso.</p></div><div class="lab" id="13-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cruce de privilegio: un programa intenta una instrucción prohibida y mira la excepción, el cambio de modo y el regreso</h3></div><p class="hint">Elige una instrucción y el modo en que corre, U o M, y ejecútala paso a paso. Mira qué revisa el hardware, si toma una trampa, qué queda en <code>mcause</code>, <code>mepc</code> y <code>mtval</code>, y qué decide el manejador: volver después de la instrucción o terminar el programa. Prueba la misma instrucción en los dos modos.</p><style>
+[id="13-lab-3"] .a13c-pista{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;align-items:stretch}
+[id="13-lab-3"] .a13c-niv{font:700 .8rem var(--f-display);display:flex;align-items:center;justify-content:center;border-radius:8px;padding:6px}
+[id="13-lab-3"] .a13c-niv.m{background:var(--warm-soft);color:var(--warm)}
+[id="13-lab-3"] .a13c-niv.u{background:var(--good-soft);color:var(--good)}
+[id="13-lab-3"] .a13c-carril{border:1px dashed var(--line);border-radius:8px;min-height:44px;display:flex;align-items:center;gap:8px;padding:6px 8px;flex-wrap:wrap}
+[id="13-lab-3"] .a13c-ficha{font:600 .8rem var(--f-mono);background:var(--card);border:1.5px solid var(--accent);border-radius:6px;padding:4px 8px;white-space:nowrap}
+[id="13-lab-3"] .a13c-ficha.mal{border-color:var(--warm);color:var(--warm)}
+[id="13-lab-3"] .a13c-ficha.ok{border-color:var(--good);color:var(--good)}
+[id="13-lab-3"] .a13c-front{grid-column:2;font:600 .72rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;border-top:2px solid var(--warm);padding-top:2px}
+[id="13-lab-3"] .a13c-csr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:6px}
+[id="13-lab-3"] .a13c-csr div{background:var(--paper);border-radius:6px;padding:5px 8px;font:500 .8rem var(--f-mono);display:flex;justify-content:space-between;gap:8px}
+[id="13-lab-3"] .a13c-csr b.cambio{color:var(--warm)}
+[id="13-lab-3"] ol.a13c-pasos{margin:0;padding-left:1.4em;font-size:.92rem;display:grid;gap:2px}
+[id="13-lab-3"] ol.a13c-pasos li.hoy{font-weight:700;color:var(--accent)}
+[id="13-lab-3"] ol.a13c-pasos li.no{color:var(--muted)}
+</style>
+<div class="opciones">
+  <label>Instrucción (en la dirección 0x40)
+    <select id="c13l3-ins">
+      <option value="add">add a2, a2, t0</option>
+      <option value="csrw" selected>csrw mtvec, t0</option>
+      <option value="mret">mret</option>
+      <option value="lw">lw t0, 0(t1) · t1 = 0x200</option>
+      <option value="sw">sw t0, 0(t1) · t1 = 0x1000_0000</option>
+      <option value="ecall">ecall · a7 = 64</option>
+      <option value="ebreak">ebreak</option>
+    </select>
+  </label>
+  <label>Modo en que corre
+    <select id="c13l3-modo">
+      <option value="U">U (usuario)</option>
+      <option value="M">M (máquina)</option>
+    </select>
+  </label>
+</div>
+<div class="btns">
+  <button type="button" id="c13l3-paso" class="primary">Paso siguiente</button>
+  <button type="button" id="c13l3-cero">Reiniciar</button>
+</div>
+<div class="a13c-pista">
+  <div class="a13c-niv m">modo M</div><div class="a13c-carril" id="c13l3-cm"></div>
+  <span></span><div class="a13c-front">frontera: solo se cruza hacia arriba con una trampa</div>
+  <div class="a13c-niv u">modo U</div><div class="a13c-carril" id="c13l3-cu"></div>
+</div>
+<div class="a13c-csr">
+  <div><span>modo</span><b id="c13l3-r-modo"></b></div>
+  <div><span>pc</span><b id="c13l3-r-pc"></b></div>
+  <div><span>mepc</span><b id="c13l3-r-mepc"></b></div>
+  <div><span>mcause</span><b id="c13l3-r-mcause"></b></div>
+  <div><span>mtval</span><b id="c13l3-r-mtval"></b></div>
+  <div><span>MPP</span><b id="c13l3-r-mpp"></b></div>
+</div>
+<ol class="a13c-pasos" id="c13l3-lista"></ol>
+<div class="readout texto" id="c13l3-out" aria-live="polite"></div></div></section>
+<section><h2>La instrucción de llamada al sistema y el regreso (qué hace el núcleo con ella está en Sistemas operativos)</h2><div class="prose"><p>Un programa en modo U no puede leer el teclado ni escribir en la pantalla, pero puede pedírselo a quien sí puede, con una instrucción que provoca una trampa a propósito: en RISC-V, <b><code>ecall</code></b> (<i>environment call</i>, llamada al entorno), codificada como 0x00000073. Es la base de toda <b>llamada al sistema</b> (<i>system call</i>).</p><p>La secuencia, desde el hardware, es así:</p><ol class="steps"><li><span>El programa pone el número del servicio y sus argumentos en registros. En Linux sobre RISC-V, el número va en <code>a7</code> y los argumentos en <code>a0</code> a <code>a5</code>; <code>write</code> es el 64 y <code>exit</code>, el 93.</span></li><li><span>Ejecuta <code>ecall</code>. El hardware toma una excepción de causa 8 (<i>ecall</i> desde el modo U): <code>mepc</code> apunta al propio <code>ecall</code>, <code>MPP</code> = U, el modo pasa a M (o a S, si el modo M la delegó) y el contador salta a <code>mtvec</code>.</span></li><li><span>El manejador lee <code>mcause</code>, ve que es una llamada al sistema, mira <code>a7</code> y hace el servicio.</span></li><li><span>Antes de volver, <b>suma 4 a <code>mepc</code></b>. Si no lo hiciera, <code>mret</code> volvería al mismo <code>ecall</code> y el programa pediría el servicio para siempre.</span></li><li><span>Deja el resultado en <code>a0</code> y ejecuta <code>mret</code> (o <code>sret</code>): el procesador vuelve al modo U, a la instrucción siguiente.</span></li></ol></div><figure class="fig fig-flujo" id="13-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 520" style="min-width:700px" role="img" aria-label="Diagrama de secuencia de una llamada al sistema. Participantes: el programa en modo U, el hardware y sus CSR, y el manejador en modo M. 1, el programa pone a7 igual a 64, write, y los argumentos en a0 a a2. 2, ejecuta ecall en 0x40, causa 8. 3, el hardware guarda mepc igual a 0x40, mcause igual a 8 y MPP igual a U, y pasa a modo M. 4, el manejador hace el servicio. 5, suma 4 a mepc: 0x44. 6, deja el resultado en a0. 7, mret vuelve al modo U en 0x44. Fases: cruce de ida, servicio y cruce de vuelta." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a135-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="a135-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="a135-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="a135-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="a135-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">UNA LLAMADA AL SISTEMA DE IDA Y VUELTA</text>
+<rect x="40.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-enl"/>
+<text x="100.0" y="59.0" class="t t-s t-b" text-anchor="middle">Programa</text>
+<text x="100.0" y="75.0" class="t t-xs t-m" text-anchor="middle">modo U</text>
+<line x1="100.0" y1="84.0" x2="100.0" y2="500.0" class="vida"/>
+<rect x="250.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-red"/>
+<text x="310.0" y="59.0" class="t t-s t-b" text-anchor="middle">Hardware y CSR</text>
+<text x="310.0" y="75.0" class="t t-xs t-m" text-anchor="middle">del núcleo</text>
+<line x1="310.0" y1="84.0" x2="310.0" y2="500.0" class="vida"/>
+<rect x="460.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-apl"/>
+<text x="520.0" y="59.0" class="t t-s t-b" text-anchor="middle">Manejador</text>
+<text x="520.0" y="75.0" class="t t-xs t-m" text-anchor="middle">modo M, en mtvec</text>
+<line x1="520.0" y1="84.0" x2="520.0" y2="500.0" class="vida"/>
+<path d="M100 114 h40 v22 h-36" class="ln s-enl" marker-end="url(#a135-enl)" style="fill:none"/>
+<text x="150.0" y="120.0" class="t t-s t-b k-enl" text-anchor="start">① a7 = 64 (write)</text>
+<text x="150.0" y="136.0" class="t t-xs t-mono" text-anchor="start">a0, a1, a2 = argumentos</text>
+<line x1="104.0" y1="170.0" x2="304.0" y2="170.0" class="ln s-enl" marker-end="url(#a135-enl)" style="stroke-width:1.8"/>
+<text x="205.0" y="162.0" class="t t-s t-b k-enl" text-anchor="middle">② ecall en 0x40</text>
+<text x="205.0" y="186.0" class="t t-xs t-mono" text-anchor="middle">causa 8: ecall desde U</text>
+<line x1="314.0" y1="226.0" x2="514.0" y2="226.0" class="ln s-red" marker-end="url(#a135-red)" style="stroke-width:1.8"/>
+<text x="415.0" y="218.0" class="t t-s t-b k-red" text-anchor="middle">③ trampa</text>
+<text x="415.0" y="242.0" class="t t-xs t-mono" text-anchor="middle">mepc=0x40 mcause=8 MPP=U, modo M</text>
+<path d="M520 282 h40 v22 h-36" class="ln s-apl" marker-end="url(#a135-apl)" style="fill:none"/>
+<text x="570.0" y="288.0" class="t t-s t-b k-apl" text-anchor="start">④ hace el servicio</text>
+<text x="570.0" y="304.0" class="t t-xs t-mono" text-anchor="start">lee a7 y los argumentos</text>
+<line x1="516.0" y1="338.0" x2="316.0" y2="338.0" class="ln s-apl" marker-end="url(#a135-apl)" style="stroke-width:1.8"/>
+<text x="415.0" y="330.0" class="t t-s t-b k-apl" text-anchor="middle">⑤ mepc = mepc + 4</text>
+<text x="415.0" y="354.0" class="t t-xs t-mono" text-anchor="middle">mepc = 0x44</text>
+<line x1="516.0" y1="394.0" x2="106.0" y2="394.0" class="ln s-apl" marker-end="url(#a135-apl)" style="stroke-width:1.8"/>
+<text x="310.0" y="386.0" class="t t-s t-b k-apl" text-anchor="middle">⑥ resultado</text>
+<text x="310.0" y="410.0" class="t t-xs t-mono" text-anchor="middle">a0 = bytes escritos</text>
+<line x1="516.0" y1="450.0" x2="106.0" y2="450.0" class="ln s-enl" marker-end="url(#a135-enl)" style="stroke-width:1.8"/>
+<text x="310.0" y="442.0" class="t t-s t-b k-enl" text-anchor="middle">⑦ mret</text>
+<text x="310.0" y="466.0" class="t t-xs t-mono" text-anchor="middle">modo U, pc = 0x44</text>
+<rect x="740.0" y="148.0" width="10.0" height="100.0" rx="3" class="c-red"/>
+<text x="758.0" y="194.0" class="t t-s t-b" text-anchor="start">Cruce de ida</text>
+<rect x="740.0" y="260.0" width="10.0" height="156.0" rx="3" class="c-apl"/>
+<text x="758.0" y="334.0" class="t t-s t-b" text-anchor="start">Servicio</text>
+<rect x="740.0" y="428.0" width="10.0" height="44.0" rx="3" class="c-enl"/>
+<text x="758.0" y="446.0" class="t t-s t-b" text-anchor="start">Cruce de vuelta</text>
+</svg></div><figcaption><b>Una llamada al sistema de ida y vuelta.</b> Tres participantes: el programa en modo U, el hardware del núcleo con sus CSR y el manejador en modo M. ① El programa carga <code>a7</code> = 64 (<code>write</code>) y los argumentos en <code>a0</code> a <code>a2</code>. ② Ejecuta <code>ecall</code>, en la dirección 0x40. ③ El hardware guarda <code>mepc</code> = 0x40 y <code>mcause</code> = 8, cambia a modo M y salta a <code>mtvec</code>. ④ El manejador hace el servicio. ⑤ Suma 4: <code>mepc</code> = 0x44. ⑥ Escribe el resultado en <code>a0</code>. ⑦ <code>mret</code> vuelve al modo U en 0x44. A la derecha, las fases: el cruce de ida, el servicio y el cruce de vuelta, que cuestan aunque el servicio no haga nada.</figcaption></figure><div class="prose"><p>En una instrucción ilegal, el manejador puede emularla y saltarla, o terminar el programa: lo decide el software.</p><p>Con los tres modos, el modo M <b>delega</b> (<i>delegates</i>) las trampas del modo U al modo S con los registros <code>medeleg</code> y <code>mideleg</code>. Y el núcleo, en modo S, usa a su vez <code>ecall</code> para pedirle servicios al <i>firmware</i> en modo M a través de la <b>SBI</b> (<i>Supervisor Binary Interface</i>, interfaz binaria del supervisor): la misma puerta, un piso más arriba. En x86-64 las instrucciones son <code>syscall</code> y <code>sysret</code>; en ARM, <code>svc</code> y <code>eret</code>. Cómo el núcleo despacha la llamada y por qué cruzar cuesta está en el capítulo «Llamadas al sistema» de <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>.</p></div></section>
+<section><h2>La MMU y la TLB: traducir direcciones en hardware (la memoria virtual y las tablas de páginas están en Sistemas operativos)</h2><div class="prose"><p>Si dos programas como el de la lista corrieran a la vez, los dos querrían las direcciones 0x00 y 0x100. La solución es que las direcciones de un programa no sean las de la RAM, sino <b>direcciones virtuales</b> (<i>virtual addresses</i>) que el hardware traduce, en cada acceso, a <b>direcciones físicas</b> (<i>physical addresses</i>).</p></div><div class="analogia"><b>Imagínalo así</b><p>En una empresa grande, cada área tiene su propia numeración de oficinas: «la oficina 3» de Ventas y «la oficina 3» de Finanzas son oficinas distintas del edificio. Un directorio en la recepción traduce «Ventas, oficina 3» a «piso 7, puerta 12». Como consultar el directorio grande es lento, la recepcionista tiene una libreta con las traducciones que usó hace poco.</p></div><div class="prose"><p>La MMU es el circuito que hace esa traducción. Parte la memoria en <b>páginas</b> (<i>pages</i>), casi siempre de 4 KiB, y traduce el número de página virtual a un número de página física; los 12 bits de abajo, la posición dentro de la página, pasan sin cambio. La tabla de traducción, la <b>tabla de páginas</b> (<i>page table</i>), vive en la memoria, y un CSR del modo S, <code>satp</code>, dice dónde empieza. En RISC-V de 32 bits, el esquema <b>Sv32</b> usa una tabla de dos niveles: los 20 bits de página virtual se parten en dos índices de 10 bits. En x86-64 son cuatro niveles, o cinco.</p><p>Si cada <code>lw</code> tuviera que leer dos o cuatro entradas de la tabla antes de leer el dato, el programa sería varias veces más lento, con las latencias de la memoria del capítulo 11. Por eso la MMU tiene la <b>TLB</b> (<i>Translation Lookaside Buffer</i>, búfer de traducción anticipada): una caché pequeña y muy rápida, de unas decenas a unos pocos miles de entradas, que guarda las traducciones usadas hace poco. Funciona como las cachés del capítulo 12, con aciertos y fallos.</p><ul><li>Si la traducción está en la TLB (un <b>acierto</b>), el acceso casi no se demora.</li><li>Si no está (un <b>fallo de TLB</b>), en RISC-V y en x86 el propio hardware recorre la tabla de páginas en la memoria, el <b>recorrido de la tabla</b> (<i>page table walk</i>), y guarda la traducción en la TLB.</li><li>Si la tabla dice que la página no está o que el modo actual no tiene permiso, la MMU toma una excepción de <b>fallo de página</b> (<i>page fault</i>, causas 12, 13 y 15) y el sistema operativo decide qué hacer.</li></ul><p>Cada entrada lleva bits de permiso (lectura, escritura, ejecución y «de usuario»), así que la MMU es también una defensa de los modos de privilegio: un programa en modo U no puede ni nombrar la memoria del núcleo.</p></div><figure class="fig fig-flujo" id="13-diagrama-6"><div class="lienzo"><svg viewBox="0 0 880 370" style="min-width:700px" role="img" aria-label="Traducción de la dirección virtual 0x00403A10 en Sv32. La dirección se parte en VPN[1] = 0x001, VPN[0] = 0x003 y desplazamiento 0xA10. Primero se busca en la TLB: si acierta, la dirección física es el número de página física 0x80041 con el mismo desplazamiento, 0x80041A10. Si falla, el hardware recorre la tabla: satp apunta a la tabla de nivel 1, su entrada 0x001 apunta a la tabla de nivel 2, y su entrada 0x003 da la página física y los permisos. Si el permiso o la página fallan, sale una excepción de fallo de página, 12, 13 o 15, hacia el sistema operativo; si no, la traducción se guarda en la TLB." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a13d6-ln" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker><marker id="a13d6-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="a13d6-no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="a13d6-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">TRADUCIR LA DIRECCIÓN VIRTUAL 0x00403A10 EN SV32</text>
+<rect x="30.0" y="38.0" width="160.0" height="40.0" rx="3" class="c-tra"/>
+<text x="110.0" y="58.0" class="t t-s t-mono t-b" text-anchor="middle">VPN[1] = 0x001</text>
+<text x="110.0" y="72.0" class="t t-xs t-m" text-anchor="middle">10 bits</text>
+<rect x="190.0" y="38.0" width="160.0" height="40.0" rx="3" class="c-tra"/>
+<text x="270.0" y="58.0" class="t t-s t-mono t-b" text-anchor="middle">VPN[0] = 0x003</text>
+<text x="270.0" y="72.0" class="t t-xs t-m" text-anchor="middle">10 bits</text>
+<rect x="350.0" y="38.0" width="200.0" height="40.0" rx="3" class="c-fis"/>
+<text x="450.0" y="58.0" class="t t-s t-mono t-b" text-anchor="middle">desplazamiento = 0xA10</text>
+<text x="450.0" y="72.0" class="t t-xs t-m" text-anchor="middle">12 bits</text>
+<rect x="170.0" y="120.0" width="170.0" height="54.0" rx="6" class="c-red"/>
+<text x="255.0" y="143.0" class="t t-b" text-anchor="middle">TLB</text>
+<text x="255.0" y="161.0" class="t t-s" text-anchor="middle">¿está la página?</text>
+<line x1="190.0" y1="78.0" x2="230.0" y2="120.0" class="ln" marker-end="url(#a13d6-ln)"/>
+<line x1="340.0" y1="147.0" x2="560.0" y2="147.0" class="ln s-enl" marker-end="url(#a13d6-ok)" style="stroke-width:1.8"/>
+<text x="450.0" y="140.0" class="t t-s k-enl t-b" text-anchor="middle">acierto: casi sin demora</text>
+<rect x="560.0" y="118.0" width="300.0" height="60.0" rx="6" class="c-enl"/>
+<text x="710.0" y="141.0" class="t t-s t-b" text-anchor="middle">dirección física</text>
+<text x="710.0" y="162.0" class="t t-s t-mono" text-anchor="middle">PPN 0x80041 + 0xA10 = 0x80041A10</text>
+<line x1="500.0" y1="78.0" x2="690.0" y2="118.0" class="ln ln-d" marker-end="url(#a13d6-ln)"/>
+<text x="640.0" y="100.0" class="t t-xs t-m" text-anchor="start">el desplazamiento pasa igual</text>
+<line x1="255.0" y1="174.0" x2="255.0" y2="212.0" class="ln s-apl" marker-end="url(#a13d6-no)" style="stroke-width:1.8"/>
+<text x="265.0" y="200.0" class="t t-s k-apl t-b" text-anchor="start">fallo de TLB: el hardware recorre la tabla</text>
+<rect x="40.0" y="218.0" width="170.0" height="50.0" rx="6" class="caja"/>
+<text x="125.0" y="239.0" class="t t-s t-mono t-b" text-anchor="middle">satp</text>
+<text x="125.0" y="257.0" class="t t-xs t-m" text-anchor="middle">dónde empieza la tabla</text>
+<rect x="230.0" y="218.0" width="170.0" height="50.0" rx="6" class="caja"/>
+<text x="315.0" y="239.0" class="t t-s t-mono t-b" text-anchor="middle">tabla nivel 1 [0x001]</text>
+<text x="315.0" y="257.0" class="t t-xs t-m" text-anchor="middle">apunta a la tabla nivel 2</text>
+<rect x="420.0" y="218.0" width="170.0" height="50.0" rx="6" class="caja"/>
+<text x="505.0" y="239.0" class="t t-s t-mono t-b" text-anchor="middle">tabla nivel 2 [0x003]</text>
+<text x="505.0" y="257.0" class="t t-xs t-m" text-anchor="middle">PPN 0x80041, permisos R W U</text>
+<line x1="210.0" y1="243.0" x2="230.0" y2="243.0" class="ln" marker-end="url(#a13d6-ln)"/>
+<line x1="400.0" y1="243.0" x2="420.0" y2="243.0" class="ln" marker-end="url(#a13d6-ln)"/>
+<rect x="640.0" y="218.0" width="120.0" height="50.0" rx="6" class="c-tra"/>
+<text x="700.0" y="239.0" class="t t-s t-b" text-anchor="middle">¿permiso y</text>
+<text x="700.0" y="255.0" class="t t-s t-b" text-anchor="middle">página válida?</text>
+<line x1="590.0" y1="243.0" x2="640.0" y2="243.0" class="ln" marker-end="url(#a13d6-ln)"/>
+<path d="M760 236 H800 V178" class="ln s-enl" marker-end="url(#a13d6-ok)" style="fill:none;stroke-width:1.8"/>
+<text x="806.0" y="210.0" class="t t-xs k-enl t-b" text-anchor="start">sí: se guarda</text>
+<text x="806.0" y="223.0" class="t t-xs k-enl t-b" text-anchor="start">en la TLB</text>
+<line x1="700.0" y1="268.0" x2="700.0" y2="300.0" class="ln s-apl" marker-end="url(#a13d6-no)" style="stroke-width:1.8"/>
+<text x="710.0" y="292.0" class="t t-s k-apl t-b" text-anchor="start">no</text>
+<rect x="560.0" y="300.0" width="300.0" height="50.0" rx="6" class="c-apl"/>
+<text x="710.0" y="321.0" class="t t-s t-b" text-anchor="middle">fallo de página: excepción 12, 13 o 15</text>
+<text x="710.0" y="338.0" class="t t-xs" text-anchor="middle">el sistema operativo decide</text>
+<text x="40.0" y="300.0" class="t t-s t-m" text-anchor="start">Cada nivel de la tabla es un acceso a memoria, con</text>
+<text x="40.0" y="316.0" class="t t-s t-m" text-anchor="start">las latencias del capítulo 11: por eso existe la TLB.</text>
+</svg></div><figcaption><b>Traducir una dirección virtual en Sv32.</b> Arriba, una dirección virtual de 32 bits partida en tres campos: índice de primer nivel (10 bits), índice de segundo nivel (10 bits) y desplazamiento (12 bits). El camino rápido: la MMU busca la página en la TLB y, si acierta, arma la dirección física con el número de página física y el mismo desplazamiento. El camino lento, si falla: <code>satp</code> apunta a la tabla de primer nivel, el primer índice elige una entrada que apunta a la tabla de segundo nivel, el segundo índice elige la entrada con el número de página física y los permisos. Si un permiso falla o la página no está, sale por la derecha una excepción de fallo de página hacia el sistema operativo.</figcaption></figure><div class="prose"><p>Cuándo se crea una tabla y qué hacer en un fallo de página lo decide el sistema operativo, en los capítulos de memoria virtual de <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>. El hardware pone el traductor, su caché y la excepción.</p></div></section>
+<section><h2>Encender el equipo: el vector de reinicio, el firmware y el primer código que corre; la virtualización asistida por hardware, en una línea</h2><div class="prose"><p>Al recibir corriente, la RAM tiene basura y ningún dispositivo está configurado. El procesador sale del reinicio en su modo más privilegiado (M, en RISC-V) y empieza en una dirección fija de fábrica, el <b>vector de reinicio</b> (<i>reset vector</i>). En x86 es 0xFFFFFFF0, 16 bytes antes del final de los primeros 4 GiB, donde está mapeada una memoria flash. En RISC-V la elige cada fabricante; el emulador QEMU arranca en 0x1000, una memoria de solo lectura (ROM, <i>Read-Only Memory</i>) que salta a 0x80000000.</p><p>El <i>firmware</i> es el primer programa que corre: vive en una memoria flash de la placa, inicializa la RAM, los relojes y los buses, y carga lo que sigue. En los PC fue durante décadas la <b>BIOS</b> (<i>Basic Input/Output System</i>, sistema básico de entrada y salida) del IBM PC de 1981; hoy es <b>UEFI</b> (<i>Unified Extensible Firmware Interface</i>, interfaz de firmware extensible unificada). En RISC-V es habitual <b>OpenSBI</b>, un <i>firmware</i> abierto que se queda en modo M para ofrecer la interfaz SBI.</p></div><figure class="fig fig-flujo" id="13-diagrama-7"><div class="lienzo"><svg viewBox="0 0 880 300" style="min-width:720px" role="img" aria-label="La cadena de arranque de un computador RISC-V, como en el emulador QEMU. 1, reinicio: el procesador empieza en modo M en el vector de reinicio, 0x1000. 2, código de la ROM: pocas instrucciones que saltan a 0x8000_0000. 3, firmware OpenSBI en modo M: configura mtvec, la PMP y la delegación, y se queda residente. 4, cargador de arranque, por ejemplo U-Boot, en modo S: lee el núcleo. 5, núcleo del sistema operativo en modo S: configura stvec y satp y lanza el primer programa en modo U. Cada etapa baja el privilegio con mret o sret y ninguna vuelve a subir sin una trampa." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a13d7-ln" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">LA CADENA DE ARRANQUE DE UN COMPUTADOR RISC-V (EJEMPLO: QEMU)</text>
+<rect x="20.0" y="60.0" width="150.0" height="110.0" rx="6" class="c-apl"/>
+<text x="95.0" y="84.0" class="t t-s t-b" text-anchor="middle">① Reinicio</text>
+<text x="95.0" y="108.0" class="t t-xs" text-anchor="middle">vector de reinicio</text>
+<text x="95.0" y="124.0" class="t t-xs" text-anchor="middle">0x1000</text>
+<rect x="70.0" y="142.0" width="50.0" height="20.0" rx="10" class="caja"/>
+<text x="95.0" y="156.0" class="t t-xs t-b" text-anchor="middle">modo M</text>
+<line x1="170.0" y1="115.0" x2="192.0" y2="115.0" class="ln s-red" marker-end="url(#a13d7-ln)" style="stroke-width:1.8"/>
+<rect x="192.0" y="60.0" width="150.0" height="110.0" rx="6" class="c-apl"/>
+<text x="267.0" y="84.0" class="t t-s t-b" text-anchor="middle">② Código de la ROM</text>
+<text x="267.0" y="108.0" class="t t-xs" text-anchor="middle">pocas instrucciones</text>
+<text x="267.0" y="124.0" class="t t-xs" text-anchor="middle">salta a 0x8000_0000</text>
+<rect x="242.0" y="142.0" width="50.0" height="20.0" rx="10" class="caja"/>
+<text x="267.0" y="156.0" class="t t-xs t-b" text-anchor="middle">modo M</text>
+<line x1="342.0" y1="115.0" x2="364.0" y2="115.0" class="ln s-red" marker-end="url(#a13d7-ln)" style="stroke-width:1.8"/>
+<rect x="364.0" y="60.0" width="150.0" height="110.0" rx="6" class="c-apl"/>
+<text x="439.0" y="84.0" class="t t-s t-b" text-anchor="middle">③ Firmware OpenSBI</text>
+<text x="439.0" y="108.0" class="t t-xs" text-anchor="middle">configura mtvec, PMP</text>
+<text x="439.0" y="124.0" class="t t-xs" text-anchor="middle">y delegación; se queda</text>
+<rect x="414.0" y="142.0" width="50.0" height="20.0" rx="10" class="caja"/>
+<text x="439.0" y="156.0" class="t t-xs t-b" text-anchor="middle">modo M</text>
+<line x1="514.0" y1="115.0" x2="536.0" y2="115.0" class="ln s-red" marker-end="url(#a13d7-ln)" style="stroke-width:1.8"/>
+<rect x="536.0" y="60.0" width="150.0" height="110.0" rx="6" class="c-red"/>
+<text x="611.0" y="84.0" class="t t-s t-b" text-anchor="middle">④ Cargador (U-Boot)</text>
+<text x="611.0" y="108.0" class="t t-xs" text-anchor="middle">lee el núcleo</text>
+<text x="611.0" y="124.0" class="t t-xs" text-anchor="middle">desde el disco</text>
+<rect x="586.0" y="142.0" width="50.0" height="20.0" rx="10" class="caja"/>
+<text x="611.0" y="156.0" class="t t-xs t-b" text-anchor="middle">modo S</text>
+<line x1="686.0" y1="115.0" x2="708.0" y2="115.0" class="ln s-red" marker-end="url(#a13d7-ln)" style="stroke-width:1.8"/>
+<rect x="708.0" y="60.0" width="150.0" height="110.0" rx="6" class="c-red"/>
+<text x="783.0" y="84.0" class="t t-s t-b" text-anchor="middle">⑤ Núcleo del SO</text>
+<text x="783.0" y="108.0" class="t t-xs" text-anchor="middle">configura stvec, satp;</text>
+<text x="783.0" y="124.0" class="t t-xs" text-anchor="middle">lanza el primer programa</text>
+<rect x="758.0" y="142.0" width="50.0" height="20.0" rx="10" class="caja"/>
+<text x="783.0" y="156.0" class="t t-xs t-b" text-anchor="middle">modo S</text>
+<rect x="728.0" y="200.0" width="110.0" height="40.0" rx="6" class="c-enl"/>
+<text x="783.0" y="225.0" class="t t-xs t-b" text-anchor="middle">programa · modo U</text>
+<line x1="783.0" y1="170.0" x2="783.0" y2="200.0" class="ln s-red" marker-end="url(#a13d7-ln)" style="stroke-width:1.8"/>
+<text x="20.0" y="210.0" class="t t-s t-m" text-anchor="start">Regla: cada etapa baja el privilegio con mret o sret al pasar a la siguiente;</text>
+<text x="20.0" y="228.0" class="t t-s t-m" text-anchor="start">ninguna puede volver a subir sin una trampa. El arranque seguro verifica</text>
+<text x="20.0" y="246.0" class="t t-s t-m" text-anchor="start">la firma digital de cada etapa antes de saltar a ella.</text>
+<text x="20.0" y="280.0" class="t t-s" text-anchor="start">El núcleo, en modo S, sigue llamando al firmware con ecall (la interfaz SBI).</text>
+</svg></div><figcaption><b>La cadena de arranque de un computador RISC-V.</b> Cinco etapas de izquierda a derecha, cada una con su modo de privilegio y la flecha que pasa el control a la siguiente. ① Reinicio: el procesador empieza en modo M en el vector de reinicio (0x1000 en QEMU). ② Código de la ROM: unas pocas instrucciones que saltan al <i>firmware</i>. ③ <i>Firmware</i> OpenSBI, en modo M: configura <code>mtvec</code>, la PMP y la delegación, y se queda residente. ④ Cargador de arranque, por ejemplo U-Boot, en modo S: lee el núcleo desde el disco. ⑤ Núcleo del sistema operativo, en modo S: configura <code>stvec</code> y <code>satp</code>, y lanza el primer programa en modo U. Debajo, la regla: cada etapa baja el privilegio con <code>mret</code> o <code>sret</code> y ninguna puede volver a subir sin pasar por una trampa.</figcaption></figure><div class="prose"><p>Cada etapa cede el control <b>bajando</b> de privilegio. Si alguien cambia el cargador por uno malicioso, todo lo de arriba queda comprometido: por eso existe el <b>arranque seguro</b> (<i>secure boot</i>), en el que cada etapa verifica la firma digital de la siguiente.</p><p><b>Virtualización asistida por hardware, en una línea:</b> para que un hipervisor corra varios sistemas operativos completos, cada uno convencido de que está en modo supervisor, los procesadores agregaron un nivel más, el del hipervisor (Intel VT-x y AMD-V hacia 2005 y 2006, EL2 en ARM y la extensión H en RISC-V), y cómo se usa está en el capítulo de virtualización de <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>.</p></div></section>
+<section><h2>El teclado del computador del curso: una tecla de punta a punta</h2><div class="prose"><p>Con todas las piezas, se puede seguir una tecla de punta a punta. El computador del curso ejecuta el programa de la lista en modo U; el <i>firmware</i> dejó <code>mtvec</code> = 0x200, habilitó la interrupción externa en <code>mie</code> y encendió AVISA en el teclado. Tocas la «A»: el teclado guarda 0x41 en DATO y activa su línea; el PLIC marca pendiente la interrupción (<code>mip.MEIP</code> = 1); el núcleo, que está en modo U, la acepta sin mirar <code>MIE</code> (las del modo M siempre pueden interrumpir a un modo inferior), termina la instrucción en curso y toma la trampa como en la figura del manejador; el manejador deja 0x41 en 0x300 y <code>mret</code> devuelve el control. El programa termina con <code>a2</code> = 25, como siempre: no se enteró de nada.</p></div><div class="lab" id="13-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Una tecla en cámara lenta: del dispositivo a la interrupción, al manejador y de vuelta al programa</h3></div><p class="hint">Elige una tecla y en qué instrucción del programa de la lista la tocas, y avanza paso a paso. Mira cómo se encienden el teclado, el PLIC, el núcleo y el manejador, y cómo cambian <code>mepc</code>, <code>mcause</code>, <code>mstatus</code> y el modo. Apaga la interrupción del teclado en <code>mie</code> y mira qué pasa con la tecla; cambia <code>mtvec</code> a modo vectorizado y mira adónde salta el procesador.</p><style>
+[id="13-lab-1"] .a13a-mapa{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+[id="13-lab-1"] .a13a-blq{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);transition:border-color .2s,box-shadow .2s;min-width:0}
+[id="13-lab-1"] .a13a-blq.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+[id="13-lab-1"] .a13a-blq h4{margin:0 0 4px;font:700 .78rem var(--f-display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+[id="13-lab-1"] .a13a-kv{display:flex;justify-content:space-between;gap:8px;font:500 .82rem var(--f-mono);padding:1px 0}
+[id="13-lab-1"] .a13a-kv b{font-weight:700}
+[id="13-lab-1"] .a13a-kv b.cambio{color:var(--warm)}
+[id="13-lab-1"] .a13a-cod{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+[id="13-lab-1"] .a13a-lst{font:500 .8rem var(--f-mono);background:var(--paper);border-radius:8px;padding:6px 8px;min-width:0;overflow-x:auto}
+[id="13-lab-1"] .a13a-lst div{padding:1px 4px;border-radius:4px;white-space:nowrap}
+[id="13-lab-1"] .a13a-lst div.pc{background:var(--accent);color:var(--card)}
+[id="13-lab-1"] .a13a-lst div.hecha{color:var(--muted)}
+[id="13-lab-1"] .a13a-rot{font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+[id="13-lab-1"] .a13a-modo{display:inline-block;font:700 .78rem var(--f-display);padding:2px 8px;border-radius:5px;background:var(--good-soft);color:var(--good)}
+[id="13-lab-1"] .a13a-modo.m{background:var(--warm-soft);color:var(--warm)}
+[id="13-lab-1"] .a13a-linea{height:8px;border-radius:4px;background:var(--line);margin-top:4px}
+[id="13-lab-1"] .a13a-linea.on{background:var(--warm)}
+</style>
+<div class="opciones">
+  <label>Tecla que tocas
+    <select id="c13l1-tecla">
+      <option value="65">A (0x41)</option>
+      <option value="122">z (0x7A)</option>
+      <option value="55">7 (0x37)</option>
+      <option value="32">espacio (0x20)</option>
+      <option value="13">Enter (0x0D)</option>
+    </select>
+  </label>
+  <label>Instrucción en curso cuando llega (primera vuelta)
+    <select id="c13l1-ins">
+      <option value="4">0x04 beq a1, x0, fin</option>
+      <option value="8">0x08 lw t0, 0(a0)</option>
+      <option value="12" selected>0x0C add a2, a2, t0</option>
+      <option value="16">0x10 addi a0, a0, 4</option>
+      <option value="20">0x14 addi a1, a1, -1</option>
+      <option value="24">0x18 j bucle</option>
+    </select>
+  </label>
+  <label>Modo de mtvec (base 0x200)
+    <select id="c13l1-vec">
+      <option value="0">directo</option>
+      <option value="1">vectorizado</option>
+    </select>
+  </label>
+</div>
+<label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="c13l1-meie" checked> Interrupción del teclado habilitada en <code>mie</code> (bit MEIE)</label>
+<div class="btns">
+  <button type="button" id="c13l1-paso" class="primary">Paso siguiente</button>
+  <button type="button" id="c13l1-fin">Hasta el final</button>
+  <button type="button" id="c13l1-cero">Reiniciar</button>
+</div>
+<div class="a13a-mapa">
+  <div class="a13a-blq" id="c13l1-b-tec"><h4>Teclado</h4>
+    <div class="a13a-kv"><span>ESTADO.LISTO</span><b id="c13l1-listo"></b></div>
+    <div class="a13a-kv"><span>DATO</span><b id="c13l1-dato"></b></div>
+    <div class="a13a-kv"><span>línea</span><span style="flex:1;max-width:80px"><div class="a13a-linea" id="c13l1-linea"></div></span></div>
+  </div>
+  <div class="a13a-blq" id="c13l1-b-plic"><h4>PLIC y mip</h4>
+    <div class="a13a-kv"><span>mip.MEIP</span><b id="c13l1-meip"></b></div>
+    <div class="a13a-kv"><span>mie.MEIE</span><b id="c13l1-meie-v"></b></div>
+  </div>
+  <div class="a13a-blq" id="c13l1-b-nuc"><h4>Núcleo</h4>
+    <div class="a13a-kv"><span>modo</span><span class="a13a-modo" id="c13l1-modo"></span></div>
+    <div class="a13a-kv"><span>pc</span><b id="c13l1-pc"></b></div>
+    <div class="a13a-kv"><span>a2 · t0</span><b id="c13l1-regs"></b></div>
+    <div class="a13a-kv"><span>t1</span><b id="c13l1-t1"></b></div>
+  </div>
+  <div class="a13a-blq" id="c13l1-b-csr"><h4>CSR</h4>
+    <div class="a13a-kv"><span>mepc</span><b id="c13l1-mepc"></b></div>
+    <div class="a13a-kv"><span>mcause</span><b id="c13l1-mcause"></b></div>
+    <div class="a13a-kv"><span>MIE · MPIE</span><b id="c13l1-mst"></b></div>
+    <div class="a13a-kv"><span>MPP</span><b id="c13l1-mpp"></b></div>
+    <div class="a13a-kv"><span>mscratch</span><b id="c13l1-msc"></b></div>
+  </div>
+  <div class="a13a-blq" id="c13l1-b-mem"><h4>Memoria</h4>
+    <div class="a13a-kv"><span>búfer 0x300</span><b id="c13l1-buf"></b></div>
+  </div>
+</div>
+<div class="a13a-cod">
+  <div><span class="a13a-rot">Programa de la lista · modo U</span><div class="a13a-lst" id="c13l1-prog"></div></div>
+  <div><span class="a13a-rot" id="c13l1-rot-man">Manejador · modo M</span><div class="a13a-lst" id="c13l1-man"></div></div>
+</div>
+<div class="readout texto" id="c13l1-out" aria-live="polite"></div></div><div class="prose"><p>En este recorrido <b>no hay sistema operativo</b>: todo lo hace el hardware más seis instrucciones. El sistema operativo agrega la cola de teclas, los <i>drivers</i> y a qué programa le llega cada tecla.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Cuenta cuántas interrupciones atiende tu procesador por segundo</h3></div><p>Vas a mirar el contador de interrupciones del sistema mientras mueves el ratón y escribes. Son comandos de solo lectura; el de macOS pide la contraseña de administrador.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" | Select-Object InterruptsPersec, PercentInterruptTime</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sudo powermetrics --samplers interrupts -n 1</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>vmstat 1 5</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cat /proc/interrupts</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre el comando sin tocar nada y anota la cifra. En Linux, <code>vmstat</code> da las interrupciones por segundo en la columna <code>in</code>; <code>/proc/interrupts</code> da totales acumulados desde el arranque (mira la fila del controlador USB, <code>xhci_hcd</code>, y la fila <code>LOC</code>, el temporizador de cada núcleo), así que léelo dos veces y resta.</span></li><li><span>Córrelo otra vez mientras mueves el ratón sin parar o descargas un archivo grande.</span></li></ol><p><b>Qué observar:</b> que hay miles de interrupciones por segundo aun en reposo: el temporizador de cada núcleo interrumpe seguido para que el sistema reparta el tiempo. En Linux hay una columna por núcleo, y las de un dispositivo suelen caer casi todas en uno. En una máquina de prueba con Windows eran unas 24.000 por segundo y su tiempo (<code>PercentInterruptTime</code>) se redondeaba a 0 %: cada una cuesta poco.</p></div><div class="caso"><b>Un caso real</b><p>En noviembre de 1997 se descubrió que cuatro bytes, <code>F0 0F C7 C8</code>, colgaban por completo a los procesadores Pentium de Intel. Era una instrucción inválida (una <code>cmpxchg8b</code> con un registro donde debía ir una dirección, y con el prefijo <code>lock</code>), y el procesador debía tomar una excepción de instrucción ilegal. Pero el prefijo lo dejaba esperando un bus que nunca se liberaba, justo mientras intentaba atender la excepción. Lo grave: <b>cualquier programa sin privilegios</b> podía colgar todo el equipo. La solución inmediata no fue cambiar los chips: los sistemas operativos publicaron parches que reacomodaban en memoria la tabla de manejadores para evitar el bloqueo. El «error F00F» recuerda que toda la protección descansa en que el hardware tome bien cada trampa.</p></div><div class="ml"><b>En la práctica</b><p><b>El teclado USB no interrumpe.</b> Un teclado USB no tiene una línea de interrupción hacia el procesador: el bus USB lo gobierna el controlador anfitrión, que <b>sondea</b> al teclado cada pocos milisegundos para preguntarle si hay teclas, según el intervalo que el teclado pidió al conectarse. Cuando trae algo, el controlador anfitrión lo deja en la memoria por DMA y avisa al procesador con una interrupción (por MSI, en PCIe). Las tres técnicas del capítulo trabajan juntas en cada tecla: sondeo entre el teclado y el controlador, DMA hacia la memoria e interrupción hacia el procesador. Por eso los teclados para videojuegos anuncian su «tasa de sondeo» en hercios.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>El sistema operativo no tiene poderes mágicos: todo lo que puede hacer se lo da el hardware. Los dispositivos se manejan como <b>registros mapeados en memoria</b>; el procesador se entera de que pasó algo por <b>sondeo</b>, por <b>interrupción</b> o, para mover mucho, por <b>DMA</b> con una sola interrupción al final. Cualquier evento, sea una tecla, un error o una llamada al sistema, se atiende con el mismo mecanismo: una <b>trampa</b> que el hardware hace en un solo paso, guardando <code>mepc</code>, <code>mcause</code> y el modo, y saltando a <code>mtvec</code>, y una instrucción de regreso, <code>mret</code>, que lo deshace. Los <b>modos de privilegio</b>, la PMP y la <b>MMU</b> con su TLB impiden que un programa en modo U toque lo que no le toca, y la única puerta hacia arriba es una trampa que controla el nivel de arriba.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre la E/S por puertos y la E/S mapeada en memoria?</summary><p>En la E/S por puertos (x86) los dispositivos tienen un espacio de direcciones aparte y se usan instrucciones propias, <code>in</code> y <code>out</code>. En la mapeada en memoria (RISC-V, ARM) los registros de dispositivo tienen direcciones del mismo espacio que la memoria y se usan <code>lw</code> y <code>sw</code>.</p></details><details><summary>¿Por qué el sondeo de un dispositivo rápido es peor que el DMA aunque los dos muevan los mismos bytes?</summary><p>Porque con sondeo el procesador lee cada palabra y tiene que mirar el estado tan seguido como llegan los datos, mientras que con DMA el controlador mueve los datos solo y el procesador gasta ciclos únicamente en preparar el descriptor y en una interrupción al final de cada bloque.</p></details><details><summary>¿Qué valores quedan en <code>mepc</code> y <code>mcause</code> si el teclado interrumpe justo después de <code>add a2, a2, t0</code> (en 0x0C)?</summary><p><code>mepc</code> = 0x10, la instrucción siguiente que no llegó a ejecutarse, y <code>mcause</code> = 0x8000000B: bit alto en 1 (interrupción) y código 11 (externa del modo M).</p></details><details><summary>¿Por qué el manejador de un <code>ecall</code> suma 4 a <code>mepc</code> y el de una interrupción no?</summary><p>Porque en un <code>ecall</code> <code>mepc</code> apunta al propio <code>ecall</code>, que ya se ejecutó; si no se suma 4, <code>mret</code> lo vuelve a ejecutar. En una interrupción, <code>mepc</code> ya apunta a la instrucción que faltaba.</p></details><details><summary>¿Qué pasa si un programa en modo U ejecuta <code>csrw mtvec, t0</code>, y cómo sabe el hardware que no puede?</summary><p>Toma una excepción de instrucción ilegal (causa 2). El hardware lo sabe por la propia dirección del CSR: <code>mtvec</code> es 0x305, y sus bits 9 y 8 valen 3, el modo M.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un GT/s (gigatransferencia por segundo) y por qué PCIe expresa su velocidad así y no en Gbit/s?<small>Pista: busca «PCIe GT/s encoding 128b/130b».</small></li><li>¿Qué es la extensión AIA de RISC-V y qué problemas del PLIC resuelve?<small>Pista: busca «RISC-V Advanced Interrupt Architecture IMSIC APLIC».</small></li><li>¿Qué dicen los requisitos de Popek y Goldberg (1974) y por qué el x86 original no los cumplía?<small>Pista: busca «Popek Goldberg virtualization requirements sensitive instructions x86».</small></li><li>¿Cómo funciona el temporizador de RISC-V con <code>mtime</code> y <code>mtimecmp</code>?<small>Pista: busca «RISC-V mtime mtimecmp timer interrupt».</small></li><li>¿Cómo se usa un IOMMU para darle un dispositivo completo a una máquina virtual (<i>passthrough</i>)?<small>Pista: busca «IOMMU device passthrough VFIO».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://riscv.org/specifications/ratified/" target="_blank" rel="noopener">Especificaciones ratificadas de RISC-V <small>el volumen II, <i>Privileged Architecture</i>, define los modos, los CSR, las trampas y Sv32, en inglés</small></a><a class="vid" href="https://pdos.csail.mit.edu/6.828/2023/xv6/book-riscv-rev3.pdf" target="_blank" rel="noopener">xv6: a simple, Unix-like teaching operating system (RISC-V) <small>el capítulo 4, <i>Traps and system calls</i>, muestra un núcleo real usando <code>stvec</code>, <code>sepc</code> y <code>sret</code>, en inglés</small></a><a class="vid" href="https://pages.cs.wisc.edu/~remzi/OSTEP/file-devices.pdf" target="_blank" rel="noopener">Operating Systems: Three Easy Pieces, «I/O Devices» <small>sondeo, interrupciones y DMA explicados desde el sistema operativo, en inglés</small></a><a class="vid" href="https://github.com/riscv-software-src/opensbi" target="_blank" rel="noopener">OpenSBI <small>el <i>firmware</i> de referencia de RISC-V en modo M, con su código abierto, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="13-lab-2"]');
+const $=s=>raiz.querySelector(s);
+const F=1e9,POLL=400,INT=600,SET=2000,U=4;
+const DEV={teclado:{tasa:10,act:100,blq:12},audio:{tasa:192000,act:100,blq:12},red:{tasa:125e6,act:30,blq:12},ssd:{tasa:3e9,act:100,blq:17}};
+const tasaDe=v=>Math.pow(10,v/10);                 // 0..100 -> 1 B/s .. 10 GB/s
+const vDe=t=>Math.round(10*Math.log10(t));
+function nf(x,d){const s=x.toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return s.join(',');}
+function bytes(b){const u=['B','KB','MB','GB'];let i=0;while(b>=1000&&i<3){b/=1000;i++;}return nf(b,b<10&&i>0?1:0)+' '+u[i];}
+function kib(b){return b>=1048576?nf(b/1048576,0)+' MiB':nf(b/1024,b<1024?1:0)+' KiB';}
+function pct(x){return x>=1000?nf(x,0)+' %':x>=10?nf(x,1)+' %':x>=0.01?nf(x,2)+' %':x>0?'< 0,01 %':'0 %';}
+function calc(){
+  const tasa=tasaDe(+$('#c13l2-tasa').value),act=+$('#c13l2-act').value/100,blq=Math.pow(2,+$('#c13l2-blq').value);
+  $('#c13l2-tasa-o').textContent=bytes(tasa)+'/s';
+  $('#c13l2-act-o').textContent=Math.round(act*100)+' %';
+  $('#c13l2-blq-o').textContent=kib(blq);
+  const pollPs=Math.max(tasa/U,100);
+  const c=[pollPs*POLL/F*100,(tasa*act/U)*INT/F*100,(tasa*act/blq)*(SET+INT)/F*100];
+  c.forEach((v,i)=>{const b=$('#c13l2-b'+i);b.style.width=Math.min(100,v)+'%';b.classList.toggle('lleno',v>100);
+    const o=$('#c13l2-v'+i);o.textContent=pct(v);o.classList.toggle('warn',v>100);});
+  const nombres=['el sondeo','las interrupciones','el DMA'];
+  let mejor=0;c.forEach((v,i)=>{if(v<c[mejor])mejor=i;});
+  let m='';
+  const imp=c.map((v,i)=>v>100?nombres[i]:null).filter(x=>x);
+  if(imp.length)m+='Con '+imp.join(' y con ')+', el procesador necesitaría más del 100 % de su tiempo: <b>es imposible</b> y se perderían datos. ';
+  if(c.every(v=>v<0.01))m+='Las tres cuestan <b>menos del 0,01 %</b>: ninguna gana por costo. ';
+  else m+='La opción más barata aquí es <b>'+nombres[mejor]+'</b> ('+pct(c[mejor])+'). ';
+  if(act<1&&c[0]>c[1])m+='Fíjate que el sondeo gasta lo mismo con el dispositivo activo un '+Math.round(act*100)+' % del tiempo: mira aunque no haya nada que leer. ';
+  if(tasa<1000)m+='Para un dispositivo tan lento, cualquier técnica cuesta casi nada, y con DMA cada dato esperaría a que se llene el bloque: por eso un teclado interrumpe. ';
+  if(mejor===2&&c[2]>5)m+='Aun con DMA el costo es alto: agranda el bloque para tener menos interrupciones. ';
+  $('#c13l2-out').innerHTML='<span>'+m+'</span>';
+  raiz.querySelectorAll('[data-dev]').forEach(b=>{const d=DEV[b.dataset.dev];b.setAttribute('aria-pressed',String(vDe(d.tasa)===+$('#c13l2-tasa').value&&d.act===+$('#c13l2-act').value&&d.blq===+$('#c13l2-blq').value));});
+}
+raiz.querySelectorAll('[data-dev]').forEach(b=>b.addEventListener('click',()=>{const d=DEV[b.dataset.dev];$('#c13l2-tasa').value=vDe(d.tasa);$('#c13l2-act').value=d.act;$('#c13l2-blq').value=d.blq;calc();}));
+['#c13l2-tasa','#c13l2-act','#c13l2-blq'].forEach(id=>$(id).addEventListener('input',calc));
+calc();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="13-lab-3"]');
+const $=s=>raiz.querySelector(s);
+const hx=(n,d)=>'0x'+n.toString(16).toUpperCase().padStart(d||2,'0');
+/* Cada instrucción: texto, bits, y qué pasa en U y en M: null = se ejecuta; si no, la excepción. */
+const I={
+  add:{t:'add a2, a2, t0',d:'sumar dos registros',bits:0x00560633,
+    U:null,M:null,
+    ok:'suma a2 + t0. Es una instrucción común: cualquier modo puede ejecutarla.',
+    rev:{U:'¿Es una instrucción privilegiada o toca memoria protegida? No: es una suma entre registros.',M:'¿Es una instrucción privilegiada o toca memoria protegida? No: es una suma entre registros.'}},
+  csrw:{t:'csrw mtvec, t0',d:'cambiar adónde saltan las trampas',bits:0x30529073,
+    U:{c:2,val:0x30529073,nom:'instrucción ilegal',por:'mtvec es el CSR 0x305: sus bits 9 y 8 valen 3, así que solo el modo M puede tocarlo.'},M:null,
+    ok:'mtvec = t0: desde ahora las trampas saltan a otra dirección. Por eso solo el modo M puede hacerlo.',
+    rev:{U:'¿Puede el modo U escribir el CSR 0x305? Sus bits 9 y 8 dicen el modo mínimo: 3, el M. No puede.',M:'¿Puede el modo M escribir el CSR 0x305? Sí: es su propio registro.'}},
+  mret:{t:'mret',d:'volver como si terminara una trampa',bits:0x30200073,
+    U:{c:2,val:0x30200073,nom:'instrucción ilegal',por:'mret solo existe en modo M: si el modo U pudiera ejecutarla, saltaría a mepc con el modo que diga MPP y se subiría solo de privilegio.'},M:null,
+    ok:'mret vuelve a la dirección de mepc con el modo guardado en MPP. En modo M es legal; el firmware la usa para bajar al modo U.',
+    rev:{U:'¿Puede el modo U ejecutar mret? No: es una instrucción del modo M.',M:'¿Puede el modo M ejecutar mret? Sí.'}},
+  lw:{t:'lw t0, 0(t1)',d:'leer la primera palabra del manejador, en 0x200',bits:0x00032283,
+    U:{c:5,val:0x200,nom:'fallo de acceso al leer',por:'la PMP solo le deja al modo U la región 0x000 a 0x1FF; 0x200 es el manejador.'},M:null,
+    ok:'t0 = la palabra de 0x200, la primera instrucción del manejador. El modo M puede leer toda la memoria.',
+    rev:{U:'¿Deja la PMP leer 0x200 al modo U? No: su región es 0x000 a 0x1FF.',M:'La PMP no limita al modo M (salvo regiones bloqueadas): puede leer 0x200.'}},
+  sw:{t:'sw t0, 0(t1)',d:'escribir en el registro ESTADO del teclado',bits:0x00532023,
+    U:{c:7,val:0x10000000,nom:'fallo de acceso al escribir',por:'los registros del teclado están fuera de la región del modo U.'},M:null,
+    ok:'escribe t0 en ESTADO, el registro del teclado: por ejemplo, apaga o enciende AVISA. Solo el modo M maneja dispositivos.',
+    rev:{U:'¿Deja la PMP escribir 0x1000_0000 al modo U? No.',M:'El modo M puede escribir los registros de dispositivo.'}},
+  ecall:{t:'ecall',d:'pedir el servicio write (a7 = 64)',bits:0x00000073,
+    U:{c:8,val:0,nom:'ecall desde el modo U',por:'ecall existe para provocar la trampa: es la puerta legal hacia arriba.',sirve:true},
+    M:{c:11,val:0,nom:'ecall desde el modo M',por:'en modo M también provoca una trampa, con otra causa.',sirve:true},
+    rev:{U:'ecall no se revisa: siempre provoca una trampa, a propósito.',M:'ecall no se revisa: siempre provoca una trampa, a propósito.'}},
+  ebreak:{t:'ebreak',d:'detenerse en un punto de ruptura',bits:0x00100073,
+    U:{c:3,val:0,nom:'punto de ruptura',por:'ebreak le pasa el control a un depurador.'},
+    M:{c:3,val:0,nom:'punto de ruptura',por:'ebreak le pasa el control a un depurador.'},
+    rev:{U:'ebreak no se revisa: siempre provoca una trampa de causa 3.',M:'ebreak no se revisa: siempre provoca una trampa de causa 3.'}}
+};
+let S,pasos,k;
+function armar(){
+  const id=$('#c13l3-ins').value,modo=$('#c13l3-modo').value,ins=I[id],ex=ins[modo];
+  S={modo,pc:0x40,mepc:null,mcause:null,mtval:null,mpp:null,ficha:{m:modo,txt:ins.t,cls:''},cambio:{}};
+  pasos=[];
+  pasos.push({li:'El procesador busca la instrucción en 0x40, en modo '+modo+'.',f:s=>'El programa, en modo '+modo+', va a ejecutar <b>'+ins.t+'</b> ('+hx(ins.bits,8)+'): '+ins.d+'.'});
+  pasos.push({li:'El hardware revisa el privilegio.',f:s=>ins.rev[modo]});
+  if(!ex){
+    pasos.push({li:'Se ejecuta normalmente.',f:s=>{s.ficha.cls='ok';s.pc=id==='mret'?0x44:0x44;s.cambio={pc:1};return 'Se ejecuta: '+ins.ok+(id==='mret'?' (En este ejemplo mepc vale 0x44, así que el procesador sigue en 0x44.)':'');}});
+  }else{
+    pasos.push({li:'Toma una trampa: guarda el estado y pasa a modo M.',f:s=>{s.ficha.cls='mal';s.mepc=0x40;s.mcause=ex.c;s.mtval=ex.val;s.mpp=modo;s.modo='M';s.pc=0x200;s.ficha.m='M';s.ficha.txt='manejador (0x200)';s.cambio={mepc:1,mcause:1,mtval:1,mpp:1,modo:1,pc:1};
+      return 'Trampa: <b>'+ex.nom+'</b> (causa '+ex.c+'). '+ex.por+' El hardware guarda mepc = 0x40, mcause = '+ex.c+', mtval = '+(ex.val?hx(ex.val,8):'0')+' y MPP = '+modo+', pasa a modo M y salta a mtvec = 0x200.';}});
+    pasos.push({li:'El manejador lee mcause y decide.',f:s=>{s.cambio={};
+      if(ex.sirve)return 'El manejador ve la causa '+ex.c+': es una llamada al sistema. Mira a7 = 64 (write) y hace el servicio con los argumentos de a0 a a2.';
+      if(ex.c===3)return 'El manejador ve la causa 3: si hay un depurador, le muestra el estado del programa; si no, termina el programa. Así acaba el programa de la lista.';
+      return 'El manejador ve la causa '+ex.c+': el programa intentó algo prohibido. El manejador del curso lo termina. (Un sistema operativo le enviaría una señal, como SIGILL o SIGSEGV en Linux: eso está en Sistemas operativos.)';}});
+    if(ex.sirve){
+      pasos.push({li:'Suma 4 a mepc y ejecuta mret.',f:s=>{s.mepc=0x44;s.modo=modo;s.pc=0x44;s.ficha={m:modo,txt:'0x44: la siguiente',cls:'ok'};s.cambio={mepc:1,modo:1,pc:1};
+        return 'El manejador suma 4: mepc = 0x44. Si no lo hiciera, mret volvería al mismo ecall para siempre. mret vuelve al modo '+modo+' (el que dice MPP) en 0x44, y el programa sigue con el resultado en a0.';}});
+    }else{
+      pasos.push({li:'No hay regreso: el programa termina.',f:s=>{s.ficha={m:'M',txt:'programa terminado',cls:'mal'};s.cambio={};
+        return modo==='U'?'El programa en modo U <b>no logró</b> lo que quería: el hardware lo detuvo antes de ejecutar la instrucción y el control quedó en el modo M. Prueba la misma instrucción en modo M.':'Incluso en modo M, ebreak cede el control: es la manera de detenerse para depurar.';}});
+    }
+  }
+  k=0;S.msg=pasos[0].f(S);k=1;pintar();
+}
+function kv(id,v,c){const e=$(id);e.textContent=v;e.classList.toggle('cambio',!!c);}
+function pintar(){
+  const s=S,c=s.cambio;
+  kv('#c13l3-r-modo',s.modo,c.modo);kv('#c13l3-r-pc',hx(s.pc),c.pc);
+  kv('#c13l3-r-mepc',s.mepc===null?'—':hx(s.mepc),c.mepc);
+  kv('#c13l3-r-mcause',s.mcause===null?'—':String(s.mcause),c.mcause);
+  kv('#c13l3-r-mtval',s.mtval===null?'—':(s.mtval?hx(s.mtval,8):'0'),c.mtval);
+  kv('#c13l3-r-mpp',s.mpp===null?'—':s.mpp,c.mpp);
+  const f='<span class="a13c-ficha '+s.ficha.cls+'">'+s.ficha.txt+'</span>';
+  $('#c13l3-cm').innerHTML=s.ficha.m==='M'?f:'';
+  $('#c13l3-cu').innerHTML=s.ficha.m==='U'?f:'';
+  $('#c13l3-lista').innerHTML=pasos.map((p,i)=>'<li class="'+(i===k-1?'hoy':(i>=k?'no':''))+'">'+p.li+'</li>').join('');
+  $('#c13l3-out').innerHTML='<span>'+s.msg+'</span>';
+  $('#c13l3-paso').disabled=k>=pasos.length;
+}
+$('#c13l3-paso').addEventListener('click',()=>{if(k<pasos.length){S.msg=pasos[k].f(S);k++;pintar();}});
+$('#c13l3-cero').addEventListener('click',armar);
+$('#c13l3-ins').addEventListener('change',armar);
+$('#c13l3-modo').addEventListener('change',armar);
+armar();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="13-lab-1"]');
+const $=s=>raiz.querySelector(s);
+const hx=(n,d)=>'0x'+n.toString(16).toUpperCase().padStart(d||2,'0');
+const PROG=[[0,'addi a2, x0, 0'],[4,'beq  a1, x0, fin'],[8,'lw   t0, 0(a0)'],[12,'add  a2, a2, t0'],[16,'addi a0, a0, 4'],[20,'addi a1, a1, -1'],[24,'j    bucle'],[28,'ebreak']];
+/* Estado de los registros después de ejecutar cada instrucción en la primera vuelta: [a2, t0, pc siguiente] */
+const TRAS={4:[0,0,8],8:[0,3,12],12:[3,3,16],16:[3,3,20],20:[3,3,24],24:[3,3,4]};
+let S,pasos,k;
+function man(vec){
+  const b=vec?0x240:0x200;
+  const L=[[b,'csrw  mscratch, t1'],[b+4,'lui   t1, 0x10000'],[b+8,'lw    t1, 4(t1)'],[b+12,'sb    t1, 0x300(x0)'],[b+16,'csrr  t1, mscratch'],[b+20,'mret']];
+  return vec?[[0x22C,'j     teclado   # entrada 11']].concat(L):L;
+}
+function armar(){
+  const tecla=+$('#c13l1-tecla').value, ins=+$('#c13l1-ins').value, vec=$('#c13l1-vec').value==='1', meie=$('#c13l1-meie').checked;
+  const nom=$('#c13l1-tecla').selectedOptions[0].textContent.split(' (')[0];
+  const t=TRAS[ins];
+  S={listo:0,dato:null,linea:0,meip:0,meie,modo:'U',pc:ins,a2:t[0],t0:t[1],t1:0,mepc:null,mcause:null,mie:1,mpie:1,mpp:'U',msc:null,buf:null,act:'nuc',prog:ins,manpc:null,hechas:PROG.filter(p=>p[0]<ins).map(p=>p[0]),cambio:{}};
+  const M=man(vec);
+  pasos=[];
+  pasos.push(s=>{s.act='nuc';return 'El programa de la lista corre en modo U y está ejecutando <b>'+PROG.find(p=>p[0]===ins)[1].replace(/\s+/g,' ')+'</b> en '+hx(ins)+'. El firmware dejó mtvec = 0x200'+(vec?' en modo vectorizado':'')+(meie?' y la interrupción del teclado habilitada.':', pero la interrupción del teclado está apagada en mie.');});
+  pasos.push(s=>{s.act='tec';s.dato=tecla;s.listo=1;s.linea=1;s.cambio={dato:1,listo:1};return 'Tocas «'+nom+'». El controlador del teclado guarda '+hx(tecla)+' en DATO, enciende LISTO y, como AVISA está encendido, activa su línea de interrupción.';});
+  pasos.push(s=>{s.act='plic';s.meip=1;s.cambio={meip:1};return 'El PLIC recibe la línea y marca pendiente la interrupción externa del modo M: mip.MEIP = 1.';});
+  if(!meie){
+    pasos.push(s=>{s.act='nuc';s.prog=null;s.hechas=PROG.map(p=>p[0]);s.pc=28;s.a2=25;s.t0=5;s.cambio={};return 'Con mie.MEIE = 0 el núcleo <b>no toma la trampa</b>: la interrupción queda pendiente y el programa sigue hasta el ebreak con a2 = 25. La tecla espera en DATO con LISTO = 1; si llegara otra, se perdería la primera. Para enterarse, el firmware o el sistema operativo, en modo M, tendría que sondear ESTADO: la PMP no le deja leer el teclado al programa en modo U.';});
+  }else{
+    pasos.push(s=>{s.act='csr';const sig=t[2];s.hechas=PROG.filter(p=>p[0]<=ins).map(p=>p[0]);s.prog=null;
+      s.mepc=sig;s.mcause=0x8000000B;s.mpie=s.mie;s.mie=0;s.mpp='U';s.modo='M';s.cambio={mepc:1,mcause:1,mst:1,modo:1};
+      return 'Entre una instrucción y la siguiente, el núcleo ve la interrupción pendiente y habilitada (en modo U, las del modo M entran sin mirar MIE). Termina la instrucción en '+hx(ins)+' y, en un solo paso de hardware: mepc = '+hx(sig)+' (la siguiente que tocaba'+(ins===24?': el salto ya cambió el pc a 0x04':'')+'), mcause = 0x8000000B, MPIE = 1, MIE = 0, MPP = U y modo M.';});
+    pasos.push(s=>{s.act='nuc';const d=vec?0x22C:0x200;s.pc=d;s.manpc=d;s.cambio={pc:1};
+      return vec?'mtvec está en modo vectorizado: una interrupción salta a base + 4 × causa = 0x200 + 4 × 11 = <b>0x22C</b>. Ahí hay un salto al manejador del teclado.':'mtvec está en modo directo: toda trampa salta a <b>0x200</b>, donde empieza el manejador.';});
+    const expl=[
+      s=>{s.msc=s.t1;s.cambio={msc:1};return 'csrw mscratch, t1: guarda t1 en mscratch para devolverlo intacto. El manejador no puede dejar rastro.';},
+      s=>{s.t1=0x10000000;s.cambio={regs:1};return 'lui t1, 0x10000: t1 = 0x1000_0000, la dirección del teclado.';},
+      s=>{s.t1=tecla;s.listo=0;s.linea=0;s.meip=0;s.act='tec';s.cambio={regs:1,listo:1,meip:1};return 'lw t1, 4(t1): lee DATO = '+hx(tecla)+'. Al leerlo, el teclado apaga LISTO y baja la línea; el PLIC borra mip.MEIP.';},
+      s=>{s.buf=tecla;s.act='mem';s.cambio={buf:1};return 'sb t1, 0x300(x0): deja la tecla en el búfer de la dirección 0x300.';},
+      s=>{s.t1=s.msc;s.cambio={regs:1};return 'csrr t1, mscratch: t1 vuelve a su valor de antes.';},
+      s=>{s.mie=s.mpie;s.mpie=1;s.modo=s.mpp;s.pc=s.mepc;s.manpc=null;s.prog=s.mepc;s.act='nuc';s.cambio={mst:1,modo:1,pc:1};return 'mret: modo = MPP = U, MIE = MPIE = 1 y pc = mepc = '+hx(s.mepc)+'. El programa sigue donde iba.';}
+    ];
+    if(vec)pasos.push(s=>{s.manpc=0x22C;s.pc=0x22C;s.act='nuc';s.cambio={pc:1};return 'j teclado: la entrada 11 de la tabla salta al manejador del teclado, en 0x240. En modo vectorizado la tabla ocupa desde 0x200, así que el manejador vive más abajo.';});
+    expl.forEach((f,i)=>pasos.push(s=>{const r=f(s);if(i<5){s.manpc=M[(vec?1:0)+i][0];s.pc=s.manpc;}return r;}));
+    pasos.push(s=>{s.act='nuc';s.prog=null;s.hechas=PROG.map(p=>p[0]);s.pc=28;s.a2=25;s.t0=5;s.cambio={};
+      return 'El programa termina con a2 = 25, como siempre: <b>no se enteró de la interrupción</b>. La tecla «'+nom+'» quedó en 0x300 para quien la necesite.';});
+  }
+  k=0;
+  S.msg=pasos[0](S);k=1;
+  S.M=M;
+  pintar();
+}
+function kv(id,v,c){const e=$(id);e.textContent=v;e.classList.toggle('cambio',!!c);}
+function pintar(){
+  const s=S,c=s.cambio||{};
+  kv('#c13l1-listo',s.listo,c.listo);kv('#c13l1-dato',s.dato===null?'—':hx(s.dato),c.dato);
+  $('#c13l1-linea').classList.toggle('on',!!s.linea);
+  kv('#c13l1-meip',s.meip,c.meip);kv('#c13l1-meie-v',s.meie?1:0,false);
+  const m=$('#c13l1-modo');m.textContent='modo '+s.modo;m.classList.toggle('m',s.modo==='M');
+  kv('#c13l1-pc',hx(s.pc),c.pc);
+  kv('#c13l1-regs',s.a2+' · '+s.t0,false);
+  kv('#c13l1-t1',s.t1>255?hx(s.t1,8):hx(s.t1),c.regs);
+  kv('#c13l1-mepc',s.mepc===null?'—':hx(s.mepc),c.mepc);
+  kv('#c13l1-mcause',s.mcause===null?'—':hx(s.mcause,8),c.mcause);
+  kv('#c13l1-mst',s.mie+' · '+s.mpie,c.mst);
+  kv('#c13l1-mpp',s.mpp,c.mst);
+  kv('#c13l1-msc',s.msc===null?'—':hx(s.msc),c.msc);
+  kv('#c13l1-buf',s.buf===null?'—':hx(s.buf),c.buf);
+  const act={tec:'#c13l1-b-tec',plic:'#c13l1-b-plic',nuc:'#c13l1-b-nuc',csr:'#c13l1-b-csr',mem:'#c13l1-b-mem'};
+  Object.values(act).forEach(id=>$(id).classList.remove('on'));
+  $(act[s.act]).classList.add('on');
+  $('#c13l1-prog').innerHTML=PROG.map(p=>'<div class="'+(s.prog===p[0]&&s.modo==='U'?'pc':(s.hechas.includes(p[0])?'hecha':''))+'">'+hx(p[0])+'  '+p[1]+'</div>').join('');
+  $('#c13l1-man').innerHTML=s.M.map(p=>'<div class="'+(s.manpc===p[0]?'pc':'')+'">'+hx(p[0],3)+'  '+p[1]+'</div>').join('');
+  $('#c13l1-out').innerHTML='<span>Paso '+k+' de '+pasos.length+'. '+s.msg+'</span>';
+  $('#c13l1-paso').disabled=k>=pasos.length;$('#c13l1-fin').disabled=k>=pasos.length;
+}
+function paso(){if(k>=pasos.length)return;S.msg=pasos[k](S);k++;pintar();}
+$('#c13l1-paso').addEventListener('click',paso);
+$('#c13l1-fin').addEventListener('click',()=>{while(k<pasos.length){S.msg=pasos[k](S);k++;}pintar();});
+$('#c13l1-cero').addEventListener('click',armar);
+['#c13l1-tecla','#c13l1-ins','#c13l1-vec','#c13l1-meie'].forEach(id=>$(id).addEventListener('change',armar));
+armar();
+})();
+</script>
+</body>
+</html>

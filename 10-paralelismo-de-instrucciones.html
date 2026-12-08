@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paralelismo de instrucciones · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="paralelismo-de-instrucciones">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 10 DE 14</span><h1>Paralelismo a nivel de instrucción</h1><p class="lede">El pipeline, la línea de montaje de instrucciones del capítulo 9, termina, en el mejor caso, una instrucción por ciclo. Los procesadores de hoy terminan varias: emiten de a cuatro, de a seis o de a ocho, las reordenan por dentro, les cambian el nombre a los registros y ejecutan antes de saber si hacía falta. Este capítulo arma esa maquinaria sobre el programa de la lista, mide cuánto paralelismo hay de verdad en él y muestra el precio de tanta astucia: Spectre.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Emitir varias instrucciones por ciclo: superescalar y VLIW</h2><div class="prose"><p>El computador del curso ya tiene un <i>pipeline</i> (línea de montaje) de cinco etapas: IF (<i>instruction fetch</i>, búsqueda), ID (<i>instruction decode</i>, decodificación), EX (<i>execute</i>, ejecución), MEM (<i>memory access</i>, acceso a memoria) y WB (<i>write back</i>, escritura del resultado): mientras una instrucción se ejecuta, la siguiente se decodifica y la de más atrás se busca en memoria. En el mejor caso termina <b>una</b> instrucción por ciclo. Para pasar de ahí hay que hacer algo distinto: tratar varias instrucciones en la misma etapa a la vez.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una cocina de restaurante con una sola cocinera sigue la comanda en orden, plato por plato. Con cuatro cocineros, el jefe de cocina mira la comanda entera y reparte: la ensalada y la sopa no dependen de nada y salen juntas; el postre espera al horno, y mientras tanto nadie se queda mirando. Ese jefe de cocina, que decide qué se puede hacer a la vez sin cambiar lo que recibe el cliente, es lo que este capítulo construye dentro del procesador.</p></div><div class="prose"><p>Cuando varias instrucciones independientes de un mismo programa se ejecutan al mismo tiempo, se aprovecha el <b>paralelismo a nivel de instrucción</b> (<i>instruction-level parallelism</i>, ILP). Su medida práctica es el <b>IPC</b> (<i>instructions per cycle</i>, instrucciones por ciclo), el inverso del CPI (<i>cycles per instruction</i>, ciclos por instrucción) de la ecuación de hierro del <a href="08-ruta-de-datos.html">capítulo 8</a>. Un <i>pipeline</i> escalar tiene IPC de a lo sumo 1; para superarlo hay dos caminos.</p><p>El primero es el <b>procesador superescalar</b> (<i>superscalar processor</i>): el hardware busca varias instrucciones por ciclo, comprueba cuáles pueden ir juntas y las emite a varias unidades de ejecución. Cuántas puede mandar por ciclo es su <b>ancho de emisión</b> (<i>issue width</i>). El término lo acuñaron Tilak Agerwala y John Cocke, de IBM, en 1987. El Pentium de Intel (1993) emitía dos instrucciones por ciclo en orden, por dos tuberías llamadas U y V; un núcleo actual de Intel, AMD o Apple decodifica entre seis y ocho por ciclo.</p><p>El segundo es la <b>VLIW</b> (<i>Very Long Instruction Word</i>, palabra de instrucción muy larga), que Josh Fisher propuso en 1983. Aquí el hardware no decide nada: el <b>compilador</b> arma paquetes de instrucciones que caben juntas, uno por ciclo, y rellena con <b>nop</b> (<i>no operation</i>, instrucción que no hace nada) las casillas que no puede llenar. El hardware queda más simple, pero el código engorda y el compilador tiene que adivinar en tiempo de compilación cosas que solo se saben al ejecutar, como cuánto tarda una carga. Intel y HP apostaron por esa idea con Itanium (2001), que dejó de venderse en 2021. La VLIW sobrevive donde el código es predecible: en procesadores de señales digitales (<i>digital signal processors</i>, DSP) como el Hexagon de Qualcomm.</p></div><figure class="fig fig-esquema" id="10-diagrama-1"><div class="lienzo"><svg viewBox="0 0 920 472" style="min-width:760px" role="img" aria-label="Tres maneras de ocupar las casillas de emisión durante los primeros 12 ciclos del bucle del programa de la lista. El procesador escalar emite una instrucción por ciclo y en 12 ciclos emite 10, con un ciclo vacío después de cada carga. El superescalar de 4 en orden emite 25 en 12 ciclos: en cada vuelta, beq y lw en un ciclo, un ciclo vacío esperando la carga, y add, los dos addi y el salto juntos. La VLIW imaginaria de 4 casillas repite tres paquetes armados por el compilador, con 20 instrucciones útiles y 28 nop." xmlns="http://www.w3.org/2000/svg">
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">LAS CASILLAS DE EMISIÓN, CICLO POR CICLO: EL BUCLE DEL PROGRAMA DE LA LISTA</text>
+<text x="112.0" y="62.0" class="t t-b" text-anchor="middle">Escalar</text>
+<text x="112.0" y="78.0" class="t t-s t-m" text-anchor="middle">1 por ciclo</text>
+<text x="364.0" y="62.0" class="t t-b" text-anchor="middle">Superescalar de 4, en orden</text>
+<text x="364.0" y="78.0" class="t t-s t-m" text-anchor="middle">el hardware llena las casillas</text>
+<text x="728.0" y="62.0" class="t t-b" text-anchor="middle">VLIW de 4 (imaginaria)</text>
+<text x="728.0" y="78.0" class="t t-s t-m" text-anchor="middle">el compilador arma cada paquete</text>
+<text x="40.0" y="112.0" class="t t-s t-m t-mono" text-anchor="end">1</text>
+<text x="40.0" y="136.0" class="t t-s t-m t-mono" text-anchor="end">2</text>
+<text x="40.0" y="160.0" class="t t-s t-m t-mono" text-anchor="end">3</text>
+<text x="40.0" y="184.0" class="t t-s t-m t-mono" text-anchor="end">4</text>
+<text x="40.0" y="208.0" class="t t-s t-m t-mono" text-anchor="end">5</text>
+<text x="40.0" y="232.0" class="t t-s t-m t-mono" text-anchor="end">6</text>
+<text x="40.0" y="256.0" class="t t-s t-m t-mono" text-anchor="end">7</text>
+<text x="40.0" y="280.0" class="t t-s t-m t-mono" text-anchor="end">8</text>
+<text x="40.0" y="304.0" class="t t-s t-m t-mono" text-anchor="end">9</text>
+<text x="40.0" y="328.0" class="t t-s t-m t-mono" text-anchor="end">10</text>
+<text x="40.0" y="352.0" class="t t-s t-m t-mono" text-anchor="end">11</text>
+<text x="40.0" y="376.0" class="t t-s t-m t-mono" text-anchor="end">12</text>
+<text x="40.0" y="90.0" class="t t-xs t-m" text-anchor="end">ciclo</text>
+<rect x="72.0" y="98.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="112.0" y="112.0" class="t t-s t-mono" text-anchor="middle">addi a2</text>
+<rect x="198.0" y="98.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="238.0" y="112.0" class="t t-s t-mono" text-anchor="middle">addi a2</text>
+<rect x="282.0" y="98.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="322.0" y="112.0" class="t t-s t-mono" text-anchor="middle">beq</text>
+<rect x="366.0" y="98.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="406.0" y="112.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="450.0" y="98.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="562.0" y="98.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="602.0" y="112.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="646.0" y="98.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="686.0" y="112.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="730.0" y="98.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="770.0" y="112.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="814.0" y="98.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="112.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="122.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="112.0" y="136.0" class="t t-s t-mono" text-anchor="middle">beq</text>
+<rect x="198.0" y="122.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="282.0" y="122.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="366.0" y="122.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="450.0" y="122.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="562.0" y="122.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="602.0" y="136.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="646.0" y="122.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="686.0" y="136.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="730.0" y="122.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="770.0" y="136.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="814.0" y="122.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="136.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="146.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="112.0" y="160.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="198.0" y="146.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="238.0" y="160.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="282.0" y="146.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="322.0" y="160.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="366.0" y="146.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="406.0" y="160.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="450.0" y="146.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="490.0" y="160.0" class="t t-s t-mono" text-anchor="middle">j</text>
+<rect x="562.0" y="146.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="602.0" y="160.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="646.0" y="146.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="686.0" y="160.0" class="t t-s t-mono" text-anchor="middle">bne</text>
+<rect x="730.0" y="146.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="770.0" y="160.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="814.0" y="146.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="160.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="170.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="198.0" y="170.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="238.0" y="184.0" class="t t-s t-mono" text-anchor="middle">beq</text>
+<rect x="282.0" y="170.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="322.0" y="184.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="366.0" y="170.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="450.0" y="170.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="562.0" y="170.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="602.0" y="184.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="646.0" y="170.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="686.0" y="184.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="730.0" y="170.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="770.0" y="184.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="814.0" y="170.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="184.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="194.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="112.0" y="208.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="198.0" y="194.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="282.0" y="194.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="366.0" y="194.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="450.0" y="194.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="562.0" y="194.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="602.0" y="208.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="646.0" y="194.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="686.0" y="208.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="730.0" y="194.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="770.0" y="208.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="814.0" y="194.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="208.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="218.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="112.0" y="232.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="198.0" y="218.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="238.0" y="232.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="282.0" y="218.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="322.0" y="232.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="366.0" y="218.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="406.0" y="232.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="450.0" y="218.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="490.0" y="232.0" class="t t-s t-mono" text-anchor="middle">j</text>
+<rect x="562.0" y="218.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="602.0" y="232.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="646.0" y="218.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="686.0" y="232.0" class="t t-s t-mono" text-anchor="middle">bne</text>
+<rect x="730.0" y="218.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="770.0" y="232.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="814.0" y="218.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="232.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="242.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="112.0" y="256.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="198.0" y="242.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="238.0" y="256.0" class="t t-s t-mono" text-anchor="middle">beq</text>
+<rect x="282.0" y="242.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="322.0" y="256.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="366.0" y="242.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="450.0" y="242.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="562.0" y="242.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="602.0" y="256.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="646.0" y="242.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="686.0" y="256.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="730.0" y="242.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="770.0" y="256.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="814.0" y="242.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="256.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="266.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="112.0" y="280.0" class="t t-s t-mono" text-anchor="middle">j</text>
+<rect x="198.0" y="266.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="282.0" y="266.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="366.0" y="266.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="450.0" y="266.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="562.0" y="266.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="602.0" y="280.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="646.0" y="266.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="686.0" y="280.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="730.0" y="266.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="770.0" y="280.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="814.0" y="266.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="280.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="290.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="112.0" y="304.0" class="t t-s t-mono" text-anchor="middle">beq</text>
+<rect x="198.0" y="290.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="238.0" y="304.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="282.0" y="290.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="322.0" y="304.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="366.0" y="290.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="406.0" y="304.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="450.0" y="290.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="490.0" y="304.0" class="t t-s t-mono" text-anchor="middle">j</text>
+<rect x="562.0" y="290.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="602.0" y="304.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="646.0" y="290.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="686.0" y="304.0" class="t t-s t-mono" text-anchor="middle">bne</text>
+<rect x="730.0" y="290.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="770.0" y="304.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="814.0" y="290.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="304.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="314.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="112.0" y="328.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="198.0" y="314.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="238.0" y="328.0" class="t t-s t-mono" text-anchor="middle">beq</text>
+<rect x="282.0" y="314.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="322.0" y="328.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="366.0" y="314.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="450.0" y="314.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="562.0" y="314.0" width="80.0" height="20.0" rx="4" class="c-fis"/>
+<text x="602.0" y="328.0" class="t t-s t-mono" text-anchor="middle">lw t0</text>
+<rect x="646.0" y="314.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="686.0" y="328.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="730.0" y="314.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="770.0" y="328.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="814.0" y="314.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="328.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="198.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="282.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="366.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="450.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="562.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="602.0" y="352.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="646.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="686.0" y="352.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="730.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="770.0" y="352.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="814.0" y="338.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="352.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="72.0" y="362.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="112.0" y="376.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="198.0" y="362.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="238.0" y="376.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="282.0" y="362.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="322.0" y="376.0" class="t t-s t-mono" text-anchor="middle">addi a0</text>
+<rect x="366.0" y="362.0" width="80.0" height="20.0" rx="4" class="c-enl"/>
+<text x="406.0" y="376.0" class="t t-s t-mono" text-anchor="middle">addi a1</text>
+<rect x="450.0" y="362.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="490.0" y="376.0" class="t t-s t-mono" text-anchor="middle">j</text>
+<rect x="562.0" y="362.0" width="80.0" height="20.0" rx="4" class="c-red"/>
+<text x="602.0" y="376.0" class="t t-s t-mono" text-anchor="middle">add a2</text>
+<rect x="646.0" y="362.0" width="80.0" height="20.0" rx="4" class="c-tra"/>
+<text x="686.0" y="376.0" class="t t-s t-mono" text-anchor="middle">bne</text>
+<rect x="730.0" y="362.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="770.0" y="376.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<rect x="814.0" y="362.0" width="80.0" height="20.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="854.0" y="376.0" class="t t-s t-m t-mono" text-anchor="middle">nop</text>
+<text x="112.0" y="406.0" class="t t-s" text-anchor="middle">10 instrucciones</text>
+<text x="112.0" y="421.0" class="t t-s" text-anchor="middle">en 12 ciclos</text>
+<text x="364.0" y="406.0" class="t t-s" text-anchor="middle">25 instrucciones en 12 ciclos: 2,08 por ciclo</text>
+<text x="364.0" y="421.0" class="t t-s t-m" text-anchor="middle">casillas vacías: nada listo para emitir (punteadas)</text>
+<text x="728.0" y="406.0" class="t t-s" text-anchor="middle">20 instrucciones útiles en 12 ciclos</text>
+<text x="728.0" y="421.0" class="t t-s t-m" text-anchor="middle">y 28 nop que ocupan memoria</text>
+<rect x="70.0" y="441.0" width="14.0" height="14.0" rx="3" class="c-fis"/>
+<text x="90.0" y="452.0" class="t t-s" text-anchor="start">carga (lw)</text>
+<rect x="166.0" y="441.0" width="14.0" height="14.0" rx="3" class="c-red"/>
+<text x="186.0" y="452.0" class="t t-s" text-anchor="start">suma (add)</text>
+<rect x="262.0" y="441.0" width="14.0" height="14.0" rx="3" class="c-enl"/>
+<text x="282.0" y="452.0" class="t t-s" text-anchor="start">suma con inmediato (addi)</text>
+<rect x="457.0" y="441.0" width="14.0" height="14.0" rx="3" class="c-tra"/>
+<text x="477.0" y="452.0" class="t t-s" text-anchor="start">salto (beq, bne, j)</text>
+</svg></div><figcaption><b>Las casillas de emisión, ciclo por ciclo.</b> Cada fila es un ciclo y cada recuadro, una casilla donde cabe una instrucción. A la izquierda, el procesador escalar: una por ciclo, con un ciclo vacío después de cada <code>lw</code> porque el <code>add</code> necesita el número que la carga todavía no trae (aquí la carga entrega su dato dos ciclos después de emitirse: uno para la dirección y otro para la memoria ideal de un ciclo). En el medio, un superescalar de cuatro casillas que emite en orden: cada vuelta del bucle cabe en tres ciclos, pero quedan muchas casillas vacías (punteadas). A la derecha, una VLIW imaginaria de cuatro casillas, con el bucle reescrito con <code>bne</code> al final: el compilador repite tres paquetes y rellena con <code>nop</code> lo que no puede llenar.</figcaption></figure><div class="prose"><p>En la figura, el superescalar emite 25 instrucciones en 12 ciclos: más del doble que el escalar, pero muy lejos de las 48 casillas que tiene. Las casillas vacías son el tema del capítulo. Se vacían por dos razones: una instrucción necesita un resultado que no está listo, o el procesador no sabe todavía qué instrucción viene después de un salto.</p></div></section>
+<section><h2>Dependencias verdaderas, falsas y de salida</h2><div class="prose"><p>Dos instrucciones pueden ir juntas si ninguna necesita algo de la otra. Para saber cuándo, hay que clasificar lo que las une. Mira dos vueltas del bucle del programa de la lista, sin los saltos:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">#1  lw   t0, 0(a0)</span>
+<span class="ln">#2  add  a2, a2, t0</span>
+<span class="ln">#3  addi a0, a0, 4</span>
+<span class="ln">#4  addi a1, a1, -1</span>
+<span class="ln">#5  lw   t0, 0(a0)</span>
+<span class="ln">#6  add  a2, a2, t0</span>
+<span class="ln">#7  addi a0, a0, 4</span>
+<span class="ln">#8  addi a1, a1, -1</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ul><li><b>Dependencia verdadera</b> (<i>true dependence</i>), o de datos: #2 lee <code>t0</code>, que escribe #1. Se llama <b>RAW</b> (<i>read after write</i>, leer después de escribir), y ningún truco la elimina: el número tiene que existir antes de sumarlo. En estas ocho instrucciones hay seis, como #3 → #5 por <code>a0</code> o #5 → #6 por <code>t0</code>.</li><li><b>Antidependencia</b> (<i>antidependence</i>), o <b>WAR</b> (<i>write after read</i>, escribir después de leer): #5 escribe <code>t0</code>, que #2 todavía tiene que leer. Si #5 se adelantara, #2 leería el número equivocado. Pero #5 no usa nada de #2: solo comparten el <b>nombre</b> <code>t0</code>.</li><li><b>Dependencia de salida</b> (<i>output dependence</i>), o <b>WAW</b> (<i>write after write</i>, escribir después de escribir): #1 y #5 escriben los dos <code>t0</code>, y al final tiene que quedar el valor de #5.</li></ul><p>Las dos últimas son <b>dependencias falsas</b> (<i>name dependences</i>): aparecen porque la ISA (<i>Instruction Set Architecture</i>, arquitectura del conjunto de instrucciones) tiene solo 32 registros y el compilador los reutiliza, no porque un cálculo necesite al otro. Las verdaderas son una propiedad del cálculo; las falsas, de cómo se escribió.</p></div><figure class="fig fig-esquema" id="10-diagrama-2"><div class="lienzo"><svg viewBox="0 0 940 486" style="min-width:760px" role="img" aria-label="Dos vueltas del cuerpo del bucle, ocho instrucciones, con sus dependencias como arcos. Verdaderas (RAW): #1 a #2 por t0, #3 a #5 por a0, #2 a #6 por a2, #5 a #6 por t0, #3 a #7 por a0, #4 a #8 por a1. Antidependencias (WAR): #1 a #3 por a0, #2 a #5 por t0, #5 a #7 por a0. De salida (WAW) que no ordena ya una verdadera: #1 a #5 por t0. A la derecha, el mismo código con registros físicos p5 a p12: solo quedan las dependencias verdaderas." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m10-2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="m10-2f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="m10-2t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker></defs>
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">DOS VUELTAS DEL BUCLE, SIN LOS SALTOS</text>
+<text x="150.0" y="58.0" class="t t-b" text-anchor="start">Antes: registros de la arquitectura</text>
+<text x="560.0" y="58.0" class="t t-b" text-anchor="start">Después: registros físicos</text>
+<text x="150.0" y="92.0" class="t t-s t-b t-m" text-anchor="start">#1</text>
+<text x="182.0" y="92.0" class="t t-mono" text-anchor="start">lw t0, 0(a0)</text>
+<text x="560.0" y="92.0" class="t t-s t-b t-m" text-anchor="start">#1</text>
+<text x="592.0" y="92.0" class="t t-mono" text-anchor="start">lw p5, 0(p1)</text>
+<text x="150.0" y="132.0" class="t t-s t-b t-m" text-anchor="start">#2</text>
+<text x="182.0" y="132.0" class="t t-mono" text-anchor="start">add a2, a2, t0</text>
+<text x="560.0" y="132.0" class="t t-s t-b t-m" text-anchor="start">#2</text>
+<text x="592.0" y="132.0" class="t t-mono" text-anchor="start">add p6, p3, p5</text>
+<text x="150.0" y="172.0" class="t t-s t-b t-m" text-anchor="start">#3</text>
+<text x="182.0" y="172.0" class="t t-mono" text-anchor="start">addi a0, a0, 4</text>
+<text x="560.0" y="172.0" class="t t-s t-b t-m" text-anchor="start">#3</text>
+<text x="592.0" y="172.0" class="t t-mono" text-anchor="start">addi p7, p1, 4</text>
+<text x="150.0" y="212.0" class="t t-s t-b t-m" text-anchor="start">#4</text>
+<text x="182.0" y="212.0" class="t t-mono" text-anchor="start">addi a1, a1, -1</text>
+<text x="560.0" y="212.0" class="t t-s t-b t-m" text-anchor="start">#4</text>
+<text x="592.0" y="212.0" class="t t-mono" text-anchor="start">addi p8, p2, -1</text>
+<text x="150.0" y="252.0" class="t t-s t-b t-m" text-anchor="start">#5</text>
+<text x="182.0" y="252.0" class="t t-mono" text-anchor="start">lw t0, 0(a0)</text>
+<text x="560.0" y="252.0" class="t t-s t-b t-m" text-anchor="start">#5</text>
+<text x="592.0" y="252.0" class="t t-mono" text-anchor="start">lw p9, 0(p7)</text>
+<text x="150.0" y="292.0" class="t t-s t-b t-m" text-anchor="start">#6</text>
+<text x="182.0" y="292.0" class="t t-mono" text-anchor="start">add a2, a2, t0</text>
+<text x="560.0" y="292.0" class="t t-s t-b t-m" text-anchor="start">#6</text>
+<text x="592.0" y="292.0" class="t t-mono" text-anchor="start">add p10, p6, p9</text>
+<text x="150.0" y="332.0" class="t t-s t-b t-m" text-anchor="start">#7</text>
+<text x="182.0" y="332.0" class="t t-mono" text-anchor="start">addi a0, a0, 4</text>
+<text x="560.0" y="332.0" class="t t-s t-b t-m" text-anchor="start">#7</text>
+<text x="592.0" y="332.0" class="t t-mono" text-anchor="start">addi p11, p7, 4</text>
+<text x="150.0" y="372.0" class="t t-s t-b t-m" text-anchor="start">#8</text>
+<text x="182.0" y="372.0" class="t t-mono" text-anchor="start">addi a1, a1, -1</text>
+<text x="560.0" y="372.0" class="t t-s t-b t-m" text-anchor="start">#8</text>
+<text x="592.0" y="372.0" class="t t-mono" text-anchor="start">addi p12, p8, -1</text>
+<path d="M330 88C356 88 356 128 334 128" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="353.5" y="112.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">t0</text>
+<path d="M740 88C766 88 766 128 744 128" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="763.5" y="112.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">p5</text>
+<path d="M330 168C382 168 382 248 334 248" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="373.0" y="212.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">a0</text>
+<path d="M740 168C792 168 792 248 744 248" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="783.0" y="212.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">p7</text>
+<path d="M330 128C434 128 434 288 334 288" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="412.0" y="212.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">a2</text>
+<path d="M740 128C844 128 844 288 744 288" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="822.0" y="212.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">p6</text>
+<path d="M330 248C356 248 356 288 334 288" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="353.5" y="272.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">t0</text>
+<path d="M740 248C766 248 766 288 744 288" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="763.5" y="272.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">p9</text>
+<path d="M330 168C434 168 434 328 334 328" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="412.0" y="252.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">a0</text>
+<path d="M740 168C844 168 844 328 744 328" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="822.0" y="252.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">p7</text>
+<path d="M330 208C434 208 434 368 334 368" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="412.0" y="292.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">a1</text>
+<path d="M740 208C844 208 844 368 744 368" class="ln s-red" style="stroke-width:1.8" marker-end="url(#m10-2r)"/>
+<text x="822.0" y="292.0" class="t t-s t-mono" text-anchor="start" style="fill:var(--c-red)">p8</text>
+<path d="M140 88C92 88 92 168 136 168" class="ln s-fis" style="stroke-dasharray:6 4;stroke-width:1.8" marker-end="url(#m10-2f)"/>
+<text x="100.0" y="132.0" class="t t-s t-mono" text-anchor="end" style="fill:var(--c-fis)">a0</text>
+<path d="M140 128C68 128 68 248 136 248" class="ln s-fis" style="stroke-dasharray:6 4;stroke-width:1.8" marker-end="url(#m10-2f)"/>
+<text x="82.0" y="192.0" class="t t-s t-mono" text-anchor="end" style="fill:var(--c-fis)">t0</text>
+<path d="M140 248C92 248 92 328 136 328" class="ln s-fis" style="stroke-dasharray:6 4;stroke-width:1.8" marker-end="url(#m10-2f)"/>
+<text x="100.0" y="292.0" class="t t-s t-mono" text-anchor="end" style="fill:var(--c-fis)">a0</text>
+<path d="M140 88C44 88 44 248 136 248" class="ln s-tra" style="stroke-dasharray:2 3;stroke-width:1.8" marker-end="url(#m10-2t)"/>
+<text x="64.0" y="172.0" class="t t-s t-mono" text-anchor="end" style="fill:var(--c-tra)">t0</text>
+<text x="560.0" y="418.0" class="t t-s t-mono" text-anchor="start">Tabla de alias al empezar: a0→p1, a1→p2, a2→p3, t0→p4</text>
+<text x="560.0" y="435.0" class="t t-s t-mono" text-anchor="start">y al terminar: a0→p11, a1→p12, a2→p10, t0→p9</text>
+<path d="M30 464L64 464" class="ln s-red" style="stroke-width:1.8"/>
+<text x="72.0" y="468.0" class="t t-s" text-anchor="start">verdadera (RAW): lee lo que otra escribió</text>
+<path d="M348.3 464L382.3 464" class="ln s-fis" style="stroke-dasharray:6 4;stroke-width:1.8"/>
+<text x="390.3" y="468.0" class="t t-s" text-anchor="start">antidependencia (WAR)</text>
+<path d="M540.6 464L574.6 464" class="ln s-tra" style="stroke-dasharray:2 3;stroke-width:1.8"/>
+<text x="582.6" y="468.0" class="t t-s" text-anchor="start">de salida (WAW)</text>
+</svg></div><figcaption><b>Dependencias y renombrado.</b> A la izquierda, las ocho instrucciones con sus registros de la ISA. A la derecha del código, en azul y continuas, las seis dependencias verdaderas, con el registro que las causa. A la izquierda, naranjas y a trazos, las tres antidependencias (#1 → #3 por <code>a0</code>, #2 → #5 por <code>t0</code>, #5 → #7 por <code>a0</code>), y en morado y punteada, la dependencia de salida #1 → #5 por <code>t0</code>. (Los pares #2 → #6, #3 → #7 y #4 → #8 también escriben el mismo registro, pero ya los ordena una dependencia verdadera.) Al lado, el mismo código después del renombrado: cada resultado tiene un registro físico nuevo, de <code>p5</code> a <code>p12</code>, y solo quedan las flechas azules.</figcaption></figure><div class="prose"><p>Las dependencias verdaderas forman un grafo, y su camino más largo es el <b>camino crítico</b> (<i>critical path</i>): aunque el procesador tuviera casillas infinitas, no podría terminar antes. En el programa de la lista con sus cinco números, el camino crítico mide <b>8 ciclos</b> para 33 instrucciones: un procesador ideal tendría un IPC de 33 / 8 ≈ 4,1. Las cifras de este capítulo salen de un simulador con supuestos simples y declarados: la ALU (<i>Arithmetic Logic Unit</i>, unidad aritmético-lógica) entrega su resultado al ciclo siguiente, la carga dos ciclos después y el <code>ebreak</code> espera a que todo termine.</p><p>¿Y si el programa tuviera menos dependencias? El cuello de botella del bucle es la cadena de sumas en <code>a2</code>: cada <code>add</code> espera al anterior. Un compilador puede <b>desenrollar</b> el bucle (<i>loop unrolling</i>), copiando el cuerpo varias veces para pagar el salto y los contadores una sola vez, y repartir la suma en dos acumuladores que avanzan en paralelo. Esta es una variante del programa de la lista, desenrollada por 4, que supone que la cantidad es múltiplo de 4 (un compilador real agrega un bucle corto para el resto):</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">        addi a2, x0, 0        # acumulador de los elementos pares</span>
+<span class="ln">        addi a3, x0, 0        # acumulador de los impares</span>
+<span class="ln">bucle:  beq  a1, x0, fin</span>
+<span class="ln">        lw   t0, 0(a0)</span>
+<span class="ln">        lw   t1, 4(a0)</span>
+<span class="ln">        lw   t2, 8(a0)</span>
+<span class="ln">        lw   t3, 12(a0)</span>
+<span class="ln">        add  a2, a2, t0</span>
+<span class="ln">        add  a3, a3, t1</span>
+<span class="ln">        add  a2, a2, t2</span>
+<span class="ln">        add  a3, a3, t3</span>
+<span class="ln">        addi a0, a0, 16</span>
+<span class="ln">        addi a1, a1, -4</span>
+<span class="ln">        j    bucle</span>
+<span class="ln">fin:    add  a2, a2, a3       # total = pares + impares</span>
+<span class="ln">        ebreak</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Con una lista de 100 números, el código original ejecuta 603 instrucciones y su camino crítico es de 103 ciclos; el desenrollado ejecuta 305 y su camino crítico baja a 54. Las cuatro cargas de cada vuelta no dependen entre sí y las dos cadenas de sumas avanzan a la vez. Reordenar sumas de enteros no cambia el resultado (la suma de enteros es asociativa, incluso con desbordamiento); con números de punto flotante sí puede cambiarlo, y por eso los compiladores no lo hacen sin permiso. Cómo decide un compilador estas transformaciones es tema de <a href="https://aaramirez.github.io/compiladores/temario.html" target="_blank" rel="noopener">Compiladores</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira a un compilador desenrollar el bucle de la lista</h3></div><p>Vas a compilar la suma de una lista en C para RISC-V con Compiler Explorer (godbolt.org), que es gratuito y no pide registro, y a comparar el código con y sin desenrollado.</p><ol class="steps"><li><span>Abre <a href="https://godbolt.org" target="_blank" rel="noopener">Compiler Explorer</a>, elige C en el menú de lenguaje y pega esta función:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">int suma(const int *lista, int n) {</span>
+<span class="ln">    int total = 0;</span>
+<span class="ln">    for (int i = 0; i &lt; n; i++)</span>
+<span class="ln">        total += lista[i];</span>
+<span class="ln">    return total;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>En el selector de compilador elige «RISC-V (32-bits) gcc» (la versión más reciente) y escribe <code>-O2</code> en las opciones.</span></li><li><span>Cambia las opciones a <code>-O2 -funroll-loops</code> y compara.</span></li><li><span>Elige ahora «RISC-V rv32gc clang» con <code>-O2</code>.</span></li></ol><p><b>Qué observar:</b> con <code>-O2</code>, gcc deja un bucle de cuatro instrucciones (<code>lw</code>, <code>addi</code>, <code>add</code> y <code>bne</code>) parecido al del curso, con el salto al final. Con <code>-funroll-loops</code> el bucle principal hace ocho <code>lw</code>, intercalados con las sumas, con desplazamientos 0, 4, 8… 28 y un solo <code>addi</code> para el puntero, más un preámbulo que atiende el resto cuando la cantidad no es múltiplo de 8. Fíjate en las sumas: forman una sola cadena, cada <code>add</code> usa el resultado del anterior. El compilador quitó trabajo de control, pero no partió la dependencia verdadera; eso lo tiene que hacer la persona que programa, con dos acumuladores, o el compilador cuando vectoriza. Con clang y <code>-O2</code> sale un bucle de cuatro instrucciones casi igual al de gcc. Los nombres exactos de los registros pueden cambiar con la versión.</p></div></section>
+<section><h2>Renombrado de registros</h2><div class="prose"><p>Si las dependencias falsas vienen de reutilizar nombres, la solución es tener más nombres. El procesador guarda un banco de <b>registros físicos</b> (<i>physical registers</i>) mucho más grande que los 32 <b>registros de la arquitectura</b> (<i>architectural registers</i>) que ve el programa, y cada vez que una instrucción va a escribir un registro le asigna uno físico libre. Es el <b>renombrado de registros</b> (<i>register renaming</i>).</p></div><div class="analogia"><b>Imagínalo así</b><p>En un guardarropa, si cada cliente colgara su abrigo en un gancho con su nombre, dos clientes con el mismo nombre tendrían que turnarse. El guardarropa entrega una ficha numerada: cada abrigo recibe un número nuevo, aunque los dueños se llamen igual, y nadie espera a nadie. El renombrado es esa ficha.</p></div><div class="prose"><p>La traducción la lleva una <b>tabla de alias de registros</b> (<i>register alias table</i>, RAT): para cada registro de la arquitectura, qué registro físico tiene su valor más reciente. Al empezar, <code>a0</code> está en <code>p1</code>, <code>a1</code> en <code>p2</code>, <code>a2</code> en <code>p3</code> y <code>t0</code> en <code>p4</code>. La primera instrucción, <code>lw t0, 0(a0)</code>, lee <code>a0</code> (la tabla dice <code>p1</code>) y escribe <code>t0</code>, que recibe un físico nuevo, <code>p5</code>; desde ahí, quien lea <code>t0</code> leerá <code>p5</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">#1  lw   p5, 0(p1)        t0 → p5</span>
+<span class="ln">#2  add  p6, p3, p5       a2 → p6</span>
+<span class="ln">#3  addi p7, p1, 4        a0 → p7</span>
+<span class="ln">#4  addi p8, p2, -1       a1 → p8</span>
+<span class="ln">#5  lw   p9, 0(p7)        t0 → p9</span>
+<span class="ln">#6  add  p10, p6, p9      a2 → p10</span>
+<span class="ln">#7  addi p11, p7, 4       a0 → p11</span>
+<span class="ln">#8  addi p12, p8, -1      a1 → p12</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Ahora #5 escribe <code>p9</code> y #2 lee <code>p5</code>: ya no se estorban. La antidependencia y la dependencia de salida desaparecieron; las seis verdaderas siguen ahí, como muestra la figura de las dependencias. El renombrado no puede crear paralelismo que el cálculo no tiene, pero libera todo el que los nombres escondían.</p><p>¿Cuándo se libera un registro físico? Cuando ya nadie puede necesitarlo: <code>p5</code> deja de servir cuando una instrucción posterior que escribe <code>t0</code> (aquí #5, con <code>p9</code>) se vuelve definitiva. Un núcleo actual tiene del orden de 200 a 300 registros físicos para enteros; el número exacto depende del diseño y las empresas no siempre lo publican.</p></div></section>
+<section><h2>Ejecución fuera de orden: el algoritmo de Tomasulo y el búfer de reordenamiento</h2><div class="prose"><p>Con los nombres resueltos, falta el jefe de cocina: alguien que mire varias instrucciones a la vez y despache cada una apenas tenga sus datos, sin esperar a las de adelante. Es la <b>ejecución fuera de orden</b> (<i>out-of-order execution</i>). El programa entra en orden y sale en orden; lo de en medio, no.</p><p>La primera máquina que despachaba instrucciones según sus datos fue la CDC 6600 (1964), de Seymour Cray y James Thornton, con un <b>marcador</b> (<i>scoreboard</i>) que llevaba la cuenta de qué unidad usaba qué registro; pero se detenía ante las dependencias falsas. En 1967, Robert Tomasulo publicó el diseño de la unidad de punto flotante del IBM System/360 Modelo 91, que además renombraba. El <b>algoritmo de Tomasulo</b> (<i>Tomasulo's algorithm</i>) tiene tres piezas:</p><ol class="steps"><li><span><b>Estaciones de reserva</b> (<i>reservation stations</i>): casilleros delante de cada unidad de ejecución donde la instrucción espera sus operandos. Cada operando está como valor (campos <code>Vj</code> y <code>Vk</code>) o como <b>etiqueta</b> de quién lo va a producir (campos <code>Qj</code> y <code>Qk</code>). La etiqueta es el renombrado: en lugar de «espero a <code>t0</code>» dice «espero el resultado de la instrucción 1».</span></li><li><span><b>Bus común de datos</b> (<i>common data bus</i>, CDB): cuando una unidad termina, anuncia por el bus «etiqueta + valor», y todas las estaciones que esperaban esa etiqueta copian el valor a la vez. Nadie pasa por el banco de registros.</span></li><li><span><b>Emisión en orden</b>: las instrucciones salen de la cola en el orden del programa, toman una estación libre y leen cada operando, como valor si ya existe o como etiqueta si no.</span></li></ol><p>El Tomasulo original tenía un problema: las instrucciones escribían los registros en el orden en que terminaban. Si una fallaba (una división por cero, una página que no está en memoria) o venía después de un salto mal predicho, algunas posteriores ya habían cambiado registros, y no había un punto limpio donde detenerse. Para eso existe el <b>búfer de reordenamiento</b> (<i>reorder buffer</i>, ROB), que James Smith y Andrew Pleszkun describieron en 1985: una fila circular, en el orden del programa, donde cada instrucción reserva un lugar al emitirse y deja su resultado al terminar. Solo la instrucción de la cabeza, ya terminada, se <b>confirma</b> (<i>commit</i> o <i>retire</i>) y copia su valor al banco de registros. En los procesadores con ROB, el número de entrada sirve como etiqueta de renombrado.</p></div><figure class="fig fig-arquitectura" id="10-diagrama-3"><div class="lienzo"><svg viewBox="0 0 930 446" style="min-width:760px" role="img" aria-label="Diagrama de bloques de un núcleo fuera de orden con el algoritmo de Tomasulo y búfer de reordenamiento. La cola de instrucciones alimenta la emisión y el renombrado, que lee del banco de registros el valor o la etiqueta, reserva una entrada en el búfer de reordenamiento y manda cada instrucción a una estación de reserva de carga o de la ALU. La figura muestra el estado al final del ciclo 3 del laboratorio, con la memoria de un ciclo. Las estaciones esperan sus operandos y entregan la instrucción a la unidad de carga o a una de las dos ALU. Los resultados salen por el bus común de datos, que llega a todas las estaciones y al búfer de reordenamiento, y el búfer confirma los resultados en el banco de registros en el orden del programa." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m10-3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="m10-3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="m10-3f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="m10-3t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker></defs>
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">EL NÚCLEO FUERA DE ORDEN: TOMASULO CON BÚFER DE REORDENAMIENTO (AL FINAL DEL CICLO 3)</text>
+<rect x="20.0" y="44.0" width="180.0" height="96.0" rx="8" class="caja"/>
+<text x="110.0" y="64.0" class="t t-s t-b" text-anchor="middle">Cola de instrucciones</text>
+<text x="34.0" y="84.0" class="t t-s t-mono" text-anchor="start">#1 lw t0, 0(a0)</text>
+<text x="34.0" y="99.0" class="t t-s t-mono" text-anchor="start">#2 add a2, a2, t0</text>
+<text x="34.0" y="114.0" class="t t-s t-mono" text-anchor="start">#3 addi a0, a0, 4</text>
+<text x="34.0" y="129.0" class="t t-s t-mono" text-anchor="start">…</text>
+<path d="M200 92L246 92" class="ln" marker-end="url(#m10-3a)"/>
+<rect x="250.0" y="44.0" width="210.0" height="96.0" rx="8" class="c-red"/>
+<text x="355.0" y="66.0" class="t t-s t-b" text-anchor="middle">Emisión y renombrado</text>
+<text x="355.0" y="86.0" class="t t-s" text-anchor="middle">en orden, 2 por ciclo</text>
+<text x="355.0" y="104.0" class="t t-s" text-anchor="middle">tabla de alias:</text>
+<text x="355.0" y="120.0" class="t t-s t-mono" text-anchor="middle">t0 → ROB5, a2 → ROB2, a0 → ROB3…</text>
+<rect x="690.0" y="44.0" width="230.0" height="70.0" rx="8" class="caja"/>
+<text x="805.0" y="66.0" class="t t-s t-b" text-anchor="middle">Banco de registros</text>
+<text x="805.0" y="86.0" class="t t-s" text-anchor="middle">solo valores confirmados</text>
+<text x="805.0" y="102.0" class="t t-s t-mono" text-anchor="middle">a0 a1 a2 t0 …</text>
+<path d="M690 78L464 78" class="ln" marker-end="url(#m10-3a)"/>
+<text x="577.0" y="72.0" class="t t-s t-m" text-anchor="middle">leer valor o etiqueta</text>
+<rect x="690.0" y="160.0" width="230.0" height="190.0" rx="8" class="c-tra"/>
+<text x="805.0" y="180.0" class="t t-s t-b" text-anchor="middle">Búfer de reordenamiento</text>
+<text x="805.0" y="196.0" class="t t-s" text-anchor="middle">(ROB), en orden de programa</text>
+<rect x="704.0" y="214.0" width="202.0" height="20.0" rx="4" class="caja"/>
+<text x="712.0" y="228.0" class="t t-s t-mono" text-anchor="start">ROB1 lw t0</text>
+<text x="898.0" y="228.0" class="t t-s t-m" text-anchor="end">cabeza, ejecuta</text>
+<rect x="704.0" y="239.0" width="202.0" height="20.0" rx="4" class="caja"/>
+<text x="712.0" y="253.0" class="t t-s t-mono" text-anchor="start">ROB2 add a2</text>
+<text x="898.0" y="253.0" class="t t-s t-m" text-anchor="end">espera</text>
+<rect x="704.0" y="264.0" width="202.0" height="20.0" rx="4" class="caja"/>
+<text x="712.0" y="278.0" class="t t-s t-mono" text-anchor="start">ROB3 addi a0</text>
+<text x="898.0" y="278.0" class="t t-s t-m" text-anchor="end">ejecuta</text>
+<rect x="704.0" y="289.0" width="202.0" height="20.0" rx="4" class="caja"/>
+<text x="712.0" y="303.0" class="t t-s t-mono" text-anchor="start">ROB4 addi a1</text>
+<text x="898.0" y="303.0" class="t t-s t-m" text-anchor="end">ejecuta</text>
+<rect x="704.0" y="314.0" width="202.0" height="20.0" rx="4" class="caja"/>
+<text x="712.0" y="328.0" class="t t-s t-mono" text-anchor="start">ROB5 lw t0</text>
+<text x="898.0" y="328.0" class="t t-s t-m" text-anchor="end">espera</text>
+<path d="M805 160L805 118" class="ln s-tra" style="stroke-width:2" marker-end="url(#m10-3t)"/>
+<text x="812.0" y="145.0" class="t t-s" text-anchor="start">confirmar en orden</text>
+<path d="M460 120L686 190" class="ln s-red" marker-end="url(#m10-3r)"/>
+<text x="560.0" y="172.0" class="t t-s t-m" text-anchor="middle">reservar entrada</text>
+<path d="M300 140L190 176" class="ln s-red" marker-end="url(#m10-3r)"/>
+<path d="M400 140L470 176" class="ln s-red" marker-end="url(#m10-3r)"/>
+<rect x="40.0" y="180.0" width="250.0" height="92.0" rx="8" class="caja"/>
+<text x="165.0" y="198.0" class="t t-s t-b" text-anchor="middle">Estaciones de reserva de carga</text>
+<rect x="54.0" y="208.0" width="222.0" height="22.0" rx="4" class="caja"/>
+<text x="62.0" y="223.0" class="t t-s t-mono" text-anchor="start">Carga1  lw  Vj=0x100</text>
+<rect x="54.0" y="236.0" width="222.0" height="22.0" rx="4" class="caja"/>
+<text x="62.0" y="251.0" class="t t-s t-mono" text-anchor="start">Carga2  lw  Qj=ROB3</text>
+<rect x="310.0" y="180.0" width="330.0" height="120.0" rx="8" class="caja"/>
+<text x="475.0" y="198.0" class="t t-s t-b" text-anchor="middle">Estaciones de reserva de la ALU</text>
+<rect x="324.0" y="208.0" width="302.0" height="22.0" rx="4" class="caja"/>
+<text x="332.0" y="223.0" class="t t-s t-mono" text-anchor="start">ALU1  add  Vj=0  Qk=ROB1</text>
+<rect x="324.0" y="236.0" width="302.0" height="22.0" rx="4" class="caja"/>
+<text x="332.0" y="251.0" class="t t-s t-mono" text-anchor="start">ALU2  addi Vj=0x100 Vk=4</text>
+<rect x="324.0" y="264.0" width="302.0" height="22.0" rx="4" class="caja"/>
+<text x="332.0" y="279.0" class="t t-s t-mono" text-anchor="start">ALU3  addi Vj=5 Vk=-1</text>
+<path d="M165 272L165 314" class="ln" marker-end="url(#m10-3a)"/>
+<path d="M475 300L475 314" class="ln" marker-end="url(#m10-3a)"/>
+<rect x="60.0" y="318.0" width="210.0" height="50.0" rx="8" class="c-enl"/>
+<text x="165.0" y="338.0" class="t t-s t-b" text-anchor="middle">Unidad de carga</text>
+<text x="165.0" y="356.0" class="t t-s" text-anchor="middle">dirección + memoria</text>
+<rect x="370.0" y="318.0" width="210.0" height="50.0" rx="8" class="c-enl"/>
+<text x="475.0" y="338.0" class="t t-s t-b" text-anchor="middle">Dos ALU</text>
+<text x="475.0" y="356.0" class="t t-s" text-anchor="middle">un ciclo cada operación</text>
+<path d="M165 368L165 402" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-3f)"/>
+<path d="M475 368L475 402" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-3f)"/>
+<path d="M24 410L900 410" class="ln s-fis" style="stroke-width:4"/>
+<text x="300.0" y="432.0" class="t t-s t-b" text-anchor="start" style="fill:var(--c-fis)">Bus común de datos (CDB): número de ROB + valor, a todos los que esperan</text>
+<path d="M22 410L22 226L38 226" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-3f)"/>
+<path d="M664 410L664 240L644 240" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-3f)"/>
+<path d="M805 410L805 354" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-3f)"/>
+</svg></div><figcaption><b>El núcleo fuera de orden.</b> Arriba, la cola de instrucciones alimenta la emisión, que traduce los registros con la tabla de alias, reserva una entrada en el búfer de reordenamiento (a la derecha, en morado) y manda la instrucción a una estación de reserva de carga o de la ALU. Cada estación espera sus operandos: el estado es el del final del ciclo 3 del laboratorio, con <code>add</code> en ALU1 esperando a <code>ROB1</code> y la segunda carga en Carga2 esperando a <code>ROB3</code>. Los resultados salen por el bus común de datos (naranja), que llega a las estaciones y al ROB, y el ROB confirma en el banco de registros, de a una entrada por vez desde la cabeza, en el orden del programa.</figcaption></figure><div class="prose"><p>Así, el procesador <b>ejecuta</b> fuera de orden pero <b>confirma</b> en orden, y logra una <b>excepción precisa</b> (<i>precise exception</i>): si la instrucción 5 falla, las cuatro anteriores quedan confirmadas, ninguna posterior dejó rastro en los registros, y el sistema operativo puede atender el problema y reanudar justo ahí. Esa garantía es el contrato del <a href="06-conjunto-de-instrucciones.html">capítulo 6</a>: la ISA promete ejecución en orden, y el hardware la cumple por fuera aunque por dentro haga otra cosa.</p></div><figure class="fig fig-flujo" id="10-diagrama-4"><div class="lienzo"><svg viewBox="0 0 940 484" style="min-width:780px" role="img" aria-label="Diagrama de secuencia de la instrucción add a2, a2, t0, la número 2, en el núcleo fuera de orden. En el ciclo 1 sale de la cola, el renombrado le reserva la entrada ROB2, anota que a2 la escribirá ROB2 y la manda a la estación ALU1 con el valor de a2, 0, y la etiqueta ROB1 en lugar de t0. En el ciclo 4 el bus común trae ROB1 = 3 y la estación lo copia. En el ciclo 5 la ALU suma 0 + 3; en el ciclo 6 el resultado sale por el bus y queda en ROB2; en el ciclo 7, después de confirmar la número 1, a2 = 3 pasa al banco de registros. Si un salto anterior se hubiera predicho mal, ROB2 se borraría y a2 no cambiaría." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m10-4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="m10-4e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker><marker id="m10-4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="m10-4t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker><marker id="m10-4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">LA VIDA DE #2 add a2, a2, t0 (MEMORIA DE UN CICLO, DOS INSTRUCCIONES POR CICLO)</text>
+<rect x="12.0" y="40.0" width="100.0" height="32.0" rx="8" class="caja"/>
+<text x="62.0" y="61.0" class="t t-s t-b" text-anchor="middle">Cola</text>
+<path d="M62 72L62 468" class="vida"/>
+<rect x="124.0" y="40.0" width="100.0" height="32.0" rx="8" class="caja"/>
+<text x="174.0" y="61.0" class="t t-s t-b" text-anchor="middle">Renombrado</text>
+<path d="M174 72L174 468" class="vida"/>
+<rect x="236.0" y="40.0" width="100.0" height="32.0" rx="8" class="caja"/>
+<text x="286.0" y="61.0" class="t t-s t-b" text-anchor="middle">Estación ALU1</text>
+<path d="M286 72L286 468" class="vida"/>
+<rect x="348.0" y="40.0" width="100.0" height="32.0" rx="8" class="caja"/>
+<text x="398.0" y="61.0" class="t t-s t-b" text-anchor="middle">ALU</text>
+<path d="M398 72L398 468" class="vida"/>
+<rect x="460.0" y="40.0" width="100.0" height="32.0" rx="8" class="caja"/>
+<text x="510.0" y="61.0" class="t t-s t-b" text-anchor="middle">Bus común</text>
+<path d="M510 72L510 468" class="vida"/>
+<rect x="572.0" y="40.0" width="100.0" height="32.0" rx="8" class="caja"/>
+<text x="622.0" y="61.0" class="t t-s t-b" text-anchor="middle">ROB</text>
+<path d="M622 72L622 468" class="vida"/>
+<rect x="684.0" y="40.0" width="100.0" height="32.0" rx="8" class="caja"/>
+<text x="734.0" y="61.0" class="t t-s t-b" text-anchor="middle">Registros</text>
+<path d="M734 72L734 468" class="vida"/>
+<path d="M62 104L170 104" class="ln s-red" style="stroke-width:2" marker-end="url(#m10-4r)"/>
+<text x="70.0" y="98.0" class="t t-s" text-anchor="start">① add a2, a2, t0</text>
+<text x="14.0" y="108.0" class="t t-xs t-m" text-anchor="start">ciclo 1</text>
+<path d="M174 146L618 146" class="ln s-red" style="stroke-width:2" marker-end="url(#m10-4r)"/>
+<text x="182.0" y="140.0" class="t t-s" text-anchor="start">② reserva ROB2; desde ahora a2 → ROB2</text>
+<path d="M174 188L282 188" class="ln s-red" style="stroke-width:2" marker-end="url(#m10-4r)"/>
+<text x="182.0" y="182.0" class="t t-s" text-anchor="start">③ Vj = 0 (a2, del registro); Qk = ROB1 (t0 todavía no existe)</text>
+<path d="M510 230L290 230" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-4f)"/>
+<text x="294.0" y="224.0" class="t t-s" text-anchor="start">④ ROB1 = 3: la estación copia Vk = 3</text>
+<text x="14.0" y="234.0" class="t t-xs t-m" text-anchor="start">ciclo 4</text>
+<path d="M286 272L394 272" class="ln s-enl" style="stroke-width:2" marker-end="url(#m10-4e)"/>
+<text x="294.0" y="266.0" class="t t-s" text-anchor="start">⑤ 0 + 3</text>
+<text x="14.0" y="276.0" class="t t-xs t-m" text-anchor="start">ciclo 5</text>
+<path d="M398 314L506 314" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-4f)"/>
+<text x="406.0" y="308.0" class="t t-s" text-anchor="start">⑥ ROB2 = 3</text>
+<text x="14.0" y="318.0" class="t t-xs t-m" text-anchor="start">ciclo 6</text>
+<path d="M510 356L618 356" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-4f)"/>
+<text x="518.0" y="350.0" class="t t-s" text-anchor="start">⑦ ROB2 queda escrita con su valor</text>
+<path d="M622 398L730 398" class="ln s-tra" style="stroke-width:2" marker-end="url(#m10-4t)"/>
+<text x="630.0" y="392.0" class="t t-s" text-anchor="start">⑧ a2 = 3, después de confirmar #1</text>
+<text x="14.0" y="402.0" class="t t-xs t-m" text-anchor="start">ciclo 7</text>
+<path d="M622 440L692 440" class="ln s-tra ln-d" style="stroke-width:2" marker-end="url(#m10-4t)"/>
+<text x="700.0" y="444.0" class="t t-b" text-anchor="start" style="fill:var(--c-tra)">✕</text>
+<text x="358.0" y="434.0" class="t t-s" text-anchor="start">⑨ si un salto anterior se predijo mal, ROB2 se borra y a2 nunca cambia</text>
+<rect x="830.0" y="82.0" width="96.0" height="118.0" rx="6" class="c-red"/>
+<text x="878.0" y="145.0" class="t t-s t-b" text-anchor="middle">Emitir</text>
+<rect x="830.0" y="208.0" width="96.0" height="34.0" rx="6" class="caja"/>
+<text x="878.0" y="229.0" class="t t-s t-b" text-anchor="middle">Esperar t0</text>
+<rect x="830.0" y="250.0" width="96.0" height="34.0" rx="6" class="c-enl"/>
+<text x="878.0" y="271.0" class="t t-s t-b" text-anchor="middle">Ejecutar</text>
+<rect x="830.0" y="292.0" width="96.0" height="76.0" rx="6" class="c-fis"/>
+<text x="878.0" y="334.0" class="t t-s t-b" text-anchor="middle">Escribir</text>
+<rect x="830.0" y="376.0" width="96.0" height="34.0" rx="6" class="c-tra"/>
+<text x="878.0" y="397.0" class="t t-s t-b" text-anchor="middle">Confirmar</text>
+</svg></div><figcaption><b>La vida de una instrucción fuera de orden.</b> El diagrama sigue a <code>add a2, a2, t0</code>, la número 2 del laboratorio, con la memoria de un ciclo. ① En el ciclo 1 sale de la cola. ② El renombrado le reserva <code>ROB2</code> y anota que <code>a2</code> lo va a escribir <code>ROB2</code>. ③ La manda a la estación ALU1 con <code>Vj = 0</code> (el valor de <code>a2</code>) y, en lugar de <code>t0</code>, la etiqueta <code>ROB1</code>. ④ En el ciclo 4 el bus anuncia <code>ROB1 = 3</code> y la estación lo copia. ⑤ En el ciclo 5 la ALU suma 0 + 3. ⑥ y ⑦ En el ciclo 6 el resultado sale por el bus y queda en <code>ROB2</code>. ⑧ En el ciclo 7, ya confirmada la número 1, <code>a2 = 3</code> pasa al banco de registros. ⑨ Si un salto anterior se hubiera predicho mal, <code>ROB2</code> se borraría y <code>a2</code> nunca cambiaría. A la derecha, las fases.</figcaption></figure><div class="prose"><p>Con la memoria de un ciclo, dos instrucciones emitidas y dos confirmadas por ciclo, cinco estaciones (dos de carga y tres de la ALU), dos ALU y dos buses, las ocho instrucciones quedan así:</p><div class="tbl"><table><thead><tr><th>#</th><th>Instrucción</th><th>Emite</th><th>Ejecuta</th><th>Escribe</th><th>Confirma</th></tr></thead><tbody><tr><td>1</td><td><code>lw t0, 0(a0)</code></td><td>1</td><td>2–3</td><td>4</td><td>5</td></tr><tr><td>2</td><td><code>add a2, a2, t0</code></td><td>1</td><td>5</td><td>6</td><td>7</td></tr><tr><td>3</td><td><code>addi a0, a0, 4</code></td><td>2</td><td>3</td><td>4</td><td>7</td></tr><tr><td>4</td><td><code>addi a1, a1, -1</code></td><td>2</td><td>3</td><td>5</td><td>8</td></tr><tr><td>5</td><td><code>lw t0, 0(a0)</code></td><td>3</td><td>5–6</td><td>7</td><td>8</td></tr><tr><td>6</td><td><code>add a2, a2, t0</code></td><td>4</td><td>8</td><td>9</td><td>10</td></tr><tr><td>7</td><td><code>addi a0, a0, 4</code></td><td>5</td><td>6</td><td>7</td><td>10</td></tr><tr><td>8</td><td><code>addi a1, a1, -1</code></td><td>6</td><td>7</td><td>8</td><td>11</td></tr></tbody></table></div><p>Terminan de ejecutar en el orden 1, 3, 4, 2, 5, 7, 8, 6, y se confirman del 1 al 8. Sin renombrado, la segunda carga tendría que esperar a que el primer <code>add</code> leyera <code>t0</code>, y todo tardaría 12 ciclos en lugar de 11. Con una memoria de cinco ciclos, la diferencia sube a 15 contra 20: cuanto más larga es la espera, más vale poder adelantar trabajo.</p></div><div class="lab" id="10-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Tomasulo paso a paso: mira las estaciones de reserva, el renombrado y el orden en que terminan las instrucciones</h3></div><p class="hint">Pulsa «Un ciclo» y sigue la lectura de abajo: dice qué se emite, qué ejecuta, qué sale por el bus y qué se confirma. En las estaciones, una etiqueta naranja (<code>ROB1</code>) es un operando que todavía no existe. Cuando termine, compara el orden de la columna «Escribe» con el de «Confirma». Después sube los ciclos de la memoria a 4 o 5: ¿qué instrucciones se adelantan a la carga? Por último, pasa a «Sin renombrado» y busca el ciclo en que la segunda carga no se emite: ¿a quién espera, y por qué esa espera es innecesaria?</p><style>
+[id="10-lab-1"] .a10t-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;align-items:start}
+[id="10-lab-1"] .a10t-rot{font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0}
+[id="10-lab-1"] .a10t-tab{overflow-x:auto}
+[id="10-lab-1"] table{border-collapse:collapse;font:500 .8rem var(--f-mono);width:100%;font-variant-numeric:tabular-nums}
+[id="10-lab-1"] th{font:700 .7rem var(--f-display);color:var(--muted);text-align:left;padding:3px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+[id="10-lab-1"] td{padding:3px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+[id="10-lab-1"] .a10t-n{text-align:center}
+[id="10-lab-1"] td.a10t-hl{background:var(--accent-soft);color:var(--accent);font-weight:700}
+[id="10-lab-1"] td.a10t-q{color:var(--warm);font-weight:700}
+[id="10-lab-1"] tr.a10t-esp td:nth-child(2){color:var(--warm)}
+[id="10-lab-1"] canvas{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+[id="10-lab-1"] .a10t-ley{display:flex;flex-wrap:wrap;gap:12px;font:500 .78rem var(--f-display);color:var(--muted);margin-top:6px}
+[id="10-lab-1"] .a10t-ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+</style>
+<div class="ctls">
+  <div class="ctl"><label for="a10t-mem">Ciclos que tarda la memoria (la carga suma uno más para la dirección)</label><output id="a10t-memo">1</output><input type="range" id="a10t-mem" min="1" max="5" step="1" value="1"></div>
+</div>
+<div class="btns" role="group" aria-label="Renombrado de registros">
+  <button type="button" id="a10t-con" aria-pressed="true">Con renombrado (Tomasulo)</button>
+  <button type="button" id="a10t-sin" aria-pressed="false">Sin renombrado</button>
+</div>
+<div class="btns">
+  <button type="button" id="a10t-paso" class="primary">Un ciclo</button>
+  <button type="button" id="a10t-fin">Hasta el final</button>
+  <button type="button" id="a10t-cero">Reiniciar</button>
+</div>
+<span class="a10t-rot">Las 8 instrucciones, ciclo a ciclo</span>
+<canvas id="a10t-cv" height="250" role="img" aria-label="Cronograma de las ocho instrucciones: en qué ciclo se emite, espera, ejecuta, escribe en el bus y se confirma cada una"></canvas>
+<div class="a10t-ley" aria-hidden="true"><span><i style="background:var(--c-red)"></i>emite</span><span><i style="background:var(--line)"></i>espera</span><span><i style="background:var(--c-enl)"></i>ejecuta</span><span><i style="background:var(--c-fis)"></i>escribe en el bus</span><span><i style="background:var(--c-tra)"></i>se confirma</span></div>
+<div class="a10t-tab"><table id="a10t-ins"></table></div>
+<div class="a10t-grid">
+  <div><span class="a10t-rot">Estaciones de reserva</span><div class="a10t-tab"><table id="a10t-rs"></table></div></div>
+  <div><span class="a10t-rot">Búfer de reordenamiento (ROB)</span><div class="a10t-tab"><table id="a10t-rob"></table></div></div>
+  <div><span class="a10t-rot">Registros y tabla de alias</span><div class="a10t-tab"><table id="a10t-reg"></table></div></div>
+</div>
+<div class="readout texto" id="a10t-out" aria-live="polite"></div></div><div class="prose"><p>Los núcleos actuales son la misma idea a escala. El P6 de Intel (Pentium Pro, 1995), el primer x86 fuera de orden, tenía un ROB de 40 entradas. Golden Cove, el núcleo grande de los Core de 12.ª generación (2021), decodifica seis instrucciones por ciclo y tiene un ROB de 512 entradas, según lo presentó Intel. En RISC-V, BOOM (<i>Berkeley Out-of-Order Machine</i>) es un núcleo fuera de orden de código abierto que se puede leer línea por línea.</p></div></section>
+<section><h2>Especulación: ejecutar antes de saber si hacía falta</h2><div class="prose"><p>Queda el segundo motivo de las casillas vacías: los saltos. En el programa de la lista, una de cada tres instrucciones ejecutadas es un salto (11 de 33). Si el procesador esperara a resolver cada <code>beq</code> antes de buscar lo siguiente, la ventana de instrucciones nunca se llenaría. El <a href="09-segmentacion.html">capítulo 9</a> presentó la <b>predicción de saltos</b> (<i>branch prediction</i>); con un ROB se puede ir más lejos: ejecutar lo que viene después del salto predicho como si la predicción fuera cierta. Es la <b>ejecución especulativa</b> (<i>speculative execution</i>).</p></div><div class="analogia"><b>Imagínalo así</b><p>Un mesero ve entrar a un cliente que pide lo mismo todos los días y pone su café antes de que hable. Si el cliente pide lo de siempre, ganó minutos; si pide otra cosa, retira la taza y nadie se entera, salvo por el café que se perdió.</p></div><div class="prose"><p>El ROB hace posible retirar la taza. Las instrucciones especuladas ejecutan, escriben sus resultados en el ROB y esperan. Si el salto se resuelve como se predijo, se confirman normalmente. Si no, el procesador <b>vacía</b> (<i>flush</i>) todas las entradas posteriores al salto, restaura la tabla de alias y busca por el camino correcto. Nada de lo especulado llegó a los registros ni a la memoria: las escrituras a memoria también esperan en una cola hasta confirmarse. El costo de un fallo es el trabajo tirado y el tiempo de volver a llenar el <i>pipeline</i>, que en un núcleo grande ronda los 15 a 20 ciclos.</p><h3>Cuánto paralelismo hay de verdad</h3><p>Con todas las piezas, se puede medir. El simulador del laboratorio emite hasta W instrucciones por ciclo, en orden o fuera de orden, con predicción perfecta o sin predicción (lo que sigue a un salto se busca cuando el salto se resuelve), y una ventana de 64 instrucciones. Para una lista de 100 números:</p><div class="tbl"><table><thead><tr><th>Máquina</th><th>Ancho 1</th><th>Ancho 2</th><th>Ancho 4</th><th>Ancho 8</th></tr></thead><tbody><tr><td>En orden, sin predicción</td><td>904</td><td>703</td><td>603</td><td>603</td></tr><tr><td>Fuera de orden, sin predicción</td><td>904</td><td>603</td><td>503</td><td>403</td></tr><tr><td>En orden, predicción perfecta</td><td>703</td><td>403</td><td>302</td><td>302</td></tr><tr><td>Fuera de orden, predicción perfecta</td><td>604</td><td>303</td><td>153</td><td>103</td></tr><tr><td>Desenrollada ×4, fuera de orden, predicción perfecta</td><td>305</td><td>153</td><td>80</td><td>54</td></tr></tbody></table></div><p>Tres lecciones salen de la tabla. Sin predicción, el ancho casi no sirve: los saltos cortan el flujo cada pocas instrucciones. En orden, el procesador se estanca en 302 ciclos desde el ancho 3, porque una instrucción que espera detiene a todas las de atrás. Y fuera de orden con predicción perfecta llega a 103 ciclos, el camino crítico, desde el ancho 6: de ahí no baja con más casillas, solo con otro programa, como el desenrollado.</p></div><figure class="fig fig-comparacion" id="10-diagrama-5"><div class="lienzo"><svg viewBox="0 0 930 456" style="min-width:760px" role="img" aria-label="Gráfico de líneas: ciclos para sumar una lista de 100 números según el ancho de emisión, de 1 a 8. En orden y sin predicción: de 904 a 603 ciclos. Fuera de orden sin predicción: de 904 a 403. En orden con predicción perfecta: de 703 a 302, sin mejorar desde ancho 3. Fuera de orden con predicción perfecta: de 604 a 103, que es su camino crítico, desde ancho 6. Desenrollada por 4 con dos acumuladores, fuera de orden y con predicción: de 305 a 54, su camino crítico." xmlns="http://www.w3.org/2000/svg">
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">CICLOS PARA SUMAR UNA LISTA DE 100 NÚMEROS SEGÚN EL ANCHO DE EMISIÓN</text>
+<path d="M20 44L46 44" style="stroke:var(--c-fis);stroke-width:2;fill:none;stroke-dasharray:6 4"/>
+<circle cx="33" cy="44" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<text x="52.0" y="48.0" class="t t-s" text-anchor="start">En orden, sin predicción</text>
+<path d="M220.8 44L246.8 44" style="stroke:var(--c-apl);stroke-width:2;fill:none;stroke-dasharray:6 4"/>
+<circle cx="233.8" cy="44" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<text x="252.8" y="48.0" class="t t-s" text-anchor="start">Fuera de orden, sin predicción</text>
+<path d="M458.8 44L484.8 44" style="stroke:var(--c-enl);stroke-width:2;fill:none"/>
+<circle cx="471.8" cy="44" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<text x="490.8" y="48.0" class="t t-s" text-anchor="start">En orden, con predicción perfecta</text>
+<path d="M20 64L46 64" style="stroke:var(--c-red);stroke-width:2;fill:none"/>
+<circle cx="33" cy="64" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<text x="52.0" y="68.0" class="t t-s" text-anchor="start">Fuera de orden, con predicción perfecta</text>
+<path d="M313.8 64L339.8 64" style="stroke:var(--c-tra);stroke-width:2;fill:none"/>
+<circle cx="326.8" cy="64" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<text x="345.8" y="68.0" class="t t-s" text-anchor="start">Desenrollada ×4, fuera de orden, con predicción</text>
+<path d="M90 400.0L780 400.0" style="stroke:var(--line);stroke-width:1"/>
+<text x="82.0" y="404.0" class="t t-s t-m" text-anchor="end">0</text>
+<path d="M90 340.0L780 340.0" style="stroke:var(--line);stroke-width:1"/>
+<text x="82.0" y="344.0" class="t t-s t-m" text-anchor="end">200</text>
+<path d="M90 280.0L780 280.0" style="stroke:var(--line);stroke-width:1"/>
+<text x="82.0" y="284.0" class="t t-s t-m" text-anchor="end">400</text>
+<path d="M90 220.0L780 220.0" style="stroke:var(--line);stroke-width:1"/>
+<text x="82.0" y="224.0" class="t t-s t-m" text-anchor="end">600</text>
+<path d="M90 160.0L780 160.0" style="stroke:var(--line);stroke-width:1"/>
+<text x="82.0" y="164.0" class="t t-s t-m" text-anchor="end">800</text>
+<path d="M90 100.0L780 100.0" style="stroke:var(--line);stroke-width:1"/>
+<text x="82.0" y="104.0" class="t t-s t-m" text-anchor="end">1.000</text>
+<text x="90.0" y="418.0" class="t t-s t-m" text-anchor="middle">1</text>
+<text x="188.6" y="418.0" class="t t-s t-m" text-anchor="middle">2</text>
+<text x="287.1" y="418.0" class="t t-s t-m" text-anchor="middle">3</text>
+<text x="385.7" y="418.0" class="t t-s t-m" text-anchor="middle">4</text>
+<text x="484.3" y="418.0" class="t t-s t-m" text-anchor="middle">5</text>
+<text x="582.9" y="418.0" class="t t-s t-m" text-anchor="middle">6</text>
+<text x="681.4" y="418.0" class="t t-s t-m" text-anchor="middle">7</text>
+<text x="780.0" y="418.0" class="t t-s t-m" text-anchor="middle">8</text>
+<text x="435.0" y="438.0" class="t t-s" text-anchor="middle">ancho de emisión: instrucciones que se pueden emitir por ciclo</text>
+<text x="24.0" y="250.0" class="t t-s" text-anchor="middle" transform="rotate(-90 24 250.0)">ciclos</text>
+<path d="M90.0 128.8L188.6 189.1L287.1 189.1L385.7 219.1L484.3 219.1L582.9 219.1L681.4 219.1L780.0 219.1" style="stroke:var(--c-fis);stroke-width:2;fill:none;stroke-dasharray:6 4"/>
+<circle cx="90.0" cy="128.8" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<circle cx="188.6" cy="189.1" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<circle cx="287.1" cy="189.1" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<circle cx="385.7" cy="219.1" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<circle cx="484.3" cy="219.1" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<circle cx="582.9" cy="219.1" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<circle cx="681.4" cy="219.1" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<circle cx="780.0" cy="219.1" r="4" style="fill:var(--c-fis);stroke:var(--card);stroke-width:2"/>
+<text x="792.0" y="223.1" class="t t-s t-b" text-anchor="start">603</text>
+<path d="M90.0 128.8L188.6 219.1L287.1 249.1L385.7 249.1L484.3 279.1L582.9 279.1L681.4 279.1L780.0 279.1" style="stroke:var(--c-apl);stroke-width:2;fill:none;stroke-dasharray:6 4"/>
+<circle cx="90.0" cy="128.8" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<circle cx="188.6" cy="219.1" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<circle cx="287.1" cy="249.1" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<circle cx="385.7" cy="249.1" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<circle cx="484.3" cy="279.1" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<circle cx="582.9" cy="279.1" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<circle cx="681.4" cy="279.1" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<circle cx="780.0" cy="279.1" r="4" style="fill:var(--c-apl);stroke:var(--card);stroke-width:2"/>
+<text x="792.0" y="283.1" class="t t-s t-b" text-anchor="start">403</text>
+<path d="M90.0 189.1L188.6 279.1L287.1 309.4L385.7 309.4L484.3 309.4L582.9 309.4L681.4 309.4L780.0 309.4" style="stroke:var(--c-enl);stroke-width:2;fill:none"/>
+<circle cx="90.0" cy="189.1" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<circle cx="188.6" cy="279.1" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<circle cx="287.1" cy="309.4" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<circle cx="385.7" cy="309.4" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<circle cx="484.3" cy="309.4" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<circle cx="582.9" cy="309.4" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<circle cx="681.4" cy="309.4" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<circle cx="780.0" cy="309.4" r="4" style="fill:var(--c-enl);stroke:var(--card);stroke-width:2"/>
+<text x="792.0" y="313.4" class="t t-s t-b" text-anchor="start">302</text>
+<path d="M90.0 218.8L188.6 309.1L287.1 339.1L385.7 354.1L484.3 363.1L582.9 369.1L681.4 369.1L780.0 369.1" style="stroke:var(--c-red);stroke-width:2;fill:none"/>
+<circle cx="90.0" cy="218.8" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<circle cx="188.6" cy="309.1" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<circle cx="287.1" cy="339.1" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<circle cx="385.7" cy="354.1" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<circle cx="484.3" cy="363.1" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<circle cx="582.9" cy="369.1" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<circle cx="681.4" cy="369.1" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<circle cx="780.0" cy="369.1" r="4" style="fill:var(--c-red);stroke:var(--card);stroke-width:2"/>
+<text x="792.0" y="373.1" class="t t-s t-b" text-anchor="start">103</text>
+<path d="M90.0 308.5L188.6 354.1L287.1 368.8L385.7 376.0L484.3 380.2L582.9 383.8L681.4 383.8L780.0 383.8" style="stroke:var(--c-tra);stroke-width:2;fill:none"/>
+<circle cx="90.0" cy="308.5" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<circle cx="188.6" cy="354.1" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<circle cx="287.1" cy="368.8" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<circle cx="385.7" cy="376.0" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<circle cx="484.3" cy="380.2" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<circle cx="582.9" cy="383.8" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<circle cx="681.4" cy="383.8" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<circle cx="780.0" cy="383.8" r="4" style="fill:var(--c-tra);stroke:var(--card);stroke-width:2"/>
+<text x="792.0" y="387.8" class="t t-s t-b" text-anchor="start">54</text>
+<text x="824.0" y="373.1" class="t t-s t-m" text-anchor="start">← camino crítico</text>
+<text x="824.0" y="389.8" class="t t-s t-m" text-anchor="start">← camino crítico</text>
+</svg></div><figcaption><b>Cuánto paralelismo hay de verdad.</b> Ciclos para sumar una lista de 100 números según el ancho de emisión, de 1 a 8, con cinco máquinas. Las líneas a trazos no predicen saltos y se aplanan pronto. La verde (en orden, con predicción perfecta) se estanca en 302 desde el ancho 3. La azul (fuera de orden, con predicción perfecta) baja hasta 103 y ahí se queda: es el camino crítico del programa. La morada, la versión desenrollada con dos acumuladores, llega a 54, su propio camino crítico.</figcaption></figure><div class="lab" id="10-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Mueve el ancho de emisión de 1 a 8 y mira cuánto paralelismo hay de verdad en un programa</h3></div><p class="hint">Mueve el ancho y mira las barras: cada una es el total de ciclos con ese ancho, y la línea punteada es el camino crítico, el piso que ningún ancho atraviesa. Abajo, la cuadrícula muestra qué se emitió en cada casilla de cada ciclo. Cambia a «En orden» y después a «Sin predicción»: ¿desde qué ancho deja de servir agregar casillas? Prueba también «La lista de 5, sin bucle»: tiene el IPC más bajo de los cuatro programas y, sin embargo, es el que termina primero. ¿Por qué?</p><style>
+[id="10-lab-2"] .a10w-rot{font:700 .72rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:6px 0 4px}
+[id="10-lab-2"] canvas{display:block;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+[id="10-lab-2"] .opciones{grid-template-columns:1fr}
+[id="10-lab-2"] select{font:500 .9rem var(--f-body);padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%;max-width:480px}
+[id="10-lab-2"] .a10w-ley{display:flex;flex-wrap:wrap;gap:12px;font:500 .78rem var(--f-display);color:var(--muted);margin-top:6px}
+[id="10-lab-2"] .a10w-ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+</style>
+<div class="opciones">
+  <label>Programa
+    <select id="a10w-prog">
+      <option value="lista">La lista de 5 (el programa del curso)</option>
+      <option value="lista100">Una lista de 100, el mismo código</option>
+      <option value="desen100">Una lista de 100, desenrollada ×4</option>
+      <option value="plana5">La lista de 5, sin bucle</option>
+    </select>
+  </label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="a10w-w">Ancho de emisión (instrucciones por ciclo)</label><output id="a10w-wo">4</output><input type="range" id="a10w-w" min="1" max="8" step="1" value="4"></div>
+</div>
+<div class="btns" role="group" aria-label="Orden de emisión">
+  <button type="button" id="a10w-ord" aria-pressed="false">En orden</button>
+  <button type="button" id="a10w-ooo" aria-pressed="true">Fuera de orden</button>
+</div>
+<div class="btns" role="group" aria-label="Predicción de saltos">
+  <button type="button" id="a10w-pp" aria-pressed="true">Predicción perfecta</button>
+  <button type="button" id="a10w-sp" aria-pressed="false">Sin predicción</button>
+</div>
+<span class="a10w-rot">Ciclos totales con cada ancho</span>
+<canvas id="a10w-barras" height="190" role="img" aria-label="Barras con los ciclos que tarda el programa con cada ancho de emisión de 1 a 8, y una línea con el camino crítico"></canvas>
+<span class="a10w-rot" id="a10w-tit2">Las casillas de emisión, ciclo a ciclo</span>
+<canvas id="a10w-casillas" height="200" role="img" aria-label="Cuadrícula de casillas de emisión: cada columna es un ciclo y cada fila una casilla; las ocupadas llevan el color del tipo de instrucción"></canvas>
+<div class="a10w-ley" aria-hidden="true"><span><i style="background:var(--c-fis)"></i>lw</span><span><i style="background:var(--c-red)"></i>add</span><span><i style="background:var(--c-enl)"></i>addi</span><span><i style="background:var(--c-tra)"></i>salto</span><span><i style="background:var(--muted)"></i>ebreak</span></div>
+<div class="readout texto" id="a10w-out" aria-live="polite"></div></div><div class="prose"><p>David Wall, de Digital Equipment, hizo en 1991 un estudio clásico de este tipo sobre programas reales: con supuestos realistas encontró, en la mayoría, un paralelismo de unas pocas instrucciones por ciclo, muy por debajo de lo que daba una máquina perfecta. Por eso los anchos se detuvieron entre 4 y 8, y el esfuerzo pasó a predecir mejor, a agrandar la ventana y, en el capítulo 14, a poner varios núcleos.</p></div></section>
+<section><h2>Spectre y Meltdown: cuando la especulación deja rastros (los ataques están en Seguridad informática)</h2><div class="prose"><p>La especulación promete que lo que se descarta no deja rastro. Eso es cierto para los registros y la memoria, pero no para todo lo demás: una instrucción especulada que lee memoria trae esa línea a la <b>caché</b> (<i>cache</i>), la memoria pequeña y rápida del <a href="12-la-cache.html">capítulo 12</a>, y al vaciar el ROB la línea se queda ahí. Medir cuánto tarda leer algo dice si estaba en la caché. Una información que se filtra por un efecto secundario así, como el tiempo, es un <b>canal lateral</b> (<i>side channel</i>).</p><p>Como adelantó el caso real del <a href="09-segmentacion.html">capítulo 9</a>, en enero de 2018 se publicaron Spectre y Meltdown, dos familias de ataques que lo aprovechan. Las descubrieron Jann Horn, de Google Project Zero, y en paralelo equipos académicos, entre ellos los de Paul Kocher y de la Universidad Tecnológica de Graz. <b>Spectre</b> engaña al predictor de saltos para que el programa víctima, especulando, lea fuera de los límites que su propio código comprueba. <b>Meltdown</b> aprovechaba que algunos procesadores, sobre todo de Intel, dejaban que una carga especulada leyera memoria del núcleo del sistema operativo antes de comprobar el permiso.</p></div><figure class="fig fig-flujo" id="10-diagrama-6"><div class="lienzo"><svg viewBox="0 0 930 470" style="min-width:780px" role="img" aria-label="Diagrama de secuencia del ataque Spectre variante 1. El código víctima es: si x es menor que tamaño, leer sonda en la posición arreglo de x por 4096. El atacante llama muchas veces con x válido y el predictor aprende que el if suele ser verdadero. Luego llama con x fuera de rango mientras tamaño no está en la caché; el predictor dice verdadero y el núcleo, especulando, lee un byte secreto de la memoria y trae a la caché la línea de sonda que corresponde a ese byte. Cuando llega tamaño, el núcleo descubre que el if era falso y descarta los resultados, pero la línea sigue en la caché. El atacante mide cuánto tarda leer cada línea de sonda, y la que responde rápido revela el secreto." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m10-6p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker><marker id="m10-6r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="m10-6f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="m10-6t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker><marker id="m10-6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">SPECTRE, VARIANTE 1: LA ESPECULACIÓN SE DESHACE, LA CACHÉ NO</text>
+<rect x="20.0" y="36.0" width="690.0" height="26.0" rx="6" class="caja"/>
+<text x="32.0" y="54.0" class="t t-s t-mono" text-anchor="start">código víctima:   if (x &lt; tamaño)   y = sonda[arreglo[x] * 4096];</text>
+<rect x="16.0" y="76.0" width="140.0" height="32.0" rx="8" class="caja"/>
+<text x="86.0" y="97.0" class="t t-s t-b" text-anchor="middle">Atacante</text>
+<path d="M86 108L86 456" class="vida"/>
+<rect x="176.0" y="76.0" width="140.0" height="32.0" rx="8" class="caja"/>
+<text x="246.0" y="97.0" class="t t-s t-b" text-anchor="middle">Predictor de saltos</text>
+<path d="M246 108L246 456" class="vida"/>
+<rect x="336.0" y="76.0" width="140.0" height="32.0" rx="8" class="caja"/>
+<text x="406.0" y="97.0" class="t t-s t-b" text-anchor="middle">Núcleo (especula)</text>
+<path d="M406 108L406 456" class="vida"/>
+<rect x="496.0" y="76.0" width="140.0" height="32.0" rx="8" class="caja"/>
+<text x="566.0" y="97.0" class="t t-s t-b" text-anchor="middle">Caché</text>
+<path d="M566 108L566 456" class="vida"/>
+<rect x="656.0" y="76.0" width="140.0" height="32.0" rx="8" class="caja"/>
+<text x="726.0" y="97.0" class="t t-s t-b" text-anchor="middle">Memoria</text>
+<path d="M726 108L726 456" class="vida"/>
+<path d="M86 140L402 140" class="ln s-apl" style="stroke-width:2" marker-end="url(#m10-6p)"/>
+<text x="94.0" y="134.0" class="t t-s" text-anchor="start">① llama muchas veces con x válido</text>
+<path d="M406 176L250 176" class="ln s-tra" style="stroke-width:2" marker-end="url(#m10-6t)"/>
+<text x="254.0" y="170.0" class="t t-s" text-anchor="start">② aprende: el if suele ser verdadero</text>
+<path d="M86 212L402 212" class="ln s-apl" style="stroke-width:2" marker-end="url(#m10-6p)"/>
+<text x="94.0" y="206.0" class="t t-s" text-anchor="start">③ llama con x fuera de rango; tamaño no está en caché</text>
+<path d="M246 248L402 248" class="ln s-tra" style="stroke-width:2" marker-end="url(#m10-6t)"/>
+<text x="254.0" y="242.0" class="t t-s" text-anchor="start">④ predice verdadero: sigue sin esperar</text>
+<path d="M406 284L722 284" class="ln s-red" style="stroke-width:2" marker-end="url(#m10-6r)"/>
+<text x="414.0" y="278.0" class="t t-s" text-anchor="start">⑤ lee arreglo[x]: un byte secreto</text>
+<path d="M406 320L562 320" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-6f)"/>
+<text x="414.0" y="314.0" class="t t-s" text-anchor="start">⑥ trae sonda[secreto × 4096]: esa línea queda</text>
+<path d="M406 348L446 348L446 362L410 362" class="ln s-tra" style="stroke-width:2" marker-end="url(#m10-6t)"/>
+<text x="454.0" y="358.0" class="t t-s" text-anchor="start">⑦ llega tamaño: el if era falso, se descarta todo</text>
+<path d="M86 392L562 392" class="ln s-apl" style="stroke-width:2" marker-end="url(#m10-6p)"/>
+<text x="94.0" y="386.0" class="t t-s" text-anchor="start">⑧ mide cuánto tarda leer cada línea de sonda</text>
+<path d="M566 428L90 428" class="ln s-fis" style="stroke-width:2" marker-end="url(#m10-6f)"/>
+<text x="94.0" y="422.0" class="t t-s" text-anchor="start">⑨ una línea responde rápido: su número es el secreto</text>
+<rect x="820.0" y="120.0" width="100.0" height="68.0" rx="6" class="c-apl"/>
+<text x="870.0" y="158.0" class="t t-s t-b" text-anchor="middle">Entrenar</text>
+<rect x="820.0" y="192.0" width="100.0" height="140.0" rx="6" class="c-red"/>
+<text x="870.0" y="266.0" class="t t-s t-b" text-anchor="middle">Especular</text>
+<rect x="820.0" y="336.0" width="100.0" height="32.0" rx="6" class="c-tra"/>
+<text x="870.0" y="356.0" class="t t-s t-b" text-anchor="middle">Descartar</text>
+<rect x="820.0" y="372.0" width="100.0" height="68.0" rx="6" class="c-fis"/>
+<text x="870.0" y="410.0" class="t t-s t-b" text-anchor="middle">Medir</text>
+</svg></div><figcaption><b>Spectre, variante 1.</b> Arriba, el código víctima: comprueba que <code>x</code> sea menor que <code>tamaño</code> y solo entonces lee. ① y ② El atacante lo llama muchas veces con <code>x</code> válido y el predictor aprende que el <code>if</code> suele ser verdadero. ③ y ④ Luego lo llama con <code>x</code> fuera de rango, mientras <code>tamaño</code> no está en la caché, y el predictor dice «verdadero». ⑤ y ⑥ Especulando, el núcleo lee un byte secreto y trae a la caché la línea de <code>sonda</code> que le corresponde. ⑦ Llega <code>tamaño</code>: el <code>if</code> era falso y todo se descarta, salvo esa línea. ⑧ y ⑨ El atacante mide cuánto tarda leer cada línea de <code>sonda</code>, y la rápida delata el byte.</figcaption></figure><div class="prose"><p>Meltdown se corrigió en el sistema operativo, separando las tablas de páginas del núcleo y del programa (en Linux se llamó KPTI, <i>kernel page-table isolation</i>, aislamiento de las tablas de páginas del núcleo), y después en el hardware. Spectre no tiene una corrección única: afecta a casi todo procesador que especula, y se mitiga con barreras que detienen la especulación en puntos sensibles, con cambios en los predictores y con compiladores que evitan los patrones peligrosos, a cambio de rendimiento. La lección de arquitectura es que el contrato de la ISA habla de valores, no de tiempos, y el tiempo también es información. Los ataques en detalle y cómo se defienden los sistemas están en <a href="https://aaramirez.github.io/seguridad-informatica/temario.html" target="_blank" rel="noopener">Seguridad informática</a>.</p></div></section>
+<section><h2>Hilos simultáneos (SMT o <i>hyper-threading</i>)</h2><div class="prose"><p>Aun con todo lo anterior, un solo programa rara vez llena las casillas: en el laboratorio, el programa de la lista en un núcleo fuera de orden de cuatro casillas ocupa el 75 %. Si las instrucciones de un programa no alcanzan, se pueden mezclar las de <b>dos</b>. Es el <b>multihilo simultáneo</b> (<i>simultaneous multithreading</i>, SMT), que Dean Tullsen, Susan Eggers y Henry Levy propusieron en 1995: el núcleo tiene dos juegos de registros de la arquitectura, dos contadores de programa y dos tablas de alias, y comparte todo lo demás. Como el renombrado ya separa los datos, las estaciones de reserva pueden mezclar instrucciones de los dos hilos en el mismo ciclo. Un <b>hilo</b> (<i>thread</i>) es una secuencia de instrucciones con su propio contador de programa; quién los crea y los reparte es tema de <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>.</p></div><figure class="fig fig-comparacion" id="10-diagrama-7"><div class="lienzo"><svg viewBox="0 0 776 378" style="min-width:700px" role="img" aria-label="Casillas de emisión de un núcleo fuera de orden de 4 casillas por ciclo, con dos hilos que suman cada uno la lista de 5. Arriba, un hilo y después el otro: 22 ciclos, con 66 instrucciones en 88 casillas, el 75 por ciento. Abajo, con hilos simultáneos (SMT): las instrucciones de los dos hilos se mezclan en el mismo ciclo y todo termina en 17 ciclos, con 66 de 68 casillas ocupadas, el 97 por ciento." xmlns="http://www.w3.org/2000/svg">
+<text x="20.0" y="24.0" class="t t-xs t-b t-m" text-anchor="start">UN NÚCLEO FUERA DE ORDEN DE 4 CASILLAS; CADA HILO SUMA LA LISTA DE 5</text>
+<text x="30.0" y="54.0" class="t t-b" text-anchor="start">Un hilo y después el otro</text>
+<text x="232.0" y="54.0" class="t t-s t-m" text-anchor="start">22 ciclos · 66 de 88 casillas (75 %)</text>
+<rect x="31.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="46.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="31.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="46.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="31.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="46.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="31.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="64.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="79.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="64.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="79.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="64.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="79.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="64.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="97.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="112.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="97.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="112.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="97.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="112.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="97.5" y="133.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="112.5" y="147.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="130.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="145.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="130.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="145.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="130.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="145.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="130.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="163.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="178.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="163.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="178.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="163.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="178.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="163.5" y="133.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="178.5" y="147.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="196.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="211.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="196.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="211.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="196.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="211.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="196.5" y="133.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="211.5" y="147.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="229.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="244.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="229.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="244.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="229.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="244.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="229.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="262.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="277.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="262.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="277.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="262.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="277.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="262.5" y="133.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="277.5" y="147.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="295.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="310.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="295.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="310.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="295.5" y="111.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="295.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="328.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="343.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="328.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="343.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="328.5" y="111.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="328.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="361.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="376.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">ebr</text>
+<rect x="361.5" y="89.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="361.5" y="111.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="361.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="394.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="409.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="394.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="409.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="394.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="409.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="394.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="427.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="442.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="427.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="442.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="427.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="442.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="427.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="460.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="475.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="460.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="475.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="460.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="475.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="460.5" y="133.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="475.5" y="147.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="493.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="508.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="493.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="508.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="493.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="508.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="493.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="526.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="541.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="526.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="541.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="526.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="541.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="526.5" y="133.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="541.5" y="147.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="559.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="574.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="559.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="574.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="559.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="574.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="559.5" y="133.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="574.5" y="147.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="592.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="607.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="592.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="607.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="592.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="607.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="592.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="625.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="640.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="625.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="640.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="625.5" y="111.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="640.5" y="125.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="625.5" y="133.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="640.5" y="147.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="658.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="673.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="658.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="673.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="658.5" y="111.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="658.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="691.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="706.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="691.5" y="89.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="706.5" y="103.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="691.5" y="111.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="691.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="724.5" y="67.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="739.5" y="81.0" class="t t-xs t-mono" text-anchor="middle">ebr</text>
+<rect x="724.5" y="89.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="724.5" y="111.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="724.5" y="133.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<text x="46.5" y="168.0" class="t t-xs t-m" text-anchor="middle">1</text>
+<text x="112.5" y="168.0" class="t t-xs t-m" text-anchor="middle">3</text>
+<text x="178.5" y="168.0" class="t t-xs t-m" text-anchor="middle">5</text>
+<text x="244.5" y="168.0" class="t t-xs t-m" text-anchor="middle">7</text>
+<text x="310.5" y="168.0" class="t t-xs t-m" text-anchor="middle">9</text>
+<text x="376.5" y="168.0" class="t t-xs t-m" text-anchor="middle">11</text>
+<text x="442.5" y="168.0" class="t t-xs t-m" text-anchor="middle">13</text>
+<text x="508.5" y="168.0" class="t t-xs t-m" text-anchor="middle">15</text>
+<text x="574.5" y="168.0" class="t t-xs t-m" text-anchor="middle">17</text>
+<text x="640.5" y="168.0" class="t t-xs t-m" text-anchor="middle">19</text>
+<text x="706.5" y="168.0" class="t t-xs t-m" text-anchor="middle">21</text>
+<text x="30.0" y="206.0" class="t t-b" text-anchor="start">SMT: los dos a la vez</text>
+<text x="201.6" y="206.0" class="t t-s t-m" text-anchor="start">17 ciclos · 66 de 68 casillas (97 %)</text>
+<rect x="31.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="46.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="31.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="46.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="31.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="46.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="31.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="46.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="64.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="79.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="64.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="79.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="64.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="79.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="64.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="79.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="97.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="112.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="97.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="112.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="97.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="112.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="97.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="112.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="130.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="145.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="130.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="145.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="130.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="145.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="130.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="145.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="163.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="178.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="163.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="178.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="163.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="178.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="163.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="178.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="196.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="211.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="196.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="211.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="196.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="211.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="196.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="211.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="229.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="244.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="229.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="244.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="229.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="244.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="229.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="244.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="262.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="277.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="262.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="277.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="262.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="277.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="262.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="277.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="295.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="310.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="295.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="310.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="295.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="310.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="295.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="310.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="328.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="343.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="328.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="343.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="328.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="343.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="328.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="343.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="361.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="376.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="361.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="376.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="361.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="376.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="361.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="376.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="394.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="409.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="394.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="409.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="394.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="409.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="394.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="409.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="427.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="442.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="427.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="442.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="427.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="442.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="427.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="442.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="460.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="475.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="460.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="475.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">lw</text>
+<rect x="460.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="475.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="460.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="475.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="493.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="508.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="493.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="508.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="493.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="508.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">addi</text>
+<rect x="493.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="508.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="526.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="541.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">add</text>
+<rect x="526.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="541.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">j</text>
+<rect x="526.5" y="263.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="541.5" y="277.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="526.5" y="285.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="541.5" y="299.0" class="t t-xs t-mono" text-anchor="middle">beq</text>
+<rect x="559.5" y="219.5" width="30.0" height="19.0" rx="3" class="c-red"/>
+<text x="574.5" y="233.0" class="t t-xs t-mono" text-anchor="middle">ebr</text>
+<rect x="559.5" y="241.5" width="30.0" height="19.0" rx="3" class="c-apl"/>
+<text x="574.5" y="255.0" class="t t-xs t-mono" text-anchor="middle">ebr</text>
+<rect x="559.5" y="263.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<rect x="559.5" y="285.5" width="30.0" height="19.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<text x="46.5" y="320.0" class="t t-xs t-m" text-anchor="middle">1</text>
+<text x="112.5" y="320.0" class="t t-xs t-m" text-anchor="middle">3</text>
+<text x="178.5" y="320.0" class="t t-xs t-m" text-anchor="middle">5</text>
+<text x="244.5" y="320.0" class="t t-xs t-m" text-anchor="middle">7</text>
+<text x="310.5" y="320.0" class="t t-xs t-m" text-anchor="middle">9</text>
+<text x="376.5" y="320.0" class="t t-xs t-m" text-anchor="middle">11</text>
+<text x="442.5" y="320.0" class="t t-xs t-m" text-anchor="middle">13</text>
+<text x="508.5" y="320.0" class="t t-xs t-m" text-anchor="middle">15</text>
+<text x="574.5" y="320.0" class="t t-xs t-m" text-anchor="middle">17</text>
+<text x="30.0" y="336.0" class="t t-xs t-m" text-anchor="start">ciclo →</text>
+<rect x="20.0" y="353.0" width="14.0" height="14.0" rx="3" class="c-red"/>
+<text x="40.0" y="364.0" class="t t-s" text-anchor="start">hilo A</text>
+<rect x="100.0" y="353.0" width="14.0" height="14.0" rx="3" class="c-apl"/>
+<text x="120.0" y="364.0" class="t t-s" text-anchor="start">hilo B</text>
+<rect x="180.0" y="353.0" width="14.0" height="14.0" rx="3" class="caja" style="stroke-dasharray:3 3"/>
+<text x="200.0" y="364.0" class="t t-s" text-anchor="start">casilla vacía</text>
+</svg></div><figcaption><b>Hilos simultáneos.</b> Un núcleo fuera de orden de cuatro casillas, con dos hilos que suman cada uno la lista de 5. Cada columna es un ciclo y cada fila, una casilla; azul es el hilo A y rosa el hilo B. Arriba, un hilo y después el otro: 22 ciclos, con 66 instrucciones en 88 casillas (75 %). Abajo, con SMT, las instrucciones de los dos se mezclan en el mismo ciclo: todo termina en 17 ciclos, con 66 de 68 casillas ocupadas (97 %). Cada hilo por separado tarda más (17 ciclos en lugar de 11), pero juntos terminan antes.</figcaption></figure><div class="prose"><p>Intel lo llamó <i>Hyper-Threading</i> y lo puso en sus Xeon y Pentium 4 de 2002, con un costo que estimó en menos del 5 % del área del chip. AMD lo usa desde Zen (2017) e IBM llegó a ocho hilos por núcleo en POWER8 (2014). Para el sistema operativo, cada hilo es un procesador lógico más. El SMT no acelera un programa: aumenta lo que el núcleo termina por segundo. Y tiene costos: los dos hilos compiten por la caché y, como en Spectre, uno puede espiar al otro por los tiempos. Por eso varios diseños recientes lo dejaron: Apple no lo usa en sus chips M, e Intel lo quitó de los núcleos grandes de Lunar Lake (2024). Repartir el trabajo entre muchos núcleos e hilos es el tema de <a href="https://aaramirez.github.io/computacion-paralela/temario.html" target="_blank" rel="noopener">Computación paralela</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Cuenta los núcleos físicos y los procesadores lógicos de tu equipo</h3></div><p>Vas a comparar cuántos núcleos tiene tu procesador y cuántos procesadores ve el sistema operativo. Solo lees información, no cambias nada.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "import os; print(os.cpu_count())"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sysctl -n machdep.cpu.brand_string</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>sysctl -n hw.physicalcpu</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>sysctl -n hw.logicalcpu</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "import os; print(os.cpu_count())"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>lscpu</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>grep . /sys/devices/system/cpu/vulnerabilities/*</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "import os; print(os.cpu_count())"</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Anota el número de núcleos físicos y el de procesadores lógicos (en <code>lscpu</code>, multiplica «Core(s) per socket» por «Socket(s)» y mira «Thread(s) per core»).</span></li><li><span>Compara con lo que devuelve Python, que cuenta procesadores lógicos.</span></li></ol><p><b>Qué observar:</b> si los lógicos son el doble que los físicos, tu procesador tiene SMT con dos hilos por núcleo (por ejemplo, 4 núcleos y 8 lógicos en un Core i7 de escritorio de 2015). Si son iguales, no lo tiene o está desactivado: pasa en los chips M de Apple y en varios procesadores recientes. En Linux, los archivos de <code>vulnerabilities</code> dicen, para Spectre, Meltdown y sus parientes, si tu procesador es vulnerable y qué mitigación usa el núcleo del sistema; <code>lscpu</code> muestra lo mismo en sus últimas líneas.</p></div><div class="caso"><b>Un caso real</b><p>El IBM System/360 Modelo 91 se anunció en 1964 y se entregó desde 1967, con una unidad de punto flotante que usaba el algoritmo de Tomasulo: tres estaciones de reserva para la suma, dos para la multiplicación y división, y un bus común de datos. IBM construyó muy pocas unidades, y la ejecución fuera de orden pasó casi tres décadas en las supercomputadoras antes de llegar a los procesadores personales con el Pentium Pro y sus contemporáneos de mediados de los noventa. Hoy, un teléfono hace con cada núcleo grande lo mismo que esa máquina hacía con su punto flotante, con cientos de instrucciones en vuelo en lugar de un puñado.</p></div><div class="ml"><b>En la práctica</b><p><b>El rendimiento de tu código depende de sus dependencias, no solo de cuántas instrucciones tiene.</b> Un bucle que acumula en una sola variable avanza al ritmo de la latencia de la suma, por ancho que sea el procesador; con dos o cuatro acumuladores, las cadenas avanzan en paralelo. Las bibliotecas numéricas (NumPy, BLAS, que son las <i>Basic Linear Algebra Subprograms</i> o subrutinas básicas de álgebra lineal, y los núcleos de las redes neuronales) están escritas así, y los compiladores lo hacen solos con enteros y con <code>-ffast-math</code> en punto flotante. Las herramientas de perfilado, como <code>perf</code> en Linux o VTune de Intel, leen los contadores del procesador y dicen el IPC real de un programa; en un núcleo de seis casillas, un IPC de 1 indica que algo, casi siempre la memoria o los saltos, deja la mayor parte vacía.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un procesador superescalar emite varias instrucciones por ciclo, pero solo puede juntar las que no dependen entre sí. Las <b>dependencias verdaderas</b> (leer lo que otra escribió) son del cálculo y fijan el <b>camino crítico</b>, el piso de cualquier máquina: 8 ciclos para las 33 instrucciones del programa de la lista. Las <b>falsas</b> (WAR y WAW) vienen de reutilizar nombres, y el <b>renombrado de registros</b> las elimina dando a cada resultado un registro físico nuevo. El <b>algoritmo de Tomasulo</b> despacha cada instrucción en cuanto llegan sus operandos por el bus común, y el <b>búfer de reordenamiento</b> confirma los resultados en el orden del programa, lo que permite <b>especular</b> más allá de los saltos y deshacer si la predicción falló. La especulación borra los resultados pero no los tiempos, y eso abrió Spectre y Meltdown. Cuando un hilo no alcanza a llenar las casillas, el <b>SMT</b> las comparte con otro. El procesador moderno reordena tu programa por dentro y te devuelve los resultados como si lo hubiera ejecutado en orden.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre un procesador superescalar y uno VLIW?</summary><p>En el superescalar, el hardware decide al ejecutar qué instrucciones pueden ir juntas; en la VLIW, el compilador arma los paquetes antes y rellena con <code>nop</code> las casillas que no puede llenar. La VLIW tiene hardware más simple y código más grande, y depende de que el compilador acierte cosas que solo se saben al ejecutar.</p></details><details><summary>En el par <code>add a2, a2, t0</code> (#2) y <code>lw t0, 0(a0)</code> (#5), ¿qué dependencia hay y cómo se elimina?</summary><p>Una antidependencia (WAR) por <code>t0</code>: #5 escribe un registro que #2 todavía debe leer. Se elimina renombrando: #5 escribe un registro físico nuevo (<code>p9</code>) y #2 sigue leyendo el suyo (<code>p5</code>).</p></details><details><summary>¿Por qué el renombrado no puede eliminar la dependencia entre <code>lw t0, 0(a0)</code> (#1) y <code>add a2, a2, t0</code> (#2)?</summary><p>Porque es verdadera: el <code>add</code> necesita el número que trae la carga. Cambiar nombres no hace que el número exista antes.</p></details><details><summary>Si las instrucciones terminan fuera de orden, ¿cómo logra el procesador una excepción precisa?</summary><p>Con el búfer de reordenamiento: los resultados esperan en él y solo la instrucción de la cabeza, ya terminada, se confirma en los registros. Si una falla, las anteriores ya están confirmadas y las posteriores se descartan sin dejar rastro en los registros.</p></details><details><summary>En la tabla de la lista de 100, ¿por qué la máquina fuera de orden con predicción perfecta no baja de 103 ciclos con ancho 8?</summary><p>Porque 103 ciclos es el camino crítico: la cadena más larga de dependencias verdaderas. Más casillas no acortan una cadena; solo otro programa (como el desenrollado con dos acumuladores) puede hacerlo.</p></details><details><summary>¿Qué deja Spectre como rastro si la especulación se deshace?</summary><p>Una línea de la caché: la lectura especulada trajo a la caché la línea que corresponde al byte secreto, y vaciar el ROB no la saca. El atacante la encuentra midiendo tiempos de lectura.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un predictor de saltos TAGE y por qué casi todos los núcleos de alto rendimiento usan alguna variante de él?<small>Pista: busca «TAGE branch predictor Seznec».</small></li><li>¿Qué es la fusión de macro-operaciones (<i>macro-op fusion</i>) y qué pares de instrucciones suele fusionar un procesador x86 o RISC-V?<small>Pista: busca «macro-op fusion compare and branch».</small></li><li>¿Qué es la predicción de valores (<i>value prediction</i>) y en qué se diferencia de la predicción de saltos?</li><li>¿Qué hace la instrucción <code>lfence</code> de x86 y por qué aparece en las mitigaciones de Spectre?<small>Pista: busca «lfence speculation barrier Spectre variant 1».</small></li><li>¿Qué es la caché de micro-operaciones (<i>µop cache</i>) de los procesadores x86 y qué problema de la decodificación resuelve?</li><li>¿Cómo perdió Itanium frente a x86-64, la extensión de 64 bits de AMD, y qué ideas de su arquitectura EPIC (<i>Explicitly Parallel Instruction Computing</i>), como la predicación y las cargas especulativas, adoptaron después otros procesadores?<small>Pista: busca «Itanium AMD64 EPIC predication speculative loads».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.cs.virginia.edu/~evans/greatworks/tomasulo.pdf" target="_blank" rel="noopener">An Efficient Algorithm for Exploiting Multiple Arithmetic Units <small>el artículo de Robert Tomasulo de 1967, en inglés</small></a><a class="vid" href="https://spectreattack.com/spectre.pdf" target="_blank" rel="noopener">Spectre Attacks: Exploiting Speculative Execution <small>el artículo original de Spectre, de Kocher y otros, en inglés</small></a><a class="vid" href="https://www.agner.org/optimize/microarchitecture.pdf" target="_blank" rel="noopener">The microarchitecture of Intel, AMD and VIA CPUs, de Agner Fog <small>el manual público más detallado sobre cómo emiten, renombran y reordenan los núcleos x86, en inglés</small></a><a class="vid" href="https://docs.boom-core.org/en/latest/" target="_blank" rel="noopener">Documentación de BOOM <small>el núcleo RISC-V fuera de orden de Berkeley, con su renombrado, su ROB y su predictor explicados, en inglés</small></a><a class="vid" href="https://www.kernel.org/doc/html/latest/admin-guide/hw-vuln/spectre.html" target="_blank" rel="noopener">Spectre side channels en la documentación del núcleo Linux <small>las variantes y las mitigaciones que aplica Linux, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+/* Tomasulo con búfer de reordenamiento (ROB), ciclo a ciclo, sobre dos vueltas del cuerpo del bucle del programa de la lista.
+   Fuente única del laboratorio 10-lab-1 y de las cifras de la figura del capítulo 10 (node sim_tom.js imprime un resumen). */
+const TOM=(function(){
+  /* Dos vueltas del cuerpo del bucle (los saltos se predicen bien y no se dibujan). a0 = 0x100, a1 = 5, a2 = 0. */
+  const PROG=[
+    {op:'lw',  txt:'lw t0, 0(a0)',     dst:'t0',src:['a0'],imm:0},
+    {op:'add', txt:'add a2, a2, t0',   dst:'a2',src:['a2','t0']},
+    {op:'addi',txt:'addi a0, a0, 4',   dst:'a0',src:['a0'],imm:4},
+    {op:'addi',txt:'addi a1, a1, -1',  dst:'a1',src:['a1'],imm:-1},
+    {op:'lw',  txt:'lw t0, 0(a0)',     dst:'t0',src:['a0'],imm:0},
+    {op:'add', txt:'add a2, a2, t0',   dst:'a2',src:['a2','t0']},
+    {op:'addi',txt:'addi a0, a0, 4',   dst:'a0',src:['a0'],imm:4},
+    {op:'addi',txt:'addi a1, a1, -1',  dst:'a1',src:['a1'],imm:-1}
+  ];
+  const LISTA=[3,7,1,9,5];
+  const EST=[{n:'Carga1',t:'lw'},{n:'Carga2',t:'lw'},{n:'ALU1',t:'alu'},{n:'ALU2',t:'alu'},{n:'ALU3',t:'alu'}];
+  const NALU=2,ANCHO=2;
+  /* Crea una máquina. mem = ciclos de la memoria (la carga ejecuta 1 + mem ciclos); renombrar = Tomasulo normal;
+     sin renombrar, una instrucción no se emite mientras otra anterior en vuelo escriba su mismo destino (WAW)
+     o todavía no haya leído ese registro (WAR). */
+  function maquina(mem,renombrar){
+    const I=PROG.map((p,k)=>Object.assign({k:k+1},p,{em:0,ej0:0,ej1:0,esc:0,conf:0,est:null,Vj:null,Vk:null,Qj:null,Qk:null,valor:null,leyo:false,espera:''}));
+    const reg={a0:0x100,a1:5,a2:0,t0:0};
+    const rat={a0:null,a1:null,a2:null,t0:null};   // registro -> número de ROB que lo va a escribir
+    const rs=EST.map(e=>({n:e.n,t:e.t,ins:null}));
+    const M={c:0,I,reg,rat,rs,sig:0,log:[],fin:false,mem,renombrar,ordenEsc:[],ordenConf:[]};
+    const lat=d=>d.op==='lw'?1+mem:1;
+    function calcular(d){
+      if(d.op==='lw')return LISTA[(d.Vj+d.imm-0x100)/4];
+      if(d.op==='addi')return d.Vj+d.imm;
+      return d.Vj+d.Vk;
+    }
+    M.paso=function(){
+      if(M.fin)return;
+      const c=++M.c,log=[];
+      // 1. Confirmar: la cabeza del ROB, si ya escribió en un ciclo anterior
+      for(let q=0;q<ANCHO;q++){
+        const cab=I.find(d=>d.em&&!d.conf);
+        if(!(cab&&cab.esc&&cab.esc<c))break;
+        cab.conf=c;reg[cab.dst]=cab.valor;if(rat[cab.dst]===cab.k)rat[cab.dst]=null;
+        M.ordenConf.push(cab.k);log.push('#'+cab.k+' se confirma: '+cab.dst+' = '+fmt(cab.dst,cab.valor)+' pasa al banco de registros');
+      }
+      // 2. Escribir en el bus común (CDB): una por ciclo, la más antigua que ya terminó
+      const lista=I.filter(d=>d.ej1&&d.ej1<c&&!d.esc);
+      lista.slice(0,ANCHO).forEach(d=>{d.esc=c;M.ordenEsc.push(d.k);
+        rs.forEach(e=>{if(e.ins===d)e.ins=null;});
+        I.forEach(o=>{if(o.Qj===d.k){o.Qj=null;o.Vj=d.valor;o.listoJ=c;}if(o.Qk===d.k){o.Qk=null;o.Vk=d.valor;o.listoK=c;}});
+        log.push('#'+d.k+' escribe '+d.dst+' = '+fmt(d.dst,d.valor)+' en el bus común: ROB'+d.k+' y las estaciones que lo esperaban lo copian');
+      });
+      if(lista.length>ANCHO)log.push('Los buses están ocupados: '+lista.slice(ANCHO).map(o=>'#'+o.k).join(', ')+' espera'+(lista.length>ANCHO+1?'n':'')+' su turno');
+      // 3. Ejecutar: estaciones con sus operandos listos desde un ciclo anterior
+      let alus=I.filter(d=>d.op!=='lw'&&d.ej0&&d.ej0<=c&&d.ej1>=c).length,cargas=0;
+      I.forEach(d=>{
+        if(!d.est||d.ej0||d.em>=c)return;
+        const okJ=d.Qj===null&&(!d.listoJ||d.listoJ<c),okK=d.Qk===null&&(!d.listoK||d.listoK<c);
+        if(!(okJ&&okK))return;
+        if(d.op==='lw'){if(cargas>=1)return;cargas++;}else{if(alus>=NALU)return;alus++;}
+        d.ej0=c;d.ej1=c+lat(d)-1;d.leyo=true;d.valor=calcular(d);
+        log.push('#'+d.k+' ejecuta en '+(d.op==='lw'?'la unidad de carga':'una ALU')+(d.ej1>c?' (ciclos '+c+' a '+d.ej1+')':''));
+      });
+      // 4. Emitir: la siguiente de la cola, en orden, si hay estación libre
+      for(let q=0;q<ANCHO&&M.sig<I.length;q++){
+        const d=I[M.sig],tipo=d.op==='lw'?'lw':'alu';
+        const libre=rs.find(e=>e.t===tipo&&!e.ins);
+        let bloq='';
+        if(!libre)bloq='no hay una estación de '+(tipo==='lw'?'carga':'ALU')+' libre';
+        else if(!M.renombrar){
+          const waw=I.find(o=>o.em&&o.k<d.k&&o.dst===d.dst&&!o.esc);
+          const war=I.find(o=>o.em&&o.k<d.k&&!o.leyo&&o.src.includes(d.dst));
+          if(waw)bloq='#'+waw.k+' todavía no escribe '+d.dst+' (dependencia de salida, WAW)';
+          else if(war)bloq='#'+war.k+' todavía no lee '+d.dst+' (antidependencia, WAR)';
+        }
+        if(bloq){d.espera=bloq;log.push('#'+d.k+' no se emite: '+bloq);break;}
+        else{
+          d.em=c;d.est=libre.n;libre.ins=d;d.espera='';
+          const leer=(r)=>{const q=rat[r];if(q===null)return [reg[r],null];const p=I[q-1];if(p.esc&&p.esc<c)return [p.valor,null];if(p.esc===c)return [p.valor,null];return [null,q];};
+          [d.Vj,d.Qj]=leer(d.src[0]);
+          if(d.op==='add')[d.Vk,d.Qk]=leer(d.src[1]);else d.Vk=d.imm;
+          rat[d.dst]=d.k;
+          log.push('#'+d.k+' se emite a '+libre.n+' y a ROB'+d.k+(M.renombrar?'; '+d.dst+' queda renombrado a ROB'+d.k:''));
+          M.sig++;
+        }
+      }
+      if(I.every(d=>d.conf)){M.fin=true;log.push('Listo: las 8 instrucciones se confirmaron en orden');}
+      M.log=log;
+    };
+    return M;
+  }
+  function fmt(r,v){return r==='a0'?'0x'+v.toString(16).toUpperCase():String(v);}
+  function correr(mem,renombrar){const M=maquina(mem,renombrar);let g=0;while(!M.fin&&g++<200)M.paso();return M;}
+  return {PROG,EST,maquina,correr,fmt};
+})();
+  const raiz=document.getElementById('10-lab-1');if(!raiz)return;
+  const $=id=>raiz.querySelector('#'+id);
+  const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let ren=true,mem=1,M=null;
+  const hex=v=>'0x'+v.toString(16).toUpperCase();
+  const fv=(r,v)=>v===null||v===undefined?'':(r==='a0'?hex(v):String(v).replace('-','−'));
+  function nuevo(){M=TOM.maquina(mem,ren);pintar();}
+  function total(m,r){return TOM.correr(m,r).c;}
+  function pintar(){
+    const c=M.c,I=M.I;
+    // tabla de instrucciones
+    let h='<tr><th>#</th><th>Instrucción</th><th class="a10t-n">Emite</th><th class="a10t-n">Ejecuta</th><th class="a10t-n">Escribe</th><th class="a10t-n">Confirma</th></tr>';
+    I.forEach(d=>{
+      const ej=d.ej0?(d.ej0===d.ej1?String(d.ej0):d.ej0+'–'+d.ej1):'';
+      const cel=(v,act)=>'<td class="a10t-n'+(act?' a10t-hl':'')+'">'+(v||'')+'</td>';
+      h+='<tr'+(d.espera&&!d.em?' class="a10t-esp"':'')+'><td>'+d.k+'</td><td>'+d.txt+'</td>'+cel(d.em,d.em&&d.em===c)+cel(ej,d.ej0&&d.ej0<=c&&d.ej1>=c)+cel(d.esc,d.esc&&d.esc===c)+cel(d.conf,d.conf&&d.conf===c)+'</tr>';
+    });
+    $('a10t-ins').innerHTML=h;
+    // estaciones
+    h='<tr><th>Estación</th><th>Op</th><th>Vj</th><th>Vk</th><th>Qj</th><th>Qk</th><th>Destino</th></tr>';
+    M.rs.forEach(e=>{
+      const d=e.ins;
+      if(!d){h+='<tr><td>'+e.n+'</td><td colspan="6" style="color:var(--muted)">libre</td></tr>';return;}
+      const vk=d.op==='add'?fv('a2',d.Vk):fv('',d.Vk);
+      h+='<tr><td>'+e.n+'</td><td>'+d.op+'</td><td>'+fv(d.src[0],d.Vj)+'</td><td>'+vk+'</td><td class="a10t-q">'+(d.Qj?'ROB'+d.Qj:'')+'</td><td class="a10t-q">'+(d.Qk?'ROB'+d.Qk:'')+'</td><td>ROB'+d.k+'</td></tr>';
+    });
+    $('a10t-rs').innerHTML=h;
+    // ROB
+    h='<tr><th>Entrada</th><th>Instrucción</th><th>Estado</th><th>Valor</th></tr>';
+    const vivas=I.filter(d=>d.em&&!d.conf);
+    if(!vivas.length)h+='<tr><td colspan="4" style="color:var(--muted)">'+(M.fin?'vacío: todo se confirmó':'vacío')+'</td></tr>';
+    vivas.forEach((d,i)=>{
+      const est=d.esc?'escrita':(d.ej0&&d.ej0<=c?'ejecuta':'espera');
+      h+='<tr><td>ROB'+d.k+(i===0?' ◂':'')+'</td><td>'+d.txt+'</td><td>'+est+'</td><td>'+(d.esc?fv(d.dst,d.valor):'')+'</td></tr>';
+    });
+    $('a10t-rob').innerHTML=h;
+    // registros
+    h='<tr><th>Registro</th><th>Valor confirmado</th><th>Lo escribirá</th></tr>';
+    ['a0','a1','a2','t0'].forEach(r=>{h+='<tr><td>'+r+'</td><td>'+fv(r,M.reg[r])+'</td><td class="a10t-q">'+(M.rat[r]?'ROB'+M.rat[r]:'')+'</td></tr>';});
+    $('a10t-reg').innerHTML=h;
+    dibujar();
+    // lectura
+    let t;
+    if(c===0)t='Ciclo 0: nada se emitió todavía. Pulsa «Un ciclo». La memoria tarda '+mem+' ciclo'+(mem>1?'s':'')+(ren?'; el renombrado está activo.':'; sin renombrado, una instrucción espera a que las anteriores terminen de leer y de escribir el registro que va a pisar.');
+    else t='Ciclo '+c+': '+(M.log.length?M.log.join('. ')+'.':'nada nuevo: todas esperan.');
+    if(M.fin){
+      const otro=total(mem,!ren);
+      t+=' Terminó en '+c+' ciclos. Escribieron en el bus en el orden '+M.ordenEsc.join(', ')+' y se confirmaron en el orden 1 a 8. '+(ren?'Sin renombrado tardaría '+otro+' ciclos.':'Con renombrado tardaría '+otro+' ciclos.')+' Los registros quedan en a0 = '+hex(M.reg.a0)+', a1 = '+M.reg.a1+', a2 = '+M.reg.a2+', como si se hubieran ejecutado en orden.';
+    }
+    $('a10t-out').innerHTML='<span>'+t+'</span>';
+  }
+  function dibujar(){
+    const cv=$('a10t-cv'),ctx=cv.getContext('2d');
+    const W=Math.max(300,cv.clientWidth||600),H=250,dpr=window.devicePixelRatio||1;
+    cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    const fin=Math.max(total(mem,ren),total(mem,!ren),M.c);
+    const x0=W<480?34:150,top=26,rh=26,cw=(W-x0-10)/fin;
+    const mono=tok('--f-mono')||'monospace';
+    ctx.font='600 11px '+mono;ctx.textBaseline='middle';
+    for(let k=1;k<=fin;k++){
+      const x=x0+(k-1)*cw;
+      if(k===M.c){ctx.fillStyle=tok('--accent-soft');ctx.fillRect(x,top-4,cw,rh*8+4);}
+      if(cw>=14||k%2===1){ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.fillText(String(k),x+cw/2,12);}
+    }
+    M.I.forEach((d,i)=>{
+      const y=top+i*rh;
+      ctx.fillStyle=tok('--ink');ctx.textAlign='left';
+      ctx.fillText(W<480?'#'+d.k:'#'+d.k+' '+d.txt,4,y+rh/2);
+      const caja=(k,col)=>{if(!k||k>M.c)return;ctx.fillStyle=tok(col);ctx.fillRect(x0+(k-1)*cw+1,y+4,cw-2,rh-8);};
+      if(d.em){
+        caja(d.em,'--c-red');
+        for(let k=d.em+1;k<(d.ej0||M.c+1);k++)caja(k,'--line');
+        if(d.ej0)for(let k=d.ej0;k<=d.ej1;k++)caja(k,'--c-enl');
+        if(d.ej1)for(let k=d.ej1+1;k<(d.esc||M.c+1);k++)caja(k,'--line');
+        caja(d.esc,'--c-fis');
+        if(d.esc)for(let k=d.esc+1;k<(d.conf||M.c+1);k++)caja(k,'--line');
+        caja(d.conf,'--c-tra');
+      }
+    });
+    ctx.strokeStyle=tok('--line');ctx.beginPath();ctx.moveTo(x0-2,top-4);ctx.lineTo(x0-2,top+rh*8);ctx.stroke();
+  }
+  $('a10t-mem').addEventListener('input',e=>{mem=+e.target.value;$('a10t-memo').textContent=mem;nuevo();});
+  const modo=v=>{ren=v;$('a10t-con').setAttribute('aria-pressed',String(v));$('a10t-sin').setAttribute('aria-pressed',String(!v));nuevo();};
+  $('a10t-con').addEventListener('click',()=>modo(true));
+  $('a10t-sin').addEventListener('click',()=>modo(false));
+  $('a10t-paso').addEventListener('click',()=>{M.paso();pintar();});
+  $('a10t-fin').addEventListener('click',()=>{let g=0;while(!M.fin&&g++<200)M.paso();pintar();});
+  $('a10t-cero').addEventListener('click',nuevo);
+  window.addEventListener('resize',dibujar);
+  if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',dibujar);
+  new MutationObserver(dibujar).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  nuevo();
+})();
+</script>
+<script>
+(function(){
+/* ILP: programas del curso en RV32I, su traza dinámica y un planificador ciclo a ciclo.
+   Fuente única del laboratorio 10-lab-2 y de las cifras del capítulo 10 (node sim_ilp.js imprime JSON). */
+const ILP=(function(){
+  const PROGS={
+    lista:{nombre:'La lista de 5 (el programa del curso)',n:5,
+      code:[['addi','a2','x0',0],['beq','a1','x0','fin'],['lw','t0',0,'a0'],['add','a2','a2','t0'],
+            ['addi','a0','a0',4],['addi','a1','a1',-1],['jal','x0','bucle'],['ebreak']],
+      et:{bucle:1,fin:7}},
+    lista100:{nombre:'Una lista de 100, el mismo código',n:100,ref:'lista'},
+    desen100:{nombre:'Una lista de 100, desenrollada ×4 con dos acumuladores',n:100,
+      code:[['addi','a2','x0',0],['addi','a3','x0',0],['beq','a1','x0','fin'],
+            ['lw','t0',0,'a0'],['lw','t1',4,'a0'],['lw','t2',8,'a0'],['lw','t3',12,'a0'],
+            ['add','a2','a2','t0'],['add','a3','a3','t1'],['add','a2','a2','t2'],['add','a3','a3','t3'],
+            ['addi','a0','a0',16],['addi','a1','a1',-4],['jal','x0','bucle'],['add','a2','a2','a3'],['ebreak']],
+      et:{bucle:2,fin:14}},
+    plana5:{nombre:'La lista de 5, sin bucle (desenrollada del todo)',n:5,
+      code:[['lw','t0',0,'a0'],['lw','t1',4,'a0'],['lw','t2',8,'a0'],['lw','t3',12,'a0'],['lw','t4',16,'a0'],
+            ['add','t0','t0','t1'],['add','t2','t2','t3'],['add','t0','t0','t2'],['add','a2','t0','t4'],['ebreak']],
+      et:{}}
+  };
+  const LAT={addi:1,add:1,lw:2,beq:1,jal:1,ebreak:1};
+  function texto(i){
+    switch(i[0]){
+      case 'addi':return 'addi '+i[1]+', '+i[2]+', '+i[3];
+      case 'add':return 'add '+i[1]+', '+i[2]+', '+i[3];
+      case 'lw':return 'lw '+i[1]+', '+i[2]+'('+i[3]+')';
+      case 'beq':return 'beq '+i[1]+', '+i[2]+', '+i[3];
+      case 'jal':return 'j '+i[2];
+      default:return 'ebreak';
+    }
+  }
+  /* Ejecuta el programa y devuelve la traza dinámica: [{op,txt,pc,dst,src,lat,salto,valor}] */
+  function traza(clave){
+    const P=PROGS[clave],src=P.ref?PROGS[P.ref]:P;
+    const lista=P.n===5?[3,7,1,9,5]:Array.from({length:P.n},(_,k)=>k+1);
+    const r={x0:0,a0:0x100,a1:P.n,a2:0,a3:0,t0:0,t1:0,t2:0,t3:0,t4:0};
+    const mem=a=>lista[(a-0x100)/4];
+    const T=[];let pc=0,guard=0;
+    while(guard++<100000){
+      const i=src.code[pc],op=i[0];
+      const d={op,txt:texto(i),pc:pc*4,dst:null,src:[],lat:LAT[op],salto:false,valor:null};
+      if(op==='ebreak'){T.push(d);break;}
+      if(op==='addi'){d.dst=i[1];d.src=[i[2]];r[i[1]]=r[i[2]]+i[3];d.valor=r[i[1]];pc++;}
+      else if(op==='add'){d.dst=i[1];d.src=[i[2],i[3]];r[i[1]]=r[i[2]]+r[i[3]];d.valor=r[i[1]];pc++;}
+      else if(op==='lw'){d.dst=i[1];d.src=[i[3]];r[i[1]]=mem(r[i[3]]+i[2]);d.valor=r[i[1]];pc++;}
+      else if(op==='beq'){d.src=[i[1],i[2]];d.salto=true;pc=(r[i[1]]===r[i[2]])?src.et[i[3]]:pc+1;}
+      else if(op==='jal'){d.salto=true;pc=src.et[i[2]];}
+      d.src=d.src.filter(s=>s!=='x0');
+      if(d.dst==='x0')d.dst=null;
+      T.push(d);
+      if(pc>=src.code.length)break;
+    }
+    // productores (dependencias verdaderas): último escritor anterior de cada fuente
+    const ult={};
+    T.forEach((d,k)=>{d.prod=d.src.filter(s=>ult[s]!==undefined).map(s=>ult[s]);if(d.dst)ult[d.dst]=k;});
+    return {T,a2:r.a2};
+  }
+  /* Planificador: W = ancho de emisión (y de búsqueda y de retiro), ooo = fuera de orden,
+     pred = predicción de saltos perfecta (si no, nada después de un salto se busca hasta que el salto se resuelve),
+     ventana = instrucciones en vuelo como máximo. Devuelve {ciclos, emision[], usadas[] por ciclo}. */
+  function planificar(T,W,ooo,pred,ventana){
+    ventana=ventana||64;
+    const n=T.length,em=new Array(n).fill(0),listo=new Array(n).fill(0);
+    let buscadas=0,retiradas=0,c=0,bloqueo=-1;const porCiclo=[];
+    const buscar=()=>{
+      let k=0;
+      while(k<W&&buscadas<n&&buscadas-retiradas<ventana){
+        if(!pred&&bloqueo>=0&&!(listo[bloqueo]&&listo[bloqueo]<=c))break;
+        const d=T[buscadas];buscadas++;k++;
+        if(!pred&&d.salto){bloqueo=buscadas-1;break;}
+      }
+    };
+    buscar();
+    while(retiradas<n&&c<100000){
+      c++;
+      let k=0;const fila=[];
+      for(let j=retiradas;j<buscadas&&k<W;j++){
+        if(em[j])continue;
+        const d=T[j];
+        let ok=d.prod.every(p=>listo[p]&&listo[p]<=c);
+        if(d.op==='ebreak'){for(let q=0;q<j;q++)if(!(listo[q]&&listo[q]<=c)){ok=false;break;}}
+        if(ok){em[j]=c;listo[j]=c+d.lat;k++;fila.push(j);}
+        else if(!ooo)break;
+      }
+      porCiclo.push(fila);
+      let r=0;
+      while(retiradas<buscadas&&r<W&&em[retiradas]&&listo[retiradas]<=c+1){retiradas++;r++;}
+      buscar();
+    }
+    let ciclos=0;for(let j=0;j<n;j++)ciclos=Math.max(ciclos,em[j]+T[j].lat-1);
+    return {ciclos,emision:em,porCiclo};
+  }
+  return {PROGS,traza,planificar};
+})();
+  const raiz=document.getElementById('10-lab-2');if(!raiz)return;
+  const $=id=>raiz.querySelector('#'+id);
+  const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const nf=(x,d)=>x.toFixed(d).replace('.',',');
+  const COL={lw:'--c-fis',add:'--c-red',addi:'--c-enl',beq:'--c-tra',jal:'--c-tra',ebreak:'--muted'};
+  const LET={lw:'L',add:'A',addi:'I',beq:'B',jal:'J',ebreak:'E'};
+  let prog='lista',W=4,ooo=true,pred=true;
+  const cache={};
+  function datos(){
+    if(!cache[prog]){const t=ILP.traza(prog);cache[prog]={T:t.T,cp:ILP.planificar(t.T,100000,true,true,1e9).ciclos};}
+    return cache[prog];
+  }
+  function lienzo(cv,H){
+    const ctx=cv.getContext('2d'),w=Math.max(280,cv.clientWidth||600),dpr=window.devicePixelRatio||1;
+    cv.width=w*dpr;cv.height=H*dpr;cv.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,H);
+    return [ctx,w];
+  }
+  function pintar(){
+    const {T,cp}=datos();
+    const res=[];for(let k=1;k<=8;k++)res.push(ILP.planificar(T,k,ooo,pred).ciclos);
+    const r=ILP.planificar(T,W,ooo,pred);
+    const font=tok('--f-display')||'sans-serif',mono=tok('--f-mono')||'monospace';
+    // barras
+    let [ctx,w]=lienzo($('a10w-barras'),190);
+    const x0=44,y0=30,y1=160,max=Math.max(...res)*1.08,bw=(w-x0-10)/8;
+    const Y=v=>y1-(v/max)*(y1-y0);
+    ctx.strokeStyle=tok('--line');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,y1+.5);ctx.lineTo(w-6,y1+.5);ctx.stroke();
+    ctx.font='600 11px '+mono;ctx.textBaseline='middle';
+    res.forEach((v,i)=>{
+      const x=x0+i*bw;
+      ctx.fillStyle=tok(i+1===W?'--accent':'--line');
+      ctx.fillRect(x+bw*0.18,Y(v),bw*0.64,y1-Y(v));
+      ctx.fillStyle=tok(i+1===W?'--accent':'--muted');ctx.textAlign='center';
+      ctx.fillText(String(v),x+bw/2,Y(v)-8);
+      ctx.fillStyle=tok('--muted');ctx.fillText(String(i+1),x+bw/2,y1+12);
+    });
+    ctx.setLineDash([5,4]);ctx.strokeStyle=tok('--warm');ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0,Y(cp)+.5);ctx.lineTo(w-6,Y(cp)+.5);ctx.stroke();ctx.setLineDash([]);
+    ctx.font='600 11px '+font;
+    const et='camino crítico: '+cp+' ciclos',ew=ctx.measureText(et).width;
+    ctx.fillStyle=tok('--warm');ctx.textAlign='right';ctx.fillText(et,w-10,10);
+    ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(w-ew-40,10.5);ctx.lineTo(w-ew-16,10.5);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.fillText('ancho',x0/2,y1+12);
+    // casillas
+    const N=Math.min(r.porCiclo.length,48);
+    const cw=Math.max(5,Math.min(22,(w-40)/N)),ch=W<=4?22:16,H=24+W*ch+20;
+    [ctx,w]=lienzo($('a10w-casillas'),H);
+    const cx=34;
+    ctx.font='600 10px '+mono;ctx.textBaseline='middle';
+    for(let c=0;c<N;c++){
+      const f=r.porCiclo[c];
+      for(let s=0;s<W;s++){
+        const x=cx+c*cw,y=20+s*ch;
+        if(s<f.length){const d=T[f[s]];ctx.fillStyle=tok(COL[d.op]);ctx.fillRect(x+1,y+1,cw-2,ch-2);
+          if(cw>=14){ctx.fillStyle=tok('--card');ctx.textAlign='center';ctx.fillText(LET[d.op],x+cw/2,y+ch/2+.5);}}
+        else{ctx.strokeStyle=tok('--line');ctx.lineWidth=1;ctx.strokeRect(x+1.5,y+1.5,cw-3,ch-3);}
+      }
+      if(c===0||(c+1)%(cw>=14?5:10)===0){ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.fillText(String(c+1),cx+c*cw+cw/2,10);}
+    }
+    ctx.fillStyle=tok('--muted');ctx.textAlign='right';
+    for(let s=0;s<W;s++)ctx.fillText(String(s+1),cx-6,20+s*ch+ch/2);
+    $('a10w-tit2').textContent=r.porCiclo.length>N?'Las casillas de emisión, los primeros '+N+' de '+r.porCiclo.length+' ciclos':'Las casillas de emisión, ciclo a ciclo';
+    // lectura
+    const n=T.length,cic=r.ciclos,cas=W*cic;
+    let t='Ancho '+W+', '+(ooo?'fuera de orden':'en orden')+', '+(pred?'predicción perfecta':'sin predicción')+': '+n+' instrucciones en '+cic+' ciclos, IPC '+nf(n/cic,2)+'. Se ocuparon '+n+' de '+cas+' casillas ('+Math.round(100*n/cas)+' %). ';
+    t+='El camino crítico del programa es de '+cp+' ciclos: ningún procesador lo baja, por ancho que sea';
+    if(cic===cp)t+=', y esta máquina ya lo alcanza.';
+    else{
+      const sig=res.findIndex(v=>v===res[7]);
+      t+='. '+(res[7]>cp?'Con este orden y esta predicción, el piso es de '+res[7]+' ciclos (ancho '+(sig+1)+' en adelante): '+(ooo?'los saltos sin predecir limitan':(pred?'una instrucción que espera detiene a todas las de atrás, y eso limita':'los saltos y las esperas en orden limitan'))+' antes que el ancho.':'Con más ancho llegaría al camino crítico.');
+    }
+    $('a10w-out').innerHTML='<span>'+t+'</span>';
+  }
+  $('a10w-prog').addEventListener('change',e=>{prog=e.target.value;pintar();});
+  $('a10w-w').addEventListener('input',e=>{W=+e.target.value;$('a10w-wo').textContent=W;pintar();});
+  const par=(a,b,v,set)=>{$(a).setAttribute('aria-pressed',String(v));$(b).setAttribute('aria-pressed',String(!v));set(v);pintar();};
+  $('a10w-ord').addEventListener('click',()=>par('a10w-ooo','a10w-ord',false,v=>ooo=v));
+  $('a10w-ooo').addEventListener('click',()=>par('a10w-ooo','a10w-ord',true,v=>ooo=v));
+  $('a10w-pp').addEventListener('click',()=>par('a10w-pp','a10w-sp',true,v=>pred=v));
+  $('a10w-sp').addEventListener('click',()=>par('a10w-pp','a10w-sp',false,v=>pred=v));
+  window.addEventListener('resize',pintar);
+  if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',pintar);
+  new MutationObserver(pintar).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  pintar();
+})();
+</script>
+</body>
+</html>

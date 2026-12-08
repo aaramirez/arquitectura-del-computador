@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conjunto de instrucciones · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="conjunto-de-instrucciones">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 06 DE 14</span><h1>El conjunto de instrucciones</h1><p class="lede">Un procesador solo entiende un idioma: su conjunto de instrucciones. Este capítulo lo aprende con RISC-V, el idioma del computador del curso: los 32 registros, las cargas y los almacenamientos, los seis formatos de 32 bits, los modos de direccionamiento y los saltos. Al final, el programa que suma la lista queda escrito instrucción por instrucción, con cada bit en su lugar.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>La ISA como contrato: lo que el programador ve y lo que el hardware promete</h2><div class="prose"><p>En los capítulos anteriores el computador del curso ganó piezas: compuertas, un sumador, una unidad aritmético-lógica o ALU (<i>arithmetic logic unit</i>) que suma, resta y compara, registros que recuerdan y una memoria con direcciones. Le falta lo más importante: alguien que le diga qué hacer. Ese alguien es un programa, y un programa, al nivel del procesador, es una lista de <b>instrucciones</b> (<i>instructions</i>): órdenes tan simples como «suma estos dos registros» o «trae la palabra que está en esta dirección».</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en el menú de un restaurante. Dice qué puedes pedir, cómo se pide y qué te van a traer, pero no dice quién cocina, en qué estufa ni en qué orden se pican las cebollas. El restaurante puede cambiar de cocinero, comprar un horno más rápido o abrir una sucursal con otra cocina, y tu pedido sigue funcionando, porque el menú no cambió. El conjunto de instrucciones es el menú del procesador.</p></div><div class="prose"><p>Ese menú se llama <b>arquitectura del conjunto de instrucciones</b> o <b>ISA</b> (<i>Instruction Set Architecture</i>): la descripción de todo lo que un programa puede ver y usar del procesador. Incluye:</p><ul><li>los <b>registros</b> (<i>registers</i>) que el programa puede nombrar y su tamaño;</li><li>las <b>instrucciones</b>, qué hace cada una y cómo se escribe en bits;</li><li>cómo se ve la <b>memoria</b>: direcciones de byte, tamaño de la palabra y orden de los bytes;</li><li>qué pasa cuando algo sale mal (una división por cero, una dirección inválida) y cómo se pide ayuda al sistema operativo, que es tema del capítulo 13.</li></ul><p>Lo que la ISA <b>no</b> dice es cómo se construye el procesador: cuántas etapas tiene, cuánta memoria caché (<i>cache</i>), cuántas instrucciones ejecuta a la vez. Eso es la <b>microarquitectura</b> (<i>microarchitecture</i>), la implementación concreta del contrato, como viste en el <a href="01-que-hay-dentro.html">capítulo 1</a>. Un procesador de 5 dólares en un termostato y uno de 500 en un servidor pueden cumplir la misma ISA y correr el mismo programa, uno mucho más rápido que el otro.</p><p>La idea tiene fecha, como viste en el capítulo 1: el System/360 de IBM, de 1964, una familia de modelos muy distintos que ejecutaban los mismos programas. Lo nuevo aquí es la palabra: el artículo de Gene Amdahl, Gerrit Blaauw y Fred Brooks de ese año llamó <b>arquitectura</b> (<i>architecture</i>) a «los atributos del sistema tal como los ve el programador». Antes de eso, cambiar de computador significaba reescribir los programas.</p></div><figure class="fig fig-capas" id="06-diagrama-1"><div class="lienzo"><svg viewBox="0 0 840 430" style="min-width:660px" role="img" aria-label="La ISA como frontera: arriba el software (el programa de la lista en Python y en C, el compilador y el ensamblador); en el medio el contrato RISC-V RV32I (32 registros, 40 instrucciones, 6 formatos de 32 bits, memoria por bytes little endian); abajo tres microarquitecturas que lo cumplen: un ciclo, segmentada y fuera de orden." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a06d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b k-apl" text-anchor="start">SOFTWARE: LO QUE ESCRIBE EL PROGRAMADOR</text>
+<rect x="20" y="34" width="800" height="96" rx="10" class="c-apl"/>
+<rect x="36" y="46" width="246" height="72" rx="6" class="caja"/>
+<text x="48" y="66" class="t t-b" text-anchor="start">Python</text>
+<text x="48" y="88" class="t t-s t-mono" text-anchor="start">for x in lista:</text>
+<text x="48" y="106" class="t t-s t-mono" text-anchor="start">    total += x</text>
+<rect x="298" y="46" width="246" height="72" rx="6" class="caja"/>
+<text x="310" y="66" class="t t-b" text-anchor="start">C</text>
+<text x="310" y="88" class="t t-s t-mono" text-anchor="start">for (i = 0; i &lt; n; i++)</text>
+<text x="310" y="106" class="t t-s t-mono" text-anchor="start">    total += lista[i];</text>
+<rect x="560" y="46" width="246" height="72" rx="6" class="caja"/>
+<text x="572" y="66" class="t t-b" text-anchor="start">Compilador y ensamblador</text>
+<text x="572" y="88" class="t t-s t-mono" text-anchor="start">traducen todo a</text>
+<text x="572" y="106" class="t t-s t-mono" text-anchor="start">instrucciones RV32I</text>
+<path d="M282 82L298 82" class="ln" marker-end="url(#a06d1-m)"/>
+<path d="M544 82L560 82" class="ln" marker-end="url(#a06d1-m)"/>
+<path d="M420 132L420 156" class="ln" marker-end="url(#a06d1-m)"/>
+<text x="20" y="176" class="t t-xs t-b k-red" text-anchor="start">LA ISA: EL CONTRATO (RISC-V, RV32I)</text>
+<rect x="20" y="186" width="800" height="92" rx="10" class="c-red"/>
+<rect x="36" y="198" width="180" height="66" rx="6" class="caja"/>
+<text x="126" y="226" class="t t-b" text-anchor="middle">32 registros</text>
+<text x="126" y="248" class="t t-s t-m" text-anchor="middle">de 32 bits; x0 = 0</text>
+<rect x="232" y="198" width="180" height="66" rx="6" class="caja"/>
+<text x="322" y="226" class="t t-b" text-anchor="middle">40 instrucciones</text>
+<text x="322" y="248" class="t t-s t-m" text-anchor="middle">y extensiones M, F, C, V</text>
+<rect x="428" y="198" width="180" height="66" rx="6" class="caja"/>
+<text x="518" y="226" class="t t-b" text-anchor="middle">6 formatos</text>
+<text x="518" y="248" class="t t-s t-m" text-anchor="middle">todos de 32 bits</text>
+<rect x="624" y="198" width="180" height="66" rx="6" class="caja"/>
+<text x="714" y="226" class="t t-b" text-anchor="middle">memoria por bytes</text>
+<text x="714" y="248" class="t t-s t-m" text-anchor="middle">palabras de 4, little endian</text>
+<path d="M420 280L420 304" class="ln" marker-end="url(#a06d1-m)"/>
+<text x="20" y="324" class="t t-xs t-b k-enl" text-anchor="start">MICROARQUITECTURAS: CÓMO SE CUMPLE (EL PROGRAMA NO LAS VE)</text>
+<rect x="20" y="334" width="800" height="82" rx="10" class="c-enl"/>
+<rect x="36" y="346" width="246" height="58" rx="6" class="caja"/>
+<text x="159" y="370" class="t t-b" text-anchor="middle">Un ciclo (cap. 8)</text>
+<text x="159" y="391" class="t t-s t-m" text-anchor="middle">una instrucción por ciclo</text>
+<rect x="298" y="346" width="246" height="58" rx="6" class="caja"/>
+<text x="421" y="370" class="t t-b" text-anchor="middle">Segmentado (cap. 9)</text>
+<text x="421" y="391" class="t t-s t-m" text-anchor="middle">5 instrucciones a la vez</text>
+<rect x="560" y="346" width="246" height="58" rx="6" class="caja"/>
+<text x="683" y="370" class="t t-b" text-anchor="middle">Fuera de orden (cap. 10)</text>
+<text x="683" y="391" class="t t-s t-m" text-anchor="middle">reordena por dentro</text>
+</svg></div><figcaption><b>La ISA es la frontera entre el software y el hardware.</b> Arriba, el software: el programa de la lista en Python y en C, el compilador y el ensamblador, que bajan todo a instrucciones. En el medio, la franja de la ISA, con lo que promete: registros, instrucciones, formatos en bits y modelo de memoria. Abajo, tres microarquitecturas que cumplen el mismo contrato RISC-V con diseños distintos: el procesador de un ciclo del capítulo 8, el segmentado del capítulo 9 y uno fuera de orden como los del capítulo 10. El software no necesita saber cuál de los tres lo está ejecutando.</figcaption></figure><div class="prose"><p>Hoy conviven tres familias de ISA que vale la pena conocer por su nombre:</p><ul><li><b>x86-64</b>, la de casi todos los computadores de escritorio y de la mayoría de los servidores. Intel y AMD la fabrican con microarquitecturas propias, y los mismos programas corren en los dos.</li><li><b>ARM</b>, la de casi todos los teléfonos, las tabletas, los Mac con procesador Apple y muchos servidores en la nube.</li><li><b>RISC-V</b> (se lee «risk five»), una ISA <b>abierta</b> (<i>open</i>), que cualquiera puede implementar sin pagar licencia. Nació en 2010 en la Universidad de California en Berkeley, y su base de enteros quedó ratificada en 2019.</li></ul><p>El computador del curso habla <b>RV32I</b>, la base de enteros de 32 bits de RISC-V: registros de 32 bits y apenas <b>40 instrucciones</b>. Todo lo demás llega como <b>extensiones</b> (<i>extensions</i>) con una letra: M para multiplicar y dividir, F y D para números de punto flotante, C para instrucciones comprimidas de 16 bits, V para vectores. RV32I es tan pequeña que cabe en un capítulo, y tan completa que un compilador de C puede traducirle cualquier programa.</p></div></section>
+<section><h2>Registros, memoria e instrucciones de carga y almacenamiento</h2><div class="analogia"><b>Imagínalo así</b><p>Un carpintero trabaja sobre su banco: ahí caben pocas piezas, pero las tiene a la mano. Lo demás está en el depósito, donde cabe todo, pero hay que ir a buscarlo. Los registros son el banco: pocos y rapidísimos. La memoria es el depósito: enorme, numerado y más lento.</p></div><div class="prose"><p>RV32I tiene <b>32 registros</b> de 32 bits, llamados <code>x0</code> a <code>x31</code>, que construiste en el <a href="05-circuitos-secuenciales.html">capítulo 5</a> como un banco de registros. Uno es especial: <b><code>x0</code> vale siempre cero</b>. Escribir en él no hace nada, y leerlo da 0. Parece un desperdicio, pero ahorra instrucciones: «copiar un registro» es sumarle <code>x0</code>, y «saltar si es cero» es comparar con <code>x0</code>.</p><p>Cada registro tiene además un nombre de uso, como <code>sp</code>, <code>ra</code>, <code>t0</code> o <code>a0</code>, que viene de un acuerdo entre programas que el capítulo 7 explica. Por ahora basta saber que <code>a0</code> y <code>a1</code> suelen llevar los datos de entrada, <code>t0</code> a <code>t6</code> son de trabajo, y <code>sp</code> apunta a la pila (<i>stack</i>), la zona de memoria que el capítulo 7 explica. Aparte de los 32 está el <b>contador de programa</b> o <b>PC</b> (<i>program counter</i>), que guarda la dirección de la instrucción que se está ejecutando, y que el programa no puede escribir directamente, solo a través de los saltos.</p></div><figure class="fig fig-esquema" id="06-diagrama-2"><div class="lienzo"><svg viewBox="0 0 880 470" style="min-width:680px" role="img" aria-label="Los 32 registros de RV32I con su número y su nombre de uso, x0 fijo en cero; la memoria por bytes con la lista del curso en 0x100, 0x104, 0x108, 0x10C y 0x110; la carga lw t0, 0(a0) lleva el 3 de la dirección 0x100 al registro t0; abajo los 4 bytes de esa palabra en orden little endian." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a06d2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b k-red" text-anchor="start">BANCO DE REGISTROS: 32 × 32 BITS</text>
+<rect x="20" y="36" width="104" height="28" rx="5" class="c-fis"/>
+<text x="28" y="55" class="t t-s t-mono t-m" text-anchor="start">x0</text>
+<text x="60" y="55" class="t t-s t-b t-mono" text-anchor="start">zero</text>
+<text x="118" y="55" class="t t-s t-mono" text-anchor="end">0</text>
+<rect x="20" y="70" width="104" height="28" rx="5" class="caja"/>
+<text x="28" y="89" class="t t-s t-mono t-m" text-anchor="start">x1</text>
+<text x="60" y="89" class="t t-s t-b t-mono" text-anchor="start">ra</text>
+<rect x="20" y="104" width="104" height="28" rx="5" class="caja"/>
+<text x="28" y="123" class="t t-s t-mono t-m" text-anchor="start">x2</text>
+<text x="60" y="123" class="t t-s t-b t-mono" text-anchor="start">sp</text>
+<rect x="20" y="138" width="104" height="28" rx="5" class="caja"/>
+<text x="28" y="157" class="t t-s t-mono t-m" text-anchor="start">x3</text>
+<text x="60" y="157" class="t t-s t-b t-mono" text-anchor="start">gp</text>
+<rect x="20" y="172" width="104" height="28" rx="5" class="caja"/>
+<text x="28" y="191" class="t t-s t-mono t-m" text-anchor="start">x4</text>
+<text x="60" y="191" class="t t-s t-b t-mono" text-anchor="start">tp</text>
+<rect x="20" y="206" width="104" height="28" rx="5" class="c-red"/>
+<text x="28" y="225" class="t t-s t-mono t-m" text-anchor="start">x5</text>
+<text x="60" y="225" class="t t-s t-b t-mono" text-anchor="start">t0</text>
+<text x="118" y="225" class="t t-s t-mono" text-anchor="end">3</text>
+<rect x="20" y="240" width="104" height="28" rx="5" class="caja"/>
+<text x="28" y="259" class="t t-s t-mono t-m" text-anchor="start">x6</text>
+<text x="60" y="259" class="t t-s t-b t-mono" text-anchor="start">t1</text>
+<rect x="20" y="274" width="104" height="28" rx="5" class="caja"/>
+<text x="28" y="293" class="t t-s t-mono t-m" text-anchor="start">x7</text>
+<text x="60" y="293" class="t t-s t-b t-mono" text-anchor="start">t2</text>
+<rect x="132" y="36" width="104" height="28" rx="5" class="caja"/>
+<text x="140" y="55" class="t t-s t-mono t-m" text-anchor="start">x8</text>
+<text x="172" y="55" class="t t-s t-b t-mono" text-anchor="start">s0</text>
+<rect x="132" y="70" width="104" height="28" rx="5" class="caja"/>
+<text x="140" y="89" class="t t-s t-mono t-m" text-anchor="start">x9</text>
+<text x="172" y="89" class="t t-s t-b t-mono" text-anchor="start">s1</text>
+<rect x="132" y="104" width="104" height="28" rx="5" class="c-red"/>
+<text x="140" y="123" class="t t-s t-mono t-m" text-anchor="start">x10</text>
+<text x="172" y="123" class="t t-s t-b t-mono" text-anchor="start">a0</text>
+<text x="230" y="123" class="t t-s t-mono" text-anchor="end">0x100</text>
+<rect x="132" y="138" width="104" height="28" rx="5" class="c-red"/>
+<text x="140" y="157" class="t t-s t-mono t-m" text-anchor="start">x11</text>
+<text x="172" y="157" class="t t-s t-b t-mono" text-anchor="start">a1</text>
+<text x="230" y="157" class="t t-s t-mono" text-anchor="end">5</text>
+<rect x="132" y="172" width="104" height="28" rx="5" class="caja"/>
+<text x="140" y="191" class="t t-s t-mono t-m" text-anchor="start">x12</text>
+<text x="172" y="191" class="t t-s t-b t-mono" text-anchor="start">a2</text>
+<rect x="132" y="206" width="104" height="28" rx="5" class="caja"/>
+<text x="140" y="225" class="t t-s t-mono t-m" text-anchor="start">x13</text>
+<text x="172" y="225" class="t t-s t-b t-mono" text-anchor="start">a3</text>
+<rect x="132" y="240" width="104" height="28" rx="5" class="caja"/>
+<text x="140" y="259" class="t t-s t-mono t-m" text-anchor="start">x14</text>
+<text x="172" y="259" class="t t-s t-b t-mono" text-anchor="start">a4</text>
+<rect x="132" y="274" width="104" height="28" rx="5" class="caja"/>
+<text x="140" y="293" class="t t-s t-mono t-m" text-anchor="start">x15</text>
+<text x="172" y="293" class="t t-s t-b t-mono" text-anchor="start">a5</text>
+<rect x="244" y="36" width="104" height="28" rx="5" class="caja"/>
+<text x="252" y="55" class="t t-s t-mono t-m" text-anchor="start">x16</text>
+<text x="284" y="55" class="t t-s t-b t-mono" text-anchor="start">a6</text>
+<rect x="244" y="70" width="104" height="28" rx="5" class="caja"/>
+<text x="252" y="89" class="t t-s t-mono t-m" text-anchor="start">x17</text>
+<text x="284" y="89" class="t t-s t-b t-mono" text-anchor="start">a7</text>
+<rect x="244" y="104" width="104" height="28" rx="5" class="caja"/>
+<text x="252" y="123" class="t t-s t-mono t-m" text-anchor="start">x18</text>
+<text x="284" y="123" class="t t-s t-b t-mono" text-anchor="start">s2</text>
+<rect x="244" y="138" width="104" height="28" rx="5" class="caja"/>
+<text x="252" y="157" class="t t-s t-mono t-m" text-anchor="start">x19</text>
+<text x="284" y="157" class="t t-s t-b t-mono" text-anchor="start">s3</text>
+<rect x="244" y="172" width="104" height="28" rx="5" class="caja"/>
+<text x="252" y="191" class="t t-s t-mono t-m" text-anchor="start">x20</text>
+<text x="284" y="191" class="t t-s t-b t-mono" text-anchor="start">s4</text>
+<rect x="244" y="206" width="104" height="28" rx="5" class="caja"/>
+<text x="252" y="225" class="t t-s t-mono t-m" text-anchor="start">x21</text>
+<text x="284" y="225" class="t t-s t-b t-mono" text-anchor="start">s5</text>
+<rect x="244" y="240" width="104" height="28" rx="5" class="caja"/>
+<text x="252" y="259" class="t t-s t-mono t-m" text-anchor="start">x22</text>
+<text x="284" y="259" class="t t-s t-b t-mono" text-anchor="start">s6</text>
+<rect x="244" y="274" width="104" height="28" rx="5" class="caja"/>
+<text x="252" y="293" class="t t-s t-mono t-m" text-anchor="start">x23</text>
+<text x="284" y="293" class="t t-s t-b t-mono" text-anchor="start">s7</text>
+<rect x="356" y="36" width="104" height="28" rx="5" class="caja"/>
+<text x="364" y="55" class="t t-s t-mono t-m" text-anchor="start">x24</text>
+<text x="396" y="55" class="t t-s t-b t-mono" text-anchor="start">s8</text>
+<rect x="356" y="70" width="104" height="28" rx="5" class="caja"/>
+<text x="364" y="89" class="t t-s t-mono t-m" text-anchor="start">x25</text>
+<text x="396" y="89" class="t t-s t-b t-mono" text-anchor="start">s9</text>
+<rect x="356" y="104" width="104" height="28" rx="5" class="caja"/>
+<text x="364" y="123" class="t t-s t-mono t-m" text-anchor="start">x26</text>
+<text x="396" y="123" class="t t-s t-b t-mono" text-anchor="start">s10</text>
+<rect x="356" y="138" width="104" height="28" rx="5" class="caja"/>
+<text x="364" y="157" class="t t-s t-mono t-m" text-anchor="start">x27</text>
+<text x="396" y="157" class="t t-s t-b t-mono" text-anchor="start">s11</text>
+<rect x="356" y="172" width="104" height="28" rx="5" class="caja"/>
+<text x="364" y="191" class="t t-s t-mono t-m" text-anchor="start">x28</text>
+<text x="396" y="191" class="t t-s t-b t-mono" text-anchor="start">t3</text>
+<rect x="356" y="206" width="104" height="28" rx="5" class="caja"/>
+<text x="364" y="225" class="t t-s t-mono t-m" text-anchor="start">x29</text>
+<text x="396" y="225" class="t t-s t-b t-mono" text-anchor="start">t4</text>
+<rect x="356" y="240" width="104" height="28" rx="5" class="caja"/>
+<text x="364" y="259" class="t t-s t-mono t-m" text-anchor="start">x30</text>
+<text x="396" y="259" class="t t-s t-b t-mono" text-anchor="start">t5</text>
+<rect x="356" y="274" width="104" height="28" rx="5" class="caja"/>
+<text x="364" y="293" class="t t-s t-mono t-m" text-anchor="start">x31</text>
+<text x="396" y="293" class="t t-s t-b t-mono" text-anchor="start">t6</text>
+<text x="20" y="322" class="t t-s t-m" text-anchor="start">x0 vale siempre 0. Los nombres (zero, ra, sp, t0, a0…) son de uso; el capítulo 7 explica cuál es cuál.</text>
+<rect x="20" y="334" width="440" height="30" rx="5" class="caja"/>
+<text x="32" y="354" class="t t-s t-b t-mono" text-anchor="start">PC</text>
+<text x="70" y="354" class="t t-s t-m" text-anchor="start">contador de programa: aparte, no es uno de los 32</text>
+<text x="560" y="24" class="t t-xs t-b k-enl" text-anchor="start">MEMORIA (UNA DIRECCIÓN POR BYTE)</text>
+<text x="560" y="48" class="t t-s t-m" text-anchor="start">0x000 a 0x01C: el código del programa</text>
+<rect x="600" y="64" width="140" height="28" rx="5" class="c-enl"/>
+<text x="670" y="83" class="t t-b t-mono" text-anchor="middle">3</text>
+<text x="750" y="83" class="t t-s t-mono t-m" text-anchor="start">0x100</text>
+<text x="800" y="83" class="t t-s t-m" text-anchor="start">lista[0]</text>
+<rect x="600" y="98" width="140" height="28" rx="5" class="caja"/>
+<text x="670" y="117" class="t t-b t-mono" text-anchor="middle">7</text>
+<text x="750" y="117" class="t t-s t-mono t-m" text-anchor="start">0x104</text>
+<text x="800" y="117" class="t t-s t-m" text-anchor="start">lista[1]</text>
+<rect x="600" y="132" width="140" height="28" rx="5" class="caja"/>
+<text x="670" y="151" class="t t-b t-mono" text-anchor="middle">1</text>
+<text x="750" y="151" class="t t-s t-mono t-m" text-anchor="start">0x108</text>
+<text x="800" y="151" class="t t-s t-m" text-anchor="start">lista[2]</text>
+<rect x="600" y="166" width="140" height="28" rx="5" class="caja"/>
+<text x="670" y="185" class="t t-b t-mono" text-anchor="middle">9</text>
+<text x="750" y="185" class="t t-s t-mono t-m" text-anchor="start">0x10C</text>
+<text x="800" y="185" class="t t-s t-m" text-anchor="start">lista[3]</text>
+<rect x="600" y="200" width="140" height="28" rx="5" class="caja"/>
+<text x="670" y="219" class="t t-b t-mono" text-anchor="middle">5</text>
+<text x="750" y="219" class="t t-s t-mono t-m" text-anchor="start">0x110</text>
+<text x="800" y="219" class="t t-s t-m" text-anchor="start">lista[4]</text>
+<text x="560" y="254" class="t t-s t-m" text-anchor="start">cada palabra: 4 bytes seguidos</text>
+<path d="M598 78C560 80 560 120 540 128" class="ln s-red" style="stroke-width:2.2"/>
+<rect x="470" y="128" width="124" height="26" rx="5" class="caja"/>
+<text x="532" y="146" class="t t-s t-b t-mono k-red" text-anchor="middle">lw t0, 0(a0)</text>
+<path d="M532 156C532 200 500 214 466 216" class="ln s-red" marker-end="url(#a06d2-r)" style="stroke-width:2.2"/>
+<text x="500" y="240" class="t t-s t-b k-red" text-anchor="start">a t0 (x5)</text>
+<text x="560" y="300" class="t t-xs t-b t-m" text-anchor="start">LA PALABRA DE 0x100, BYTE POR BYTE (LITTLE ENDIAN)</text>
+<rect x="560" y="312" width="66" height="46" rx="5" class="c-enl"/>
+<text x="593" y="330" class="t t-s t-mono t-m" text-anchor="middle">0x100</text>
+<text x="593" y="350" class="t t-b t-mono" text-anchor="middle">03</text>
+<rect x="634" y="312" width="66" height="46" rx="5" class="caja"/>
+<text x="667" y="330" class="t t-s t-mono t-m" text-anchor="middle">0x101</text>
+<text x="667" y="350" class="t t-b t-mono" text-anchor="middle">00</text>
+<rect x="708" y="312" width="66" height="46" rx="5" class="caja"/>
+<text x="741" y="330" class="t t-s t-mono t-m" text-anchor="middle">0x102</text>
+<text x="741" y="350" class="t t-b t-mono" text-anchor="middle">00</text>
+<rect x="782" y="312" width="66" height="46" rx="5" class="caja"/>
+<text x="815" y="330" class="t t-s t-mono t-m" text-anchor="middle">0x103</text>
+<text x="815" y="350" class="t t-b t-mono" text-anchor="middle">00</text>
+<text x="560" y="380" class="t t-s t-m" text-anchor="start">el byte menos significativo va primero:</text>
+<text x="560" y="398" class="t t-s t-mono" text-anchor="start">0x00000003 = 3</text>
+<text x="20" y="420" class="t t-s t-b" text-anchor="start">Regla de carga y almacenamiento: las cuentas solo se hacen entre registros.</text>
+<text x="20" y="442" class="t t-s" text-anchor="start">Para sumar el 3 de la lista, primero lw lo trae a t0; después add a2, a2, t0.</text>
+</svg></div><figcaption><b>Los registros, la memoria y una carga.</b> A la izquierda, los 32 registros de RV32I con su número y su nombre de uso; <code>x0</code> está fijo en cero. A la derecha, la memoria vista por bytes: la lista del curso empieza en la dirección <code>0x100</code>, y cada número ocupa una palabra de 4 bytes, así que los cinco están en <code>0x100</code>, <code>0x104</code>, <code>0x108</code>, <code>0x10C</code> y <code>0x110</code>. La flecha muestra <code>lw t0, 0(a0)</code>: con <code>a0 = 0x100</code>, la carga lee los 4 bytes que empiezan ahí y deja el 3 en <code>t0</code>. Abajo, los bytes de esa palabra en orden <i>little endian</i>: el menos significativo va primero.</figcaption></figure><div class="prose"><p>La memoria se direcciona <b>por byte</b> (<i>byte-addressable</i>): cada byte tiene su dirección. Una <b>palabra</b> (<i>word</i>) de RV32I son 4 bytes, así que palabras seguidas están a 4 direcciones de distancia. RISC-V guarda los bytes de una palabra en orden <b><i>little endian</b></i>, el byte menos significativo en la dirección más baja, como viste en el <a href="02-representar-informacion.html">capítulo 2</a>.</p><p>Lo más importante de esta sección es una regla: en RISC-V <b>las cuentas se hacen solo entre registros</b>. Para sumar un número que está en memoria, primero hay que traerlo a un registro. Por eso se dice que RISC-V es una arquitectura de <b>carga y almacenamiento</b> (<i>load-store architecture</i>), y tiene dos familias de instrucciones para mover datos:</p><ul><li>Las <b>cargas</b> (<i>loads</i>) traen datos de la memoria a un registro. <code>lw t0, 0(a0)</code> (<i>load word</i>) lee la palabra que está en la dirección <code>a0 + 0</code> y la deja en <code>t0</code>.</li><li>Los <b>almacenamientos</b> (<i>stores</i>) llevan un registro a la memoria. <code>sw t0, 0(a0)</code> (<i>store word</i>) escribe <code>t0</code> en la dirección <code>a0 + 0</code>.</li></ul><p>También hay versiones para un byte (<code>lb</code>, <code>lbu</code>, <code>sb</code>) y para media palabra de 2 bytes (<code>lh</code>, <code>lhu</code>, <code>sh</code>). La <code>u</code> del final significa sin signo (<i>unsigned</i>): al llevar un byte a un registro de 32 bits, <code>lb</code> rellena los bits de arriba copiando el signo, y <code>lbu</code> los rellena con ceros. Es el complemento a dos del capítulo 2 aplicado a la memoria.</p><p>Las demás instrucciones operan sobre registros. Las aritméticas y lógicas de RV32I son <code>add</code>, <code>sub</code>, <code>and</code>, <code>or</code>, <code>xor</code>, los desplazamientos <code>sll</code>, <code>srl</code> y <code>sra</code>, y las comparaciones <code>slt</code> y <code>sltu</code> (<i>set if less than</i>, poner un 1 si es menor), que son casi las mismas operaciones de la ALU del <a href="04-circuitos-combinacionales.html">capítulo 4</a>. No hay multiplicación: está en la extensión M. Si compilas <code>a * b</code> para RV32I pura, el compilador llama a una pequeña función de biblioteca que multiplica con sumas y desplazamientos.</p></div></section>
+<section><h2>Formatos de instrucción y su codificación en 32 bits</h2><div class="prose"><p>Para el procesador, <code>add a2, a2, t0</code> no es texto: son 32 bits en memoria. El texto que escribe una persona se llama <b>lenguaje ensamblador</b> (<i>assembly language</i>), y el programa que lo traduce a bits, <b>ensamblador</b> (<i>assembler</i>). La traducción es uno a uno: cada línea de ensamblador es una instrucción de máquina.</p><p>En RV32I todas las instrucciones miden exactamente <b>32 bits</b>, y cada una sigue uno de seis <b>formatos</b> (<i>instruction formats</i>) que dicen qué significa cada grupo de bits:</p><div class="tbl"><table><thead><tr><th>Formato</th><th>Para qué</th><th>Ejemplo</th></tr></thead><tbody><tr><td>R</td><td>operación entre dos registros</td><td><code>add a2, a2, t0</code></td></tr><tr><td>I</td><td>registro e inmediato, y cargas</td><td><code>addi a0, a0, 4</code>, <code>lw t0, 0(a0)</code></td></tr><tr><td>S</td><td>almacenamientos</td><td><code>sw ra, 12(sp)</code></td></tr><tr><td>B</td><td>bifurcaciones condicionales</td><td><code>beq a1, x0, fin</code></td></tr><tr><td>U</td><td>inmediato grande en la parte alta</td><td><code>lui t1, 0x12345</code></td></tr><tr><td>J</td><td>salto incondicional</td><td><code>jal x0, bucle</code></td></tr></tbody></table></div><p>Los 7 bits de la derecha (bits 6 a 0) son el <b>código de operación</b> (<i>opcode</i>), que dice el formato y la familia. El resto de los campos, cuando existen, están siempre en el mismo lugar: <code>rd</code>, el registro de destino, en los bits 11 a 7; <code>funct3</code>, que afina la operación, en los bits 14 a 12; <code>rs1</code>, el primer registro fuente, en los bits 19 a 15, y <code>rs2</code>, el segundo, en los bits 24 a 20. Esa regularidad no es estética: permite que el procesador lea los registros <b>antes</b> de saber qué instrucción es, y eso simplifica el decodificador del capítulo 8.</p><p>Codifiquemos <code>add a2, a2, t0</code> a mano. Es de formato R; <code>a2</code> es <code>x12</code> y <code>t0</code> es <code>x5</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">funct7   rs2    rs1    funct3  rd     opcode</span>
+<span class="ln">0000000  00101  01100  000     01100  0110011</span>
+<span class="ln">  add     x5     x12    add     x12    OP (registro y registro)</span>
+<span class="ln"></span>
+<span class="ln">0000 0000 0101 0110 0000 0110 0011 0011  =  0x00560633</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Los números que una instrucción lleva adentro se llaman <b>inmediatos</b> (<i>immediates</i>). En el formato I el inmediato ocupa 12 bits, de modo que <code>addi</code> suma un número entre −2.048 y 2.047. El procesador lo <b>extiende con signo</b> (<i>sign extension</i>) a 32 bits copiando el bit 31 de la instrucción, que en todos los formatos con inmediato es el bit de signo.</p><p>Los formatos B y J tienen una rareza: los bits del inmediato aparecen desordenados. <code>jal x0, bucle</code> salta −20 bytes, y su codificación es <code>0xFEDFF06F</code>, en la que el −20 no se reconoce a simple vista. El desorden es a propósito: los diseñadores pusieron cada bit del inmediato en la misma posición que ocupa en los otros formatos, para que el circuito que arma el número tenga menos cables cruzados. Además, como las instrucciones están en direcciones pares, el bit 0 del salto siempre vale cero y no se guarda: así un salto alcanza el doble de lejos.</p></div><figure class="fig fig-esquema" id="06-diagrama-3"><div class="lienzo"><svg viewBox="0 0 870 604" style="min-width:700px" role="img" aria-label="Los seis formatos de instrucción de RV32I, cada uno con un ejemplo y sus 32 bits separados por campos: R add a2, a2, t0 = 00560633; I lw t0, 0(a0) = 00052283; S sw ra, 12(sp) = 00112623; B beq a1, x0, fin = 00058C63; U lui t1, 0x12345 = 12345337; J jal x0, bucle = FEDFF06F. El opcode siempre ocupa los bits 6 a 0 y rd, rs1 y rs2 tienen un lugar fijo." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">BIT</text>
+<text x="82" y="22" class="t t-xs t-mono t-m" text-anchor="middle">31</text>
+<text x="226" y="22" class="t t-xs t-mono t-m" text-anchor="middle">25</text>
+<text x="250" y="22" class="t t-xs t-mono t-m" text-anchor="middle">24</text>
+<text x="346" y="22" class="t t-xs t-mono t-m" text-anchor="middle">20</text>
+<text x="370" y="22" class="t t-xs t-mono t-m" text-anchor="middle">19</text>
+<text x="466" y="22" class="t t-xs t-mono t-m" text-anchor="middle">15</text>
+<text x="490" y="22" class="t t-xs t-mono t-m" text-anchor="middle">14</text>
+<text x="538" y="22" class="t t-xs t-mono t-m" text-anchor="middle">12</text>
+<text x="562" y="22" class="t t-xs t-mono t-m" text-anchor="middle">11</text>
+<text x="658" y="22" class="t t-xs t-mono t-m" text-anchor="middle">7</text>
+<text x="682" y="22" class="t t-xs t-mono t-m" text-anchor="middle">6</text>
+<text x="826" y="22" class="t t-xs t-mono t-m" text-anchor="middle">0</text>
+<rect x="20" y="34" width="40" height="44" rx="6" class="caja"/>
+<text x="40" y="63" class="t t-b" text-anchor="middle">R</text>
+<rect x="71" y="34" width="166" height="44" rx="4" class="c-fis"/>
+<text x="154" y="50" class="t t-s t-b" text-anchor="middle">funct7</text>
+<text x="154" y="69" class="t t-s t-mono" text-anchor="middle">0000000</text>
+<rect x="239" y="34" width="118" height="44" rx="4" class="c-enl"/>
+<text x="298" y="50" class="t t-s t-b" text-anchor="middle">rs2</text>
+<text x="298" y="69" class="t t-s t-mono" text-anchor="middle">00101</text>
+<rect x="359" y="34" width="118" height="44" rx="4" class="c-enl"/>
+<text x="418" y="50" class="t t-s t-b" text-anchor="middle">rs1</text>
+<text x="418" y="69" class="t t-s t-mono" text-anchor="middle">01100</text>
+<rect x="479" y="34" width="70" height="44" rx="4" class="c-fis"/>
+<text x="514" y="50" class="t t-s t-b" text-anchor="middle">funct3</text>
+<text x="514" y="69" class="t t-s t-mono" text-anchor="middle">000</text>
+<rect x="551" y="34" width="118" height="44" rx="4" class="c-red"/>
+<text x="610" y="50" class="t t-s t-b" text-anchor="middle">rd</text>
+<text x="610" y="69" class="t t-s t-mono" text-anchor="middle">01100</text>
+<rect x="671" y="34" width="166" height="44" rx="4" class="c-tra"/>
+<text x="754" y="50" class="t t-s t-b" text-anchor="middle">opcode</text>
+<text x="754" y="69" class="t t-s t-mono" text-anchor="middle">0110011</text>
+<text x="70" y="98" class="t t-b t-mono" text-anchor="start">add a2, a2, t0</text>
+<text x="260" y="98" class="t t-s t-mono k-red" text-anchor="start">= 0x00560633</text>
+<text x="380" y="98" class="t t-s t-m" text-anchor="start">rs2 = t0 (x5), rs1 = rd = a2 (x12)</text>
+<rect x="20" y="118" width="40" height="44" rx="6" class="caja"/>
+<text x="40" y="147" class="t t-b" text-anchor="middle">I</text>
+<rect x="71" y="118" width="286" height="44" rx="4" class="c-apl"/>
+<text x="214" y="134" class="t t-s t-b" text-anchor="middle">imm[11:0]</text>
+<text x="214" y="153" class="t t-s t-mono" text-anchor="middle">000000000000</text>
+<rect x="359" y="118" width="118" height="44" rx="4" class="c-enl"/>
+<text x="418" y="134" class="t t-s t-b" text-anchor="middle">rs1</text>
+<text x="418" y="153" class="t t-s t-mono" text-anchor="middle">01010</text>
+<rect x="479" y="118" width="70" height="44" rx="4" class="c-fis"/>
+<text x="514" y="134" class="t t-s t-b" text-anchor="middle">funct3</text>
+<text x="514" y="153" class="t t-s t-mono" text-anchor="middle">010</text>
+<rect x="551" y="118" width="118" height="44" rx="4" class="c-red"/>
+<text x="610" y="134" class="t t-s t-b" text-anchor="middle">rd</text>
+<text x="610" y="153" class="t t-s t-mono" text-anchor="middle">00101</text>
+<rect x="671" y="118" width="166" height="44" rx="4" class="c-tra"/>
+<text x="754" y="134" class="t t-s t-b" text-anchor="middle">opcode</text>
+<text x="754" y="153" class="t t-s t-mono" text-anchor="middle">0000011</text>
+<text x="70" y="182" class="t t-b t-mono" text-anchor="start">lw t0, 0(a0)</text>
+<text x="260" y="182" class="t t-s t-mono k-red" text-anchor="start">= 0x00052283</text>
+<text x="380" y="182" class="t t-s t-m" text-anchor="start">inmediato 0, base a0 (x10), destino t0 (x5)</text>
+<rect x="20" y="202" width="40" height="44" rx="6" class="caja"/>
+<text x="40" y="231" class="t t-b" text-anchor="middle">S</text>
+<rect x="71" y="202" width="166" height="44" rx="4" class="c-apl"/>
+<text x="154" y="218" class="t t-s t-b" text-anchor="middle">imm[11:5]</text>
+<text x="154" y="237" class="t t-s t-mono" text-anchor="middle">0000000</text>
+<rect x="239" y="202" width="118" height="44" rx="4" class="c-enl"/>
+<text x="298" y="218" class="t t-s t-b" text-anchor="middle">rs2</text>
+<text x="298" y="237" class="t t-s t-mono" text-anchor="middle">00001</text>
+<rect x="359" y="202" width="118" height="44" rx="4" class="c-enl"/>
+<text x="418" y="218" class="t t-s t-b" text-anchor="middle">rs1</text>
+<text x="418" y="237" class="t t-s t-mono" text-anchor="middle">00010</text>
+<rect x="479" y="202" width="70" height="44" rx="4" class="c-fis"/>
+<text x="514" y="218" class="t t-s t-b" text-anchor="middle">funct3</text>
+<text x="514" y="237" class="t t-s t-mono" text-anchor="middle">010</text>
+<rect x="551" y="202" width="118" height="44" rx="4" class="c-apl"/>
+<text x="610" y="218" class="t t-s t-b" text-anchor="middle">imm[4:0]</text>
+<text x="610" y="237" class="t t-s t-mono" text-anchor="middle">01100</text>
+<rect x="671" y="202" width="166" height="44" rx="4" class="c-tra"/>
+<text x="754" y="218" class="t t-s t-b" text-anchor="middle">opcode</text>
+<text x="754" y="237" class="t t-s t-mono" text-anchor="middle">0100011</text>
+<text x="70" y="266" class="t t-b t-mono" text-anchor="start">sw ra, 12(sp)</text>
+<text x="260" y="266" class="t t-s t-mono k-red" text-anchor="start">= 0x00112623</text>
+<text x="380" y="266" class="t t-s t-m" text-anchor="start">el 12 partido en dos: no hay rd, su lugar lo usa el inmediato</text>
+<rect x="20" y="286" width="40" height="44" rx="6" class="caja"/>
+<text x="40" y="315" class="t t-b" text-anchor="middle">B</text>
+<rect x="71" y="286" width="166" height="44" rx="4" class="c-apl"/>
+<text x="154" y="302" class="t t-s t-b" text-anchor="middle">imm[12|10:5]</text>
+<text x="154" y="321" class="t t-s t-mono" text-anchor="middle">0000000</text>
+<rect x="239" y="286" width="118" height="44" rx="4" class="c-enl"/>
+<text x="298" y="302" class="t t-s t-b" text-anchor="middle">rs2</text>
+<text x="298" y="321" class="t t-s t-mono" text-anchor="middle">00000</text>
+<rect x="359" y="286" width="118" height="44" rx="4" class="c-enl"/>
+<text x="418" y="302" class="t t-s t-b" text-anchor="middle">rs1</text>
+<text x="418" y="321" class="t t-s t-mono" text-anchor="middle">01011</text>
+<rect x="479" y="286" width="70" height="44" rx="4" class="c-fis"/>
+<text x="514" y="302" class="t t-s t-b" text-anchor="middle">funct3</text>
+<text x="514" y="321" class="t t-s t-mono" text-anchor="middle">000</text>
+<rect x="551" y="286" width="118" height="44" rx="4" class="c-apl"/>
+<text x="610" y="302" class="t t-s t-b" text-anchor="middle">imm[4:1|11]</text>
+<text x="610" y="321" class="t t-s t-mono" text-anchor="middle">11000</text>
+<rect x="671" y="286" width="166" height="44" rx="4" class="c-tra"/>
+<text x="754" y="302" class="t t-s t-b" text-anchor="middle">opcode</text>
+<text x="754" y="321" class="t t-s t-mono" text-anchor="middle">1100011</text>
+<text x="70" y="350" class="t t-b t-mono" text-anchor="start">beq a1, x0, fin</text>
+<text x="260" y="350" class="t t-s t-mono k-red" text-anchor="start">= 0x00058C63</text>
+<text x="380" y="350" class="t t-s t-m" text-anchor="start">salto de +24 bytes: de 0x04 a 0x1C</text>
+<rect x="20" y="370" width="40" height="44" rx="6" class="caja"/>
+<text x="40" y="399" class="t t-b" text-anchor="middle">U</text>
+<rect x="71" y="370" width="478" height="44" rx="4" class="c-apl"/>
+<text x="310" y="386" class="t t-s t-b" text-anchor="middle">imm[31:12]</text>
+<text x="310" y="405" class="t t-s t-mono" text-anchor="middle">00010010001101000101</text>
+<rect x="551" y="370" width="118" height="44" rx="4" class="c-red"/>
+<text x="610" y="386" class="t t-s t-b" text-anchor="middle">rd</text>
+<text x="610" y="405" class="t t-s t-mono" text-anchor="middle">00110</text>
+<rect x="671" y="370" width="166" height="44" rx="4" class="c-tra"/>
+<text x="754" y="386" class="t t-s t-b" text-anchor="middle">opcode</text>
+<text x="754" y="405" class="t t-s t-mono" text-anchor="middle">0110111</text>
+<text x="70" y="434" class="t t-b t-mono" text-anchor="start">lui t1, 0x12345</text>
+<text x="260" y="434" class="t t-s t-mono k-red" text-anchor="start">= 0x12345337</text>
+<text x="380" y="434" class="t t-s t-m" text-anchor="start">los 20 bits altos de t1; los 12 bajos quedan en 0</text>
+<rect x="20" y="454" width="40" height="44" rx="6" class="caja"/>
+<text x="40" y="483" class="t t-b" text-anchor="middle">J</text>
+<rect x="71" y="454" width="478" height="44" rx="4" class="c-apl"/>
+<text x="310" y="470" class="t t-s t-b" text-anchor="middle">imm[20|10:1|11|19:12]</text>
+<text x="310" y="489" class="t t-s t-mono" text-anchor="middle">11111110110111111111</text>
+<rect x="551" y="454" width="118" height="44" rx="4" class="c-red"/>
+<text x="610" y="470" class="t t-s t-b" text-anchor="middle">rd</text>
+<text x="610" y="489" class="t t-s t-mono" text-anchor="middle">00000</text>
+<rect x="671" y="454" width="166" height="44" rx="4" class="c-tra"/>
+<text x="754" y="470" class="t t-s t-b" text-anchor="middle">opcode</text>
+<text x="754" y="489" class="t t-s t-mono" text-anchor="middle">1101111</text>
+<text x="70" y="518" class="t t-b t-mono" text-anchor="start">jal x0, bucle</text>
+<text x="260" y="518" class="t t-s t-mono k-red" text-anchor="start">= 0xFEDFF06F</text>
+<text x="380" y="518" class="t t-s t-m" text-anchor="start">salto de −20 bytes: de 0x18 a 0x04 (j bucle)</text>
+<rect x="20" y="542" width="16" height="16" rx="3" class="c-tra"/>
+<text x="42" y="555" class="t t-s" text-anchor="start">opcode</text>
+<rect x="102" y="542" width="16" height="16" rx="3" class="c-red"/>
+<text x="124" y="555" class="t t-s" text-anchor="start">rd (destino)</text>
+<rect x="226" y="542" width="16" height="16" rx="3" class="c-enl"/>
+<text x="248" y="555" class="t t-s" text-anchor="start">rs1, rs2 (fuentes)</text>
+<rect x="392" y="542" width="16" height="16" rx="3" class="c-fis"/>
+<text x="414" y="555" class="t t-s" text-anchor="start">funct3, funct7</text>
+<rect x="530" y="542" width="16" height="16" rx="3" class="c-apl"/>
+<text x="552" y="555" class="t t-s" text-anchor="start">inmediato</text>
+</svg></div><figcaption><b>Los seis formatos de RV32I, con un ejemplo real de cada uno.</b> Cada fila es una instrucción de 32 bits, del bit 31 a la izquierda al bit 0 a la derecha. Los colores marcan los campos: el código de operación siempre a la derecha, el destino <code>rd</code> en los bits 11 a 7, los registros fuente <code>rs1</code> y <code>rs2</code> en su lugar fijo, y el inmediato repartido donde quedó espacio. Debajo de cada fila, la instrucción en ensamblador y su código en hexadecimal: <code>add a2, a2, t0</code> (<code>00560633</code>), <code>lw t0, 0(a0)</code> (<code>00052283</code>), <code>sw ra, 12(sp)</code> (<code>00112623</code>), <code>beq a1, x0, fin</code> (<code>00058C63</code>), <code>lui t1, 0x12345</code> (<code>12345337</code>) y <code>jal x0, bucle</code> (<code>FEDFF06F</code>).</figcaption></figure><div class="lab" id="06-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Ensamblador en vivo: escribe instrucciones RV32I y mira su codificación en bits y su efecto en los registros</h3></div><p class="hint">Elige un ejemplo o escribe tus propias instrucciones, una por línea, y pulsa «Ensamblar». Toca una fila del listado para ver sus 32 bits separados por campos. Después ejecuta paso a paso y mira qué registro o qué palabra de memoria cambia en cada instrucción. Prueba a cambiar <code>t0</code> por <code>t1</code> en una línea y mira qué campo de bits se mueve, o a escribir <code>addi a0, a0, 5000</code> y lee el error.</p><style>
+[id="06-lab-1"] .r6l1-src{width:100%;box-sizing:border-box;font:500 .86rem/1.45 var(--f-mono);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);resize:vertical}
+[id="06-lab-1"] .r6l1-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+[id="06-lab-1"] .r6l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:2px 0 6px}
+[id="06-lab-1"] .r6l1-tab{overflow-x:auto}
+[id="06-lab-1"] table{border-collapse:collapse;font:500 .8rem var(--f-mono);width:100%}
+[id="06-lab-1"] td,[id="06-lab-1"] th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+[id="06-lab-1"] th{font:700 .7rem var(--f-display);color:var(--muted);letter-spacing:.05em}
+[id="06-lab-1"] tbody tr{cursor:pointer}
+[id="06-lab-1"] tbody tr:hover{background:var(--paper)}
+[id="06-lab-1"] tr.pc td{background:var(--accent-soft)}
+[id="06-lab-1"] tr.pc td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+[id="06-lab-1"] tr.sel td{outline:1.5px dashed var(--warm);outline-offset:-2px}
+[id="06-lab-1"] .r6l1-bits{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:1px;font:600 .72rem var(--f-mono)}
+[id="06-lab-1"] .r6l1-bits span{display:block;text-align:center;padding:4px 0;border-radius:2px;border:1px solid var(--line)}
+[id="06-lab-1"] .r6l1-num{display:flex;justify-content:space-between;font:500 .66rem var(--f-mono);color:var(--muted);margin-top:2px}
+[id="06-lab-1"] .k-o{background:var(--c-tra-s);border-color:var(--c-tra)!important}
+[id="06-lab-1"] .k-d{background:var(--c-red-s);border-color:var(--c-red)!important}
+[id="06-lab-1"] .k-s{background:var(--c-enl-s);border-color:var(--c-enl)!important}
+[id="06-lab-1"] .k-f{background:var(--c-fis-s);border-color:var(--c-fis)!important}
+[id="06-lab-1"] .k-i{background:var(--c-apl-s);border-color:var(--c-apl)!important}
+[id="06-lab-1"] .r6l1-campos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font:500 .78rem var(--f-mono)}
+[id="06-lab-1"] .r6l1-campos span{border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+[id="06-lab-1"] .r6l1-ins{font:600 .95rem var(--f-mono);margin:2px 0 8px;overflow-wrap:anywhere}
+[id="06-lab-1"] .r6l1-regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:4px;font:500 .74rem var(--f-mono)}
+[id="06-lab-1"] .r6l1-regs div{border:1px solid var(--line);border-radius:6px;padding:3px 6px;display:flex;justify-content:space-between;gap:4px;background:var(--card)}
+[id="06-lab-1"] .r6l1-regs div b{font-weight:700}
+[id="06-lab-1"] .r6l1-regs div.cero{opacity:.55}
+[id="06-lab-1"] .r6l1-regs div.cambio,[id="06-lab-1"] .r6l1-mem div.cambio{background:var(--warm-soft);border-color:var(--warm)}
+[id="06-lab-1"] .r6l1-regs div.lee,[id="06-lab-1"] .r6l1-mem div.lee{background:var(--good-soft);border-color:var(--good)}
+[id="06-lab-1"] .r6l1-mem{display:grid;gap:4px;font:500 .78rem var(--f-mono)}
+[id="06-lab-1"] .r6l1-mem div{border:1px solid var(--line);border-radius:6px;padding:3px 8px;display:flex;justify-content:space-between;background:var(--card)}
+</style>
+<div class="opciones">
+  <label>Ejemplo<select id="r6l1-ej">
+    <option value="lista">El programa de la lista</option>
+    <option value="abs">Un if: valor absoluto</option>
+    <option value="carga">Cargar, sumar y guardar</option>
+    <option value="lui">Un número grande con lui y addi</option>
+    <option value="libre">En blanco</option>
+  </select></label>
+  <label>Elementos de la lista (a1 al empezar)<select id="r6l1-n">
+    <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
+  </select></label>
+</div>
+<label class="r6l1-rot" for="r6l1-src">Tu programa en ensamblador RV32I (una instrucción por línea; # empieza un comentario)</label>
+<textarea id="r6l1-src" class="r6l1-src" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<div class="btns">
+  <button type="button" class="primary" id="r6l1-ens">Ensamblar</button>
+  <button type="button" id="r6l1-paso">Paso ▶</button>
+  <button type="button" id="r6l1-todo">Ejecutar todo ⏭</button>
+  <button type="button" id="r6l1-rein">Reiniciar</button>
+</div>
+<div class="r6l1-dos">
+  <div>
+    <span class="r6l1-rot">Listado: dirección, código y formato (toca una fila)</span>
+    <div class="r6l1-tab"><table><thead><tr><th>Dir.</th><th>Código</th><th>F</th><th>Instrucción</th></tr></thead><tbody id="r6l1-lst"></tbody></table></div>
+  </div>
+  <div>
+    <span class="r6l1-rot">Los 32 bits de la instrucción elegida</span>
+    <div class="r6l1-ins" id="r6l1-ins">—</div>
+    <div class="r6l1-bits" id="r6l1-bits" role="img" aria-label="Los 32 bits de la instrucción, coloreados por campo"></div>
+    <div class="r6l1-num"><span>bit 31</span><span>bit 0</span></div>
+    <div class="r6l1-campos" id="r6l1-campos"></div>
+  </div>
+</div>
+<div class="r6l1-dos">
+  <div><span class="r6l1-rot">Registros (en decimal)</span><div class="r6l1-regs" id="r6l1-regs"></div></div>
+  <div><span class="r6l1-rot">Memoria: palabras desde 0x100</span><div class="r6l1-mem" id="r6l1-mem"></div></div>
+</div>
+<div class="legend"><span><i style="background:var(--c-tra-s);border:1.5px solid var(--c-tra)"></i>opcode</span><span><i style="background:var(--c-red-s);border:1.5px solid var(--c-red)"></i>rd (destino)</span><span><i style="background:var(--c-enl-s);border:1.5px solid var(--c-enl)"></i>rs1, rs2 (fuentes)</span><span><i style="background:var(--c-fis-s);border:1.5px solid var(--c-fis)"></i>funct3, funct7</span><span><i style="background:var(--c-apl-s);border:1.5px solid var(--c-apl)"></i>inmediato</span><span><i style="background:var(--warm-soft);border:1.5px solid var(--warm)"></i>lo que acaba de cambiar</span><span><i style="background:var(--good-soft);border:1.5px solid var(--good)"></i>lo que acaba de leer</span></div>
+<div class="readout texto" id="r6l1-out" aria-live="polite"></div></div></section>
+<section><h2>Modos de direccionamiento: inmediato, registro, base más desplazamiento</h2><div class="prose"><p>Toda instrucción necesita sus <b>operandos</b> (<i>operands</i>), los datos con que trabaja. Un <b>modo de direccionamiento</b> (<i>addressing mode</i>) es la regla que dice dónde encontrarlos. RISC-V tiene muy pocos, a propósito:</p><ul><li><b>Inmediato</b> (<i>immediate</i>): el dato viene dentro de la instrucción. <code>addi a0, a0, 4</code> suma el 4 que está en sus propios bits.</li><li><b>Registro</b> (<i>register</i>): el dato está en un registro. <code>add a2, a2, t0</code> toma sus dos operandos de registros.</li><li><b>Base más desplazamiento</b> (<i>base plus offset</i>): la dirección de memoria es un registro más un número fijo. <code>lw t0, 8(a0)</code> lee la palabra que está en <code>a0 + 8</code>. Es el único modo con que RISC-V llega a la memoria, y sirve para casi todo: el tercer elemento de un arreglo, el campo de un registro o una variable guardada en la pila.</li><li><b>Relativo al PC</b> (<i>PC-relative</i>): el destino de un salto es la dirección de la instrucción actual más un desplazamiento. <code>beq a1, x0, fin</code> no guarda la dirección de <code>fin</code>, sino cuánto hay que avanzar: +24 bytes.</li></ul></div><figure class="fig fig-esquema" id="06-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 460" style="min-width:700px" role="img" aria-label="Cuatro modos de direccionamiento de RV32I: inmediato (addi a0, a0, 4 toma el 4 de la instrucción), registro (add a2, a2, t0 toma los dos sumandos del banco de registros), base más desplazamiento (lw t0, 8(a0) suma 0x100 y 8 y lee el 1 en 0x108) y relativo al PC (beq a1, x0, fin suma 0x04 y 24 y salta a 0x1C); a la derecha, el equivalente en x86-64." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a06d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="a06d4-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">MODO</text>
+<text x="200" y="22" class="t t-xs t-b t-m" text-anchor="start">INSTRUCCIÓN Y CAMINO HASTA EL OPERANDO EN RV32I</text>
+<text x="700" y="22" class="t t-xs t-b t-m" text-anchor="start">EN X86-64</text>
+<rect x="20" y="40" width="860" height="76" rx="8" class="caja"/>
+<text x="32" y="72" class="t t-b" text-anchor="start">Inmediato</text>
+<rect x="160" y="62" width="136" height="32" rx="6" class="c-red"/>
+<text x="228" y="83" class="t t-s t-b t-mono" text-anchor="middle">addi a0, a0, 4</text>
+<path d="M298 78L308 78" class="ln" marker-end="url(#a06d4-m)"/>
+<rect x="310" y="64" width="193.6" height="28" rx="5" class="c-apl"/>
+<text x="406.8" y="83" class="t t-s t-mono" text-anchor="middle">4: viene en la instrucción</text>
+<path d="M507.6 78L517.6 78" class="ln s-red" marker-end="url(#a06d4-r)" style="stroke-width:1.8"/>
+<text x="521.6" y="83" class="t t-s t-b k-red" text-anchor="start">a0 + 4</text>
+<text x="700" y="83" class="t t-s t-mono" text-anchor="start">add eax, 4</text>
+<rect x="20" y="128" width="860" height="76" rx="8" class="caja"/>
+<text x="32" y="160" class="t t-b" text-anchor="start">Registro</text>
+<rect x="160" y="150" width="136" height="32" rx="6" class="c-red"/>
+<text x="228" y="171" class="t t-s t-b t-mono" text-anchor="middle">add a2, a2, t0</text>
+<path d="M298 166L308 166" class="ln" marker-end="url(#a06d4-m)"/>
+<rect x="310" y="152" width="140.8" height="28" rx="5" class="c-enl"/>
+<text x="380.4" y="171" class="t t-s t-mono" text-anchor="middle">a2 y t0: del banco</text>
+<path d="M454.8 166L464.8 166" class="ln s-red" marker-end="url(#a06d4-r)" style="stroke-width:1.8"/>
+<text x="468.8" y="171" class="t t-s t-b k-red" text-anchor="start">a2 + t0</text>
+<text x="700" y="171" class="t t-s t-mono" text-anchor="start">add eax, edx</text>
+<rect x="20" y="216" width="860" height="76" rx="8" class="caja"/>
+<text x="32" y="248" class="t t-b" text-anchor="start">Base más</text>
+<text x="32" y="266" class="t t-b" text-anchor="start">desplazamiento</text>
+<rect x="160" y="238" width="136" height="32" rx="6" class="c-red"/>
+<text x="228" y="259" class="t t-s t-b t-mono" text-anchor="middle">lw t0, 8(a0)</text>
+<path d="M298 254L308 254" class="ln" marker-end="url(#a06d4-m)"/>
+<rect x="310" y="240" width="88" height="28" rx="5" class="c-enl"/>
+<text x="354" y="259" class="t t-s t-mono" text-anchor="middle">a0 = 0x100</text>
+<path d="M402.0 254L412.0 254" class="ln" marker-end="url(#a06d4-m)"/>
+<rect x="414" y="240" width="41.8" height="28" rx="5" class="c-apl"/>
+<text x="434.9" y="259" class="t t-s t-mono" text-anchor="middle">+ 8</text>
+<path d="M459.8 254L469.8 254" class="ln" marker-end="url(#a06d4-m)"/>
+<rect x="471.8" y="240" width="68.2" height="28" rx="5" class="caja"/>
+<text x="505.9" y="259" class="t t-s t-mono" text-anchor="middle">= 0x108</text>
+<path d="M544.0 254L554.0 254" class="ln s-red" marker-end="url(#a06d4-r)" style="stroke-width:1.8"/>
+<text x="558" y="259" class="t t-s t-b k-red" text-anchor="start">memoria[0x108] = 1</text>
+<text x="700" y="259" class="t t-s t-mono" text-anchor="start">mov eax, [rdi+8]</text>
+<rect x="20" y="304" width="860" height="76" rx="8" class="caja"/>
+<text x="32" y="336" class="t t-b" text-anchor="start">Relativo al PC</text>
+<rect x="160" y="326" width="136" height="32" rx="6" class="c-red"/>
+<text x="228" y="347" class="t t-s t-b t-mono" text-anchor="middle">beq a1, x0, fin</text>
+<path d="M298 342L308 342" class="ln" marker-end="url(#a06d4-m)"/>
+<rect x="310" y="328" width="81.4" height="28" rx="5" class="c-tra"/>
+<text x="350.7" y="347" class="t t-s t-mono" text-anchor="middle">PC = 0x04</text>
+<path d="M395.4 342L405.4 342" class="ln" marker-end="url(#a06d4-m)"/>
+<rect x="407.4" y="328" width="48.4" height="28" rx="5" class="c-apl"/>
+<text x="431.6" y="347" class="t t-s t-mono" text-anchor="middle">+ 24</text>
+<path d="M459.79999999999995 342L469.79999999999995 342" class="ln" marker-end="url(#a06d4-m)"/>
+<rect x="471.8" y="328" width="61.6" height="28" rx="5" class="caja"/>
+<text x="502.6" y="347" class="t t-s t-mono" text-anchor="middle">= 0x1C</text>
+<path d="M537.4 342L547.4 342" class="ln s-red" marker-end="url(#a06d4-r)" style="stroke-width:1.8"/>
+<text x="551.4" y="347" class="t t-s t-b k-red" text-anchor="start">nuevo PC</text>
+<text x="700" y="347" class="t t-s t-mono" text-anchor="start">je fin</text>
+<rect x="20" y="394" width="860" height="54" rx="8" class="c-fis"/>
+<text x="36" y="416" class="t t-s" text-anchor="start">x86-64 tiene además base + índice × escala + desplazamiento:  mov eax, [rdi + rsi*4 + 8]  (una instrucción).</text>
+<text x="36" y="436" class="t t-s" text-anchor="start">En RV32I lo mismo son tres o cuatro: slli t1, a1, 2  ·  add t1, a0, t1  ·  lw t0, 8(t1).</text>
+</svg></div><figcaption><b>Cuatro maneras de encontrar un operando.</b> Cada fila muestra una instrucción y el camino hasta su dato. Inmediato: el 4 sale de la propia instrucción. Registro: los dos sumandos salen del banco de registros. Base más desplazamiento: el procesador suma <code>a0 = 0x100</code> y 8, y con la dirección <code>0x108</code> lee el 1 de la lista. Relativo al PC: el procesador suma el PC, <code>0x04</code>, y +24, y salta a <code>0x1C</code>. A la derecha, el modo equivalente de x86-64, que puede sumar base, índice multiplicado por una escala y desplazamiento en una sola instrucción.</figcaption></figure><div class="prose"><p>¿Y si un número no cabe en 12 bits, como una dirección de 32? Se arma en dos pasos. <code>lui</code> (<i>load upper immediate</i>) pone 20 bits en la parte alta de un registro, y <code>addi</code> suma los 12 de abajo. Así se llega a una variable global: un compilador traduce <code>total = t;</code> a <code>lui a5, %hi(total)</code> seguido de <code>sw a0, %lo(total)(a5)</code>, donde <code>%hi</code> y <code>%lo</code> son las dos mitades de la dirección de <code>total</code>. Su prima <code>auipc</code> (<i>add upper immediate to PC</i>) suma los 20 bits al PC, y se usa para llegar a datos y funciones que están lejos del código.</p><p>Otras ISA son más generosas. En x86-64, <code>mov eax, [rdi + rsi*4 + 8]</code> calcula «base más índice por 4 más 8» y lee la memoria en una sola instrucción. En RV32I lo mismo necesita tres o cuatro: un desplazamiento (<code>slli</code>) para multiplicar el índice por 4, una suma y la carga. La pregunta de qué conviene más, pocas instrucciones complejas o muchas simples, es justamente la discusión entre instrucciones reducidas y complejas que viene en dos secciones.</p></div></section>
+<section><h2>Saltos y bifurcaciones: cómo se escribe un <code>if</code> y un <code>while</code></h2><div class="analogia"><b>Imagínalo así</b><p>En los libros de «elige tu propia aventura», cada página termina en una orden: «si abres la puerta, ve a la página 42; si no, ve a la 17». El libro se lee en orden, página tras página, salvo cuando una de esas órdenes te manda a otra parte. Un programa se ejecuta igual.</p></div><div class="prose"><p>Normalmente, después de cada instrucción el PC avanza 4 bytes, a la siguiente. Las instrucciones de control cambian eso:</p><ul><li>Una <b>bifurcación condicional</b> (<i>conditional branch</i>) compara dos registros y, si se cumple la condición, salta. RV32I tiene seis: <code>beq</code> (igual), <code>bne</code> (distinto), <code>blt</code> y <code>bge</code> (menor y mayor o igual, con signo), y <code>bltu</code> y <code>bgeu</code> (sin signo). El salto es relativo al PC, de hasta ±4 KiB.</li><li>Un <b>salto incondicional</b> (<i>jump</i>) siempre salta. <code>jal</code> (<i>jump and link</i>) salta a una etiqueta y guarda en un registro la dirección de la instrucción siguiente; <code>jalr</code> salta a una dirección que está en un registro. El capítulo 7 las usa para llamar funciones y volver de ellas; con <code>x0</code> como destino, el «guardar» se descarta y queda un salto simple, que el ensamblador deja escribir como <code>j bucle</code>.</li></ul><p>Una diferencia con lo que viste en la ALU del capítulo 4: RISC-V <b>no tiene banderas</b> (<i>flags</i>). En x86 y en ARM, una instrucción compara y deja las banderas cero, negativo, acarreo y desbordamiento encendidas o apagadas, y la siguiente salta según ellas. En RISC-V la bifurcación compara y salta en la misma instrucción. Las banderas existen en la ALU, pero no se guardan entre instrucciones.</p><p>Un <code>if</code> se traduce <b>invirtiendo la condición</b>: se salta por encima del bloque cuando no hay que ejecutarlo. El valor absoluto de <code>x</code>, guardado en la dirección <code>0x100</code>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln"># if (x &lt; 0) x = -x;</span>
+<span class="ln">        lw   t0, 0x100(x0)    # t0 = x</span>
+<span class="ln">        bge  t0, x0, listo    # si x &gt;= 0, saltar el bloque</span>
+<span class="ln">        sub  t0, x0, t0       # x = 0 - x</span>
+<span class="ln">listo:  sw   t0, 0x100(x0)    # guardar x</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Un <code>while</code> lleva dos saltos: uno arriba, que sale del ciclo cuando la condición falla, y uno abajo, que vuelve a preguntar. Es exactamente la forma del programa de la lista, que el ensamblador traduce midiendo distancias: <code>beq</code> está en <code>0x04</code> y la etiqueta <code>fin</code> en <code>0x1C</code>, así que su desplazamiento es <code>0x1C − 0x04 = +24</code>; <code>j bucle</code> está en <code>0x18</code> y <code>bucle</code> en <code>0x04</code>, así que salta <code>0x04 − 0x18 = −20</code>. Un <code>for</code> es un <code>while</code> con un contador.</p></div><figure class="fig fig-flujo" id="06-diagrama-5"><div class="lienzo"><svg viewBox="0 0 800 520" style="min-width:640px" role="img" aria-label="Diagrama de flujo del programa de la lista: ocho instrucciones de 0x00 a 0x1C. El camino normal avanza PC + 4; beq en 0x04 salta +24 a ebreak en 0x1C cuando a1 vale 0; j bucle en 0x18 vuelve −20 a 0x04. Con 5 números, beq se ejecuta 6 veces, el cuerpo 5 veces, y en total 33 instrucciones." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a06d5-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="a06d5-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker><marker id="a06d5-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker></defs>
+<text x="206" y="22" class="t t-xs t-b t-m" text-anchor="start">INSTRUCCIÓN</text>
+<text x="690" y="22" class="t t-xs t-b t-m" text-anchor="middle">VECES (5 NÚMEROS)</text>
+<rect x="150" y="36" width="320" height="38" rx="7" class="caja"/>
+<text x="162" y="60" class="t t-s t-mono t-m" text-anchor="start">0x00</text>
+<text x="206" y="54" class="t t-s t-b t-mono" text-anchor="start">addi a2, x0, 0</text>
+<text x="206" y="68" class="t t-s t-m" text-anchor="start">total = 0</text>
+<text x="462" y="60" class="t t-s t-mono t-m" text-anchor="end">00000613</text>
+<rect x="650" y="42" width="80" height="26" rx="5" class="caja"/>
+<text x="690" y="60" class="t t-s t-b" text-anchor="middle">× 1</text>
+<path d="M310 74L310 90" class="ln" marker-end="url(#a06d5-m)"/>
+<rect x="150" y="92" width="320" height="38" rx="7" class="c-apl"/>
+<text x="162" y="116" class="t t-s t-mono t-m" text-anchor="start">0x04</text>
+<text x="206" y="110" class="t t-s t-b t-mono" text-anchor="start">beq a1, x0, fin</text>
+<text x="206" y="124" class="t t-s t-m" text-anchor="start">¿quedan? si a1 = 0, salir</text>
+<text x="462" y="116" class="t t-s t-mono t-m" text-anchor="end">00058C63</text>
+<rect x="650" y="98" width="80" height="26" rx="5" class="caja"/>
+<text x="690" y="116" class="t t-s t-b" text-anchor="middle">× 6</text>
+<path d="M310 130L310 146" class="ln" marker-end="url(#a06d5-m)"/>
+<rect x="150" y="148" width="320" height="38" rx="7" class="c-enl"/>
+<text x="162" y="172" class="t t-s t-mono t-m" text-anchor="start">0x08</text>
+<text x="206" y="166" class="t t-s t-b t-mono" text-anchor="start">lw t0, 0(a0)</text>
+<text x="206" y="180" class="t t-s t-m" text-anchor="start">t0 = lista[i]</text>
+<text x="462" y="172" class="t t-s t-mono t-m" text-anchor="end">00052283</text>
+<rect x="650" y="154" width="80" height="26" rx="5" class="caja"/>
+<text x="690" y="172" class="t t-s t-b" text-anchor="middle">× 5</text>
+<path d="M310 186L310 202" class="ln" marker-end="url(#a06d5-m)"/>
+<rect x="150" y="204" width="320" height="38" rx="7" class="c-enl"/>
+<text x="162" y="228" class="t t-s t-mono t-m" text-anchor="start">0x0C</text>
+<text x="206" y="222" class="t t-s t-b t-mono" text-anchor="start">add a2, a2, t0</text>
+<text x="206" y="236" class="t t-s t-m" text-anchor="start">total += t0</text>
+<text x="462" y="228" class="t t-s t-mono t-m" text-anchor="end">00560633</text>
+<rect x="650" y="210" width="80" height="26" rx="5" class="caja"/>
+<text x="690" y="228" class="t t-s t-b" text-anchor="middle">× 5</text>
+<path d="M310 242L310 258" class="ln" marker-end="url(#a06d5-m)"/>
+<rect x="150" y="260" width="320" height="38" rx="7" class="c-enl"/>
+<text x="162" y="284" class="t t-s t-mono t-m" text-anchor="start">0x10</text>
+<text x="206" y="278" class="t t-s t-b t-mono" text-anchor="start">addi a0, a0, 4</text>
+<text x="206" y="292" class="t t-s t-m" text-anchor="start">siguiente palabra</text>
+<text x="462" y="284" class="t t-s t-mono t-m" text-anchor="end">00450513</text>
+<rect x="650" y="266" width="80" height="26" rx="5" class="caja"/>
+<text x="690" y="284" class="t t-s t-b" text-anchor="middle">× 5</text>
+<path d="M310 298L310 314" class="ln" marker-end="url(#a06d5-m)"/>
+<rect x="150" y="316" width="320" height="38" rx="7" class="c-enl"/>
+<text x="162" y="340" class="t t-s t-mono t-m" text-anchor="start">0x14</text>
+<text x="206" y="334" class="t t-s t-b t-mono" text-anchor="start">addi a1, a1, -1</text>
+<text x="206" y="348" class="t t-s t-m" text-anchor="start">queda uno menos</text>
+<text x="462" y="340" class="t t-s t-mono t-m" text-anchor="end">FFF58593</text>
+<rect x="650" y="322" width="80" height="26" rx="5" class="caja"/>
+<text x="690" y="340" class="t t-s t-b" text-anchor="middle">× 5</text>
+<path d="M310 354L310 370" class="ln" marker-end="url(#a06d5-m)"/>
+<rect x="150" y="372" width="320" height="38" rx="7" class="c-red"/>
+<text x="162" y="396" class="t t-s t-mono t-m" text-anchor="start">0x18</text>
+<text x="206" y="390" class="t t-s t-b t-mono" text-anchor="start">j bucle</text>
+<text x="206" y="404" class="t t-s t-m" text-anchor="start">volver a preguntar</text>
+<text x="462" y="396" class="t t-s t-mono t-m" text-anchor="end">FEDFF06F</text>
+<rect x="650" y="378" width="80" height="26" rx="5" class="caja"/>
+<text x="690" y="396" class="t t-s t-b" text-anchor="middle">× 5</text>
+<rect x="150" y="428" width="320" height="38" rx="7" class="caja"/>
+<text x="162" y="452" class="t t-s t-mono t-m" text-anchor="start">0x1C</text>
+<text x="206" y="446" class="t t-s t-b t-mono" text-anchor="start">ebreak</text>
+<text x="206" y="460" class="t t-s t-m" text-anchor="start">fin: a2 = 25</text>
+<text x="462" y="452" class="t t-s t-mono t-m" text-anchor="end">00100073</text>
+<rect x="650" y="434" width="80" height="26" rx="5" class="caja"/>
+<text x="690" y="452" class="t t-s t-b" text-anchor="middle">× 1</text>
+<path d="M470 111L530 111L530 447L476 447" class="ln s-apl" marker-end="url(#a06d5-r)" style="stroke-width:2.2"/>
+<rect x="540" y="245" width="96" height="68" rx="6" class="c-apl"/>
+<text x="588" y="267" class="t t-s t-b" text-anchor="middle">si a1 = 0:</text>
+<text x="588" y="285" class="t t-s t-mono" text-anchor="middle">salta +24</text>
+<text x="588" y="303" class="t t-s t-mono" text-anchor="middle">0x04 → 0x1C</text>
+<path d="M150 391L126 391L126 119L144 119" class="ln s-red" marker-end="url(#a06d5-b)" style="stroke-width:2.2"/>
+<text x="20" y="243" class="t t-s t-b k-red" text-anchor="start">j bucle:</text>
+<text x="20" y="261" class="t t-s t-mono k-red" text-anchor="start">salta −20</text>
+<text x="20" y="279" class="t t-s t-mono k-red" text-anchor="start">0x18 → 0x04</text>
+<text x="20" y="500" class="t t-s t-b" text-anchor="start">Total: 33 instrucciones, 5 lecturas de memoria y 6 saltos tomados. Al final, a2 = 25.</text>
+</svg></div><figcaption><b>El flujo del programa de la lista, con las direcciones.</b> Cada caja es una instrucción, con su dirección a la izquierda. Las flechas grises son el camino normal, PC + 4. La flecha roja que sale de <code>beq</code> en <code>0x04</code> es la bifurcación: si <code>a1 = 0</code>, salta +24 hasta <code>ebreak</code> en <code>0x1C</code>. La flecha azul que sale de <code>j bucle</code> en <code>0x18</code> vuelve −20 hasta <code>0x04</code>. A la derecha, cuántas veces pasa por cada instrucción con la lista de 5 números: la primera y la última una vez, <code>beq</code> seis veces y el cuerpo del ciclo cinco.</figcaption></figure></section>
+<section><h2>RISC frente a CISC: RISC-V, ARM y x86-64</h2><div class="prose"><p>En los años setenta, la memoria era cara y los compiladores, flojos. Los diseñadores de procesadores respondieron con instrucciones cada vez más poderosas: una sola instrucción del VAX, de Digital Equipment, podía evaluar un polinomio entero. Un programa con instrucciones así ocupaba poca memoria y era cómodo de escribir a mano. A ese estilo se le llamó después <b>CISC</b> (<i>Complex Instruction Set Computer</i>, computador con conjunto de instrucciones complejo). El Intel 8086, de 1978, del que desciende x86-64, es de esa época.</p><p>En 1980, David Patterson y David Ditzel publicaron «The Case for the Reduced Instruction Set Computer», y propusieron lo contrario: <b>RISC</b> (<i>Reduced Instruction Set Computer</i>, computador con conjunto de instrucciones reducido). Los estudios mostraban que los compiladores casi no usaban las instrucciones complicadas, y que un procesador con instrucciones simples, todas del mismo largo, muchos registros y acceso a memoria solo por cargas y almacenamientos podía ser más rápido, porque cada instrucción es fácil de decodificar y de meter en una línea de montaje, el <i>pipeline</i> del capítulo 9. Las mismas ideas venían del proyecto 801 de IBM, de John Cocke, y dieron los procesadores RISC I de Berkeley y MIPS de Stanford, de John Hennessy.</p><div class="tbl"><table><thead><tr><th></th><th>RISC-V (RV32I)</th><th>ARM (AArch64)</th><th>x86-64</th></tr></thead><tbody><tr><td>Origen</td><td>Berkeley, 2010</td><td>Acorn, 1985; 64 bits en 2011</td><td>Intel 8086, 1978; 64 bits de AMD, 2003</td></tr><tr><td>Largo de instrucción</td><td>4 bytes (2 con la extensión C)</td><td>4 bytes</td><td>de 1 a 15 bytes</td></tr><tr><td>Registros de uso general</td><td>32 (uno fijo en cero)</td><td>31</td><td>16</td></tr><tr><td>Memoria en una suma</td><td>no: carga y almacenamiento</td><td>no: carga y almacenamiento</td><td>sí: <code>add eax, [rdi]</code></td></tr><tr><td>Licencia</td><td>abierta</td><td>se licencia a Arm</td><td>Intel y AMD</td></tr></tbody></table></div><p>Cuarenta años después, la guerra terminó en empate técnico. Desde el Pentium Pro de 1995, los procesadores x86 traducen por dentro cada instrucción compleja en <b>microoperaciones</b> (<i>micro-operations</i> o <i>µops</i>) sencillas, al estilo RISC, y las ejecutan en un núcleo que se parece mucho a uno RISC. A su vez, ARM fue sumando instrucciones complejas. Lo que sigue pesando es el costo de decodificar instrucciones de largo variable, la densidad del código, el consumo de energía y, sobre todo, cuánto software existe ya para cada ISA.</p></div><figure class="fig fig-comparacion" id="06-diagrama-6"><div class="lienzo"><svg viewBox="0 0 880 470" style="min-width:700px" role="img" aria-label="La función suma compilada con gcc 14 y -O2 para RISC-V, ARM y x86-64. Cada ciclo tiene 4 instrucciones por elemento: RISC-V compara y salta en bne, ARM carga y avanza el puntero con ldr post-incremento, x86-64 suma directo desde la memoria. La función completa ocupa 12 instrucciones y 48 bytes en RISC-V y en ARM, y 12 instrucciones en 28 bytes más 7 de relleno en x86-64." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL CICLO DE suma: 4 INSTRUCCIONES POR ELEMENTO EN LAS TRES</text>
+<rect x="20" y="34" width="270" height="210" rx="10" class="c-enl"/>
+<text x="36" y="58" class="t t-b" text-anchor="start">RISC-V (RV32I)</text>
+<rect x="34" y="76" width="242" height="26" rx="5" class="caja"/>
+<text x="44" y="94" class="t t-s t-mono" text-anchor="start">lw   a4, 0(a5)</text>
+<rect x="34" y="108" width="242" height="26" rx="5" class="caja"/>
+<text x="44" y="126" class="t t-s t-mono" text-anchor="start">addi a5, a5, 4</text>
+<rect x="34" y="140" width="242" height="26" rx="5" class="caja"/>
+<text x="44" y="158" class="t t-s t-mono" text-anchor="start">add  a0, a0, a4</text>
+<rect x="34" y="172" width="242" height="26" rx="5" class="c-fis"/>
+<text x="44" y="190" class="t t-s t-mono t-b" text-anchor="start">bne  a5, a3, .L3</text>
+<rect x="36" y="211" width="12" height="12" rx="2" class="c-fis"/>
+<text x="54" y="222" class="t t-s t-b" text-anchor="start">compara y salta en una</text>
+<rect x="310" y="34" width="270" height="210" rx="10" class="c-red"/>
+<text x="326" y="58" class="t t-b" text-anchor="start">ARM (AArch64)</text>
+<rect x="324" y="76" width="242" height="26" rx="5" class="c-fis"/>
+<text x="334" y="94" class="t t-s t-mono t-b" text-anchor="start">ldr  w1, [x2], 4</text>
+<rect x="324" y="108" width="242" height="26" rx="5" class="caja"/>
+<text x="334" y="126" class="t t-s t-mono" text-anchor="start">add  w0, w0, w1</text>
+<rect x="324" y="140" width="242" height="26" rx="5" class="caja"/>
+<text x="334" y="158" class="t t-s t-mono" text-anchor="start">cmp  x2, x3</text>
+<rect x="324" y="172" width="242" height="26" rx="5" class="caja"/>
+<text x="334" y="190" class="t t-s t-mono" text-anchor="start">bne  .L3</text>
+<rect x="326" y="211" width="12" height="12" rx="2" class="c-fis"/>
+<text x="344" y="222" class="t t-s t-b" text-anchor="start">carga y avanza el puntero en una</text>
+<rect x="600" y="34" width="270" height="210" rx="10" class="c-apl"/>
+<text x="616" y="58" class="t t-b" text-anchor="start">x86-64</text>
+<rect x="614" y="76" width="242" height="26" rx="5" class="c-fis"/>
+<text x="624" y="94" class="t t-s t-mono t-b" text-anchor="start">add  eax, [rdi]</text>
+<rect x="614" y="108" width="242" height="26" rx="5" class="caja"/>
+<text x="624" y="126" class="t t-s t-mono" text-anchor="start">add  rdi, 4</text>
+<rect x="614" y="140" width="242" height="26" rx="5" class="caja"/>
+<text x="624" y="158" class="t t-s t-mono" text-anchor="start">cmp  rdi, rdx</text>
+<rect x="614" y="172" width="242" height="26" rx="5" class="caja"/>
+<text x="624" y="190" class="t t-s t-mono" text-anchor="start">jne  .L3</text>
+<rect x="616" y="211" width="12" height="12" rx="2" class="c-fis"/>
+<text x="634" y="222" class="t t-s t-b" text-anchor="start">suma directo desde la memoria</text>
+<text x="20" y="280" class="t t-xs t-b t-m" text-anchor="start">LA FUNCIÓN COMPLETA</text>
+<text x="20" y="318" class="t t-s t-b" text-anchor="start">RISC-V (RV32I)</text>
+<rect x="170" y="302" width="416" height="24" rx="4" class="c-enl"/>
+<text x="596" y="319" class="t t-s" text-anchor="start">48 bytes, 12 instrucciones</text>
+<text x="20" y="368" class="t t-s t-b" text-anchor="start">ARM (AArch64)</text>
+<rect x="170" y="352" width="416" height="24" rx="4" class="c-red"/>
+<text x="596" y="369" class="t t-s" text-anchor="start">48 bytes, 12 instrucciones</text>
+<text x="20" y="418" class="t t-s t-b" text-anchor="start">x86-64</text>
+<rect x="170" y="402" width="242.667" height="24" rx="4" class="c-apl"/>
+<rect x="412.667" y="402" width="60.6667" height="24" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="483.333" y="419" class="t t-s" text-anchor="start">28 bytes, 12 instrucciones (+7 bytes de relleno)</text>
+<text x="20" y="450" class="t t-s t-m" text-anchor="start">RISC-V y ARM: todas de 4 bytes. x86-64: de 1 a 4 bytes en esta función (hasta 15 en general).</text>
+</svg></div><figcaption><b>La misma función en tres ISA.</b> La función <code>suma</code> en C, compilada con gcc 14 (el compilador libre del proyecto GNU, <i>GNU Compiler Collection</i>) y la opción <code>-O2</code> para RISC-V de 32 bits, ARM de 64 bits y x86-64. Arriba, el cuerpo del ciclo de cada una: las tres usan 4 instrucciones por elemento, pero cada una junta trabajo de una forma distinta. x86-64 suma directo desde la memoria (<code>add eax, [rdi]</code>); ARM carga y avanza el puntero en una sola instrucción (<code>ldr w1, [x2], 4</code>), y RISC-V compara y salta en una (<code>bne a5, a3</code>). Abajo, el tamaño de la función completa: 12 instrucciones y 48 bytes en RISC-V y en ARM, porque todas miden 4 bytes, y 12 instrucciones en 28 bytes, más 7 de relleno, en x86-64.</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Compila la suma de un arreglo para tres procesadores</h3></div><p>Vas a usar Compiler Explorer (godbolt.org), un sitio público y gratuito, sin registro, que compila código en el navegador y muestra el ensamblador que produce cada compilador.</p><ol class="steps"><li><span>Abre <a href="https://godbolt.org" target="_blank" rel="noopener">godbolt.org</a>, elige el lenguaje C y pega esta función:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">int suma(int *lista, int n) {</span>
+<span class="ln">    int total = 0;</span>
+<span class="ln">    for (int i = 0; i &lt; n; i++)</span>
+<span class="ln">        total += lista[i];</span>
+<span class="ln">    return total;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>En el selector de compilador elige «x86-64 gcc» y escribe <code>-O2</code> en el campo de opciones.</span></li><li><span>Con «Add new» y «Compiler», abre dos paneles más: uno con «RISC-V (32-bits) gcc» y opciones <code>-O2 -march=rv32i -mabi=ilp32</code>, y otro con «ARM64 gcc» y <code>-O2</code>.</span></li><li><span>En cada panel, busca el ciclo (la etiqueta a la que vuelve el último salto) y cuenta sus instrucciones. Pasa el cursor sobre una instrucción para ver su explicación.</span></li><li><span>Borra el <code>-O2</code> de un panel y mira qué pasa con el número de instrucciones y con los accesos a memoria.</span></li></ol><p><b>Qué observar:</b> con <code>-O2</code>, el ciclo tiene 4 instrucciones en las tres ISA. Solo en x86-64 la suma lee la memoria directamente (<code>add eax, DWORD PTR [rdi]</code>); en RISC-V hay un <code>lw</code> y un <code>add</code> separados, y en ARM un <code>ldr</code> que además avanza el puntero. Sin optimización el ciclo se alarga mucho, porque el compilador guarda y relee <code>total</code> e <code>i</code> en la memoria en cada vuelta. Las versiones del compilador cambian con el tiempo, así que el código exacto puede variar un poco.</p></div><div class="lab" id="06-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La misma suma en RISC-V y en x86-64: cuenta instrucciones, bytes y accesos a memoria</h3></div><p class="hint">Elige una forma del programa (la del curso, con el ciclo rotado o la que produce gcc) y mueve el largo de la lista. Los dos listados muestran cada instrucción con sus bytes y cuántas veces se ejecuta, y las barras comparan instrucciones ejecutadas, bytes de código y lecturas de datos. Fíjate en cuál ISA gana en cada medida y en cuál empatan.</p><style>
+[id="06-lab-2"] .r6l2-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
+[id="06-lab-2"] .r6l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;display:block;margin:2px 0 6px}
+[id="06-lab-2"] .r6l2-rv{color:var(--c-enl)} [id="06-lab-2"] .r6l2-x86{color:var(--c-apl)}
+[id="06-lab-2"] .r6l2-tab{overflow-x:auto}
+[id="06-lab-2"] table{border-collapse:collapse;font:500 .78rem var(--f-mono);width:100%}
+[id="06-lab-2"] td,[id="06-lab-2"] th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+[id="06-lab-2"] th{font:700 .68rem var(--f-display);color:var(--muted)}
+[id="06-lab-2"] td.n{text-align:right;font-weight:700}
+[id="06-lab-2"] tr.cero td{opacity:.45}
+[id="06-lab-2"] tr.mem td:nth-child(2){color:var(--warm);font-weight:700}
+[id="06-lab-2"] .r6l2-barras{display:grid;gap:10px}
+[id="06-lab-2"] .r6l2-m b{display:block;font:600 .8rem var(--f-display);margin-bottom:3px}
+[id="06-lab-2"] .r6l2-fila{display:grid;grid-template-columns:4.6em 1fr 3.6em;gap:6px;align-items:center;font:500 .76rem var(--f-mono);margin:2px 0}
+[id="06-lab-2"] .r6l2-pista{height:14px;background:var(--paper);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+[id="06-lab-2"] .r6l2-pista i{display:block;height:100%;transition:width .25s}
+[id="06-lab-2"] .r6l2-pista i.rv{background:var(--c-enl)} [id="06-lab-2"] .r6l2-pista i.x86{background:var(--c-apl)}
+[id="06-lab-2"] .r6l2-fila span:last-child{text-align:right;font-weight:700}
+</style>
+<div class="opciones">
+  <label>Forma del programa<select id="r6l2-v">
+    <option value="curso">La del curso: pregunta arriba</option>
+    <option value="rotado">Ciclo rotado: pregunta abajo</option>
+    <option value="gcc">La que produce gcc 14 con -O2</option>
+  </select></label>
+</div>
+<div class="ctls"><div class="ctl"><label for="r6l2-n">Elementos de la lista (n)</label><output id="r6l2-no">5</output><input type="range" id="r6l2-n" min="0" max="20" step="1" value="5"></div></div>
+<div class="r6l2-dos">
+  <div><span class="r6l2-rot r6l2-rv">RISC-V (RV32I): instrucciones de 4 bytes</span><div class="r6l2-tab"><table><thead><tr><th>Bytes</th><th>Instrucción</th><th>Veces</th></tr></thead><tbody id="r6l2-trv"></tbody></table></div></div>
+  <div><span class="r6l2-rot r6l2-x86">x86-64: instrucciones de 1 a 4 bytes</span><div class="r6l2-tab"><table><thead><tr><th>Bytes</th><th>Instrucción</th><th>Veces</th></tr></thead><tbody id="r6l2-tx86"></tbody></table></div></div>
+</div>
+<div class="r6l2-barras" id="r6l2-barras" role="img" aria-label="Barras que comparan RISC-V y x86-64 en instrucciones ejecutadas, bytes de código, bytes de instrucciones leídos y lecturas de datos"></div>
+<div class="legend"><span><i style="background:var(--c-enl)"></i>RISC-V</span><span><i style="background:var(--c-apl)"></i>x86-64</span><span><i style="background:var(--warm-soft);border:1.5px solid var(--warm)"></i>instrucción que lee la memoria</span></div>
+<div class="readout texto" id="r6l2-out" aria-live="polite"></div></div><div class="prose"><p>RISC-V llegó tarde y se ganó su lugar por otra vía: no tiene dueño. Cualquier empresa o universidad puede diseñar un procesador RISC-V sin pedir permiso ni pagar regalías, y la ISA la administra RISC-V International, una asociación con sede en Suiza. Hoy está en microcontroladores, en discos y tarjetas de red, en aceleradores y en cursos como este, porque una ISA pequeña, limpia y documentada en abierto es la mejor para aprender.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Pregúntale a tu equipo qué ISA habla</h3></div><p>Vas a ver la arquitectura de tu procesador y algunas de las extensiones que agrega a su ISA base. Son comandos de solo lectura.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>$env:PROCESSOR_ARCHITECTURE</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>(Get-CimInstance Win32_Processor).Name</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "import platform; print(platform.machine())"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>uname -m</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>sysctl -n machdep.cpu.brand_string</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "import platform; print(platform.machine())"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>uname -m</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>lscpu</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>grep -m1 -E "flags|Features" /proc/cpuinfo</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> <code>AMD64</code> o <code>x86_64</code> significan x86-64 (el nombre viene de AMD, que la diseñó), y <code>ARM64</code>, <code>arm64</code> o <code>aarch64</code> significan ARM de 64 bits, como en los Mac con chip Apple. En Linux, la línea <code>flags</code> (o <code>Features</code> en ARM) lista las extensiones que tu procesador suma a la ISA base, como <code>sse4_2</code> o <code>avx2</code> en x86 y <code>asimd</code> en ARM: la misma idea de las letras M, F, C y V de RISC-V.</p></div></section>
+<section><h2>El programa del curso, sumar una lista, en ensamblador de RISC-V</h2><div class="prose"><p>Con todo lo anterior, el programa que recorre el curso se puede leer bit por bit. En Python es así:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">lista = [3, 7, 1, 9, 5]</span>
+<span class="ln">total = 0</span>
+<span class="ln">for x in lista:</span>
+<span class="ln">    total += x        # total = 25</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>En RV32I, la dirección de la lista llega en <code>a0</code>, la cantidad de elementos en <code>a1</code>, y el resultado queda en <code>a2</code>. El código empieza en la dirección <code>0x00</code> y la lista está en memoria desde <code>0x100</code>:</p><div class="tbl"><table><thead><tr><th>Dirección</th><th>Código</th><th>Instrucción</th><th>Formato</th><th>Comentario</th></tr></thead><tbody><tr><td>0x00</td><td><code>00000613</code></td><td><code>addi a2, x0, 0</code></td><td>I</td><td>total = 0</td></tr><tr><td>0x04</td><td><code>00058C63</code></td><td><code>beq a1, x0, fin</code></td><td>B</td><td>bucle: si no quedan, terminar (+24, a 0x1C)</td></tr><tr><td>0x08</td><td><code>00052283</code></td><td><code>lw t0, 0(a0)</code></td><td>I</td><td>t0 = lista[i]</td></tr><tr><td>0x0C</td><td><code>00560633</code></td><td><code>add a2, a2, t0</code></td><td>R</td><td>total += t0</td></tr><tr><td>0x10</td><td><code>00450513</code></td><td><code>addi a0, a0, 4</code></td><td>I</td><td>siguiente palabra</td></tr><tr><td>0x14</td><td><code>FFF58593</code></td><td><code>addi a1, a1, -1</code></td><td>I</td><td>queda uno menos</td></tr><tr><td>0x18</td><td><code>FEDFF06F</code></td><td><code>jal x0, bucle</code> (<code>j bucle</code>)</td><td>J</td><td>volver (−20, a 0x04)</td></tr><tr><td>0x1C</td><td><code>00100073</code></td><td><code>ebreak</code></td><td>I</td><td>fin</td></tr></tbody></table></div><p>Hay detalles que conviene mirar de cerca. El <code>for x in lista</code> de Python se volvió un contador que baja (<code>a1</code>) y un puntero que avanza (<code>a0</code>): el procesador no sabe qué es una lista, solo sabe sumar 4 a una dirección. <code>addi a2, x0, 0</code> pone el total en cero sumando cero a <code>x0</code>. Y <code>addi a1, a1, -1</code> resta con una suma, porque no existe un <code>subi</code>: el inmediato con signo basta. El último código, <code>00100073</code>, es <code>ebreak</code> (<i>environment break</i>), que detiene el programa y le devuelve el control al entorno, el depurador o el simulador.</p><p>Con los 5 números, el programa ejecuta <b>33 instrucciones</b> contando el <code>ebreak</code>: 11 <code>addi</code>, 6 <code>beq</code>, 5 <code>lw</code>, 5 <code>add</code> y 5 <code>jal</code>. Hace 5 lecturas de memoria, una por número, y salta 6 veces: el último <code>beq</code> y los 5 <code>j bucle</code>. Al final, <code>a2</code> vale 25. El código ocupa 8 instrucciones, 32 bytes, y los datos, 20 bytes más.</p><p>Los compiladores suelen <b>rotar</b> el ciclo: preguntan una vez antes de entrar y ponen la pregunta al final, con <code>bne a1, x0, bucle</code> (código <code>FE0598E3</code>) en lugar del <code>j</code>. Esa variante ejecuta 28 instrucciones en lugar de 33, porque cada vuelta se ahorra un salto. El laboratorio de la sección anterior compara las dos formas. En el resto del curso se usa la versión de la tabla, la más fácil de seguir.</p><p>Ese programa es la prueba de fuego de lo que viene: en el capítulo 8 el computador del curso se convierte en un procesador que ejecuta exactamente estas ocho instrucciones, una por ciclo de reloj, y en los capítulos 9 y 12 se mide cuánto lo aceleran el <i>pipeline</i> y la caché.</p></div><div class="caso"><b>Un caso real</b><p><b>El orden de la memoria también es parte del contrato.</b> El <a href="01-que-hay-dentro.html">capítulo 1</a> contó cómo Rosetta 2 tradujo a ARM los programas x86-64 cuando Apple cambió de procesador en 2020. Traducir las instrucciones una por una no bastaba, y la razón está en una línea de la ISA que pocos leen: el <b>modelo de memoria</b> (<i>memory model</i>), las reglas sobre en qué orden ven los demás núcleos las lecturas y escrituras de un núcleo. x86-64 promete un orden casi estricto, llamado <i>total store order</i> (orden total de los almacenamientos): si un núcleo escribe primero un dato y después una marca de «listo», ningún otro núcleo ve la marca antes que el dato. ARM promete menos, y deja al procesador reordenar esos accesos para ganar velocidad. Un programa x86-64 de varios hilos traducido tal cual podía fallar de vez en cuando, sin que ninguna instrucción estuviera mal. Agregar una barrera de memoria (<i>memory barrier</i>, una instrucción que obliga a respetar el orden) después de cada acceso lo habría vuelto lento, así que los chips de Apple traen un modo de hardware que impone el orden de x86 mientras corre código traducido. El contrato no son solo las instrucciones: también lo que promete sobre la memoria.</p></div><div class="ml"><b>En la práctica</b><p><b>Un mismo programa, un binario por ISA.</b> Cuando instalas un paquete de Python con <code>pip</code>, el archivo que baja lleva la ISA en el nombre: <code>win_amd64</code> para Windows en x86-64, <code>macosx_11_0_arm64</code> para un Mac con chip Apple o <code>manylinux_2_17_x86_64</code> y <code>manylinux_2_17_aarch64</code> para Linux. Las apps de Android traen sus bibliotecas en carpetas <code>arm64-v8a</code> y <code>x86_64</code>. El código fuente es uno solo; lo que cambia es el contrato que cumple cada binario. Los equipos que publican software para varias plataformas compilan una vez por ISA y prueban cada versión, porque un error de un compilador para ARM no aparece en x86.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>La <b>ISA</b> es el contrato entre el software y el hardware: define los registros, las instrucciones, su codificación en bits y cómo se ve la memoria, y deja libre cómo se construye el procesador. RV32I, la ISA del computador del curso, tiene 32 registros con <code>x0</code> fijo en cero, instrucciones de 32 bits en seis formatos con los campos siempre en el mismo lugar, acceso a memoria solo con cargas y almacenamientos de <b>base más desplazamiento</b>, y bifurcaciones que comparan y saltan relativas al PC. RISC y CISC son dos respuestas a la misma pregunta, cuánto trabajo debe hacer una instrucción, y hoy conviven: x86-64 por fuera es CISC y por dentro traduce a operaciones de estilo RISC. Como el contrato es el mismo, el programa de la lista, ocho instrucciones y 32 bytes, corre igual en cualquier procesador RISC-V, desde un simulador en el navegador hasta un chip de servidor.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué incluye una ISA y qué deja fuera?</summary><p>Incluye los registros, las instrucciones con su efecto y su codificación, el modelo de memoria y el manejo de errores y del sistema operativo. Deja fuera la microarquitectura: cuántas etapas, cuánta caché o cuántas instrucciones a la vez ejecuta el procesador.</p></details><details><summary>¿Por qué en RISC-V no se puede escribir <code>add a2, a2, 0(a0)</code>?</summary><p>Porque RISC-V es de carga y almacenamiento: las operaciones aritméticas solo toman registros (o un inmediato). Hay que traer el dato con <code>lw</code> a un registro y después sumarlo.</p></details><details><summary>¿Qué formato tiene <code>sw ra, 12(sp)</code> y por qué no puede ser de formato I?</summary><p>Es de formato S. Un almacenamiento no escribe ningún registro, pero necesita dos registros fuente (la base <code>sp</code> y el dato <code>ra</code>); el campo <code>rd</code> de los bits 11 a 7 se usa para la parte baja del inmediato.</p></details><details><summary>Si <code>beq</code> está en <code>0x40</code> y su etiqueta en <code>0x28</code>, ¿qué desplazamiento lleva codificado?</summary><p><code>0x28 − 0x40 = −24</code> bytes. Las bifurcaciones son relativas al PC, así que guardan la distancia, no la dirección.</p></details><details><summary>¿Cuántas instrucciones ejecuta el programa de la lista con una lista vacía (<code>a1 = 0</code>)?</summary><p>Tres: <code>addi a2, x0, 0</code>, el <code>beq</code> que salta a <code>fin</code> y el <code>ebreak</code>. En general son 6n + 3.</p></details><details><summary>¿Cómo se pone el número 0x12345678 en un registro de RV32I?</summary><p>Con dos instrucciones: <code>lui</code> carga los 20 bits altos y <code>addi</code> suma los 12 bajos. Como <code>addi</code> extiende el signo y 0x678 es positivo, basta <code>lui t1, 0x12345</code> y <code>addi t1, t1, 0x678</code>.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la macrofusión (<i>macro-op fusion</i>) y por qué los procesadores x86 juntan un <code>test</code> o un <code>cmp</code> con el salto que lo sigue?<small>Pista: busca «macro-op fusion cmp jcc».</small></li><li>¿Qué es la extensión V de RISC-V y en qué se diferencia su modelo de vectores de largo variable de las instrucciones SIMD de largo fijo, como AVX de x86?<small>Pista: busca «RISC-V vector extension vector length agnostic».</small></li><li>¿Qué es Thumb en ARM, y por qué una ISA de instrucciones de 32 bits quiso tener también instrucciones de 16?</li><li>¿Qué errores de un procesador puede arreglar una actualización de microcódigo y cuáles no, porque están en circuitos cableados, como el error de división del Pentium de 1994?<small>Pista: busca «microcode update limitations Pentium FDIV».</small></li><li>¿Por qué WebAssembly se describe como una ISA para una máquina que no existe?<small>Pista: busca «WebAssembly virtual instruction set architecture».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://riscv.org/specifications/ratified/" target="_blank" rel="noopener">Especificaciones ratificadas de RISC-V <small>el manual oficial de la ISA, con RV32I y todas las extensiones, en inglés</small></a><a class="vid" href="https://godbolt.org" target="_blank" rel="noopener">Compiler Explorer <small>compila C, C++, Rust y otros lenguajes para decenas de ISA y muestra el ensamblador, en el navegador</small></a><a class="vid" href="https://www.felixcloutier.com/x86/" target="_blank" rel="noopener">Referencia de instrucciones x86 de Félix Cloutier <small>cada instrucción de x86-64, sacada de los manuales de Intel, en inglés</small></a><a class="vid" href="https://cs61c.org/" target="_blank" rel="noopener">CS 61C de Berkeley <small>el curso de Great Ideas in Computer Architecture, que enseña RISC-V, con su simulador Venus en el navegador, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="06-lab-1"]');
+const $=id=>raiz.querySelector('#r6l1-'+id);
+/*RV-INICIO*/
+/* RV: ensamblador y simulador mínimo de RV32I para los laboratorios del curso «Arquitectura del computador».
+   Va copiado dentro de la IIFE de cada laboratorio (el motor solo admite <script> en línea). Sin dependencias.
+   - RV.ensamblar(texto) -> {ins:[{pc,m,ops,linea,nl,code,fmt,campos}], etq, error}
+   - RV.estado(mem) -> {r:Int32Array(32), pc, mem:{dir:valor}, fin}
+   - RV.paso(prog, st) ejecuta una instrucción y devuelve {cambio:{reg o mem}, salto, acceso} */
+const RV=(function(){
+  const ABI=['zero','ra','sp','gp','tp','t0','t1','t2','s0','s1','a0','a1','a2','a3','a4','a5','a6','a7','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','t3','t4','t5','t6'];
+  const REG={};ABI.forEach((n,i)=>{REG[n]=i;REG['x'+i]=i;});REG.fp=8;
+  const R={add:[0,0],sub:[0,32],sll:[1,0],slt:[2,0],sltu:[3,0],xor:[4,0],srl:[5,0],sra:[5,32],or:[6,0],and:[7,0]};
+  const IA={addi:0,slti:2,sltiu:3,xori:4,ori:6,andi:7};
+  const SH={slli:[1,0],srli:[5,0],srai:[5,32]};
+  const BR={beq:0,bne:1,blt:4,bge:5,bltu:6,bgeu:7};
+  const hex=(v,n)=>(v>>>0).toString(16).toUpperCase().padStart(n||8,'0');
+  function num(s){s=String(s).trim().toLowerCase();let neg=false;if(s[0]==='-'){neg=true;s=s.slice(1);}else if(s[0]==='+')s=s.slice(1);
+    if(!/^(0x[0-9a-f]+|[0-9]+)$/.test(s))return NaN;const v=s.startsWith('0x')?parseInt(s,16):parseInt(s,10);return neg?-v:v;}
+  function reg(s){const k=String(s||'').trim().toLowerCase();if(!(k in REG))throw 'registro desconocido «'+s+'»';return REG[k];}
+  function memop(s){const m=/^\s*([-+]?(?:0x[0-9a-fA-F]+|\d+))?\s*\(\s*([a-z0-9]+)\s*\)\s*$/i.exec(s||'');
+    if(!m)throw 'se esperaba desplazamiento(registro), como 0(a0); llegó «'+(s||'')+'»';return [m[1]?num(m[1]):0,reg(m[2])];}
+  function expandir(m,o){
+    switch(m){
+      case 'j':return ['jal',['x0',o[0]]];
+      case 'mv':return ['addi',[o[0],o[1],'0']];
+      case 'li':return ['addi',[o[0],'x0',o[1]]];
+      case 'neg':return ['sub',[o[0],'x0',o[1]]];
+      case 'ret':return ['jalr',['x0','0(ra)']];
+      case 'nop':return ['addi',['x0','x0','0']];
+      case 'ble':return ['bge',[o[1],o[0],o[2]]];
+      case 'bgt':return ['blt',[o[1],o[0],o[2]]];
+      case 'beqz':return ['beq',[o[0],'x0',o[1]]];
+      case 'bnez':return ['bne',[o[0],'x0',o[1]]];
+      case 'call':return ['jal',['ra',o[0]]];
+    }
+    if(m==='jal'&&o.length===1)return ['jal',['ra',o[0]]];
+    return [m,o];
+  }
+  function nops(o,k,m){if(o.length!==k)throw m+' lleva '+k+' operando'+(k>1?'s':'')+', separados por comas';}
+  function imm12(v,m){if(isNaN(v))throw 'el inmediato de '+m+' no es un número';if(v<-2048||v>2047)throw 'el inmediato de '+m+' debe estar entre −2048 y 2047 (12 bits con signo)';return v&0xFFF;}
+  function destino(t,etq,pc,m){if(t in etq)return etq[t]-pc;const v=num(t);if(isNaN(v))throw 'etiqueta desconocida «'+t+'» en '+m;return v;}
+  /* Codifica una instrucción. Devuelve {code, fmt, campos:[{n:nombre, a:bit alto, b:bit bajo, v:valor, c:clase}]}. */
+  function codificar(m0,o0,pc,etq){
+    const [m,o]=expandir(m0,o0);
+    const C=(n,a,b,v,c)=>({n,a,b,v,c});
+    if(m in R){nops(o,3,m);const [f3,f7]=R[m],rd=reg(o[0]),r1=reg(o[1]),r2=reg(o[2]);
+      return {code:((f7<<25)|(r2<<20)|(r1<<15)|(f3<<12)|(rd<<7)|0x33)>>>0,fmt:'R',campos:[C('funct7',31,25,f7,'f'),C('rs2',24,20,r2,'s'),C('rs1',19,15,r1,'s'),C('funct3',14,12,f3,'f'),C('rd',11,7,rd,'d'),C('opcode',6,0,0x33,'o')]};}
+    if(m in IA){nops(o,3,m);const rd=reg(o[0]),r1=reg(o[1]),i=imm12(num(o[2]),m);
+      return {code:((i<<20)|(r1<<15)|(IA[m]<<12)|(rd<<7)|0x13)>>>0,fmt:'I',campos:[C('imm[11:0]',31,20,i,'i'),C('rs1',19,15,r1,'s'),C('funct3',14,12,IA[m],'f'),C('rd',11,7,rd,'d'),C('opcode',6,0,0x13,'o')]};}
+    if(m in SH){nops(o,3,m);const [f3,f7]=SH[m],rd=reg(o[0]),r1=reg(o[1]),s=num(o[2]);if(!(s>=0&&s<32))throw 'el desplazamiento de '+m+' va de 0 a 31';
+      return {code:((f7<<25)|(s<<20)|(r1<<15)|(f3<<12)|(rd<<7)|0x13)>>>0,fmt:'I',campos:[C('funct7',31,25,f7,'f'),C('shamt',24,20,s,'i'),C('rs1',19,15,r1,'s'),C('funct3',14,12,f3,'f'),C('rd',11,7,rd,'d'),C('opcode',6,0,0x13,'o')]};}
+    if(m==='lw'||m==='jalr'){nops(o,2,m);const rd=reg(o[0]),[v,r1]=memop(o[1]),i=imm12(v,m),op=m==='lw'?0x03:0x67,f3=m==='lw'?2:0;
+      return {code:((i<<20)|(r1<<15)|(f3<<12)|(rd<<7)|op)>>>0,fmt:'I',campos:[C('imm[11:0]',31,20,i,'i'),C('rs1',19,15,r1,'s'),C('funct3',14,12,f3,'f'),C('rd',11,7,rd,'d'),C('opcode',6,0,op,'o')]};}
+    if(m==='sw'){nops(o,2,m);const r2=reg(o[0]),[v,r1]=memop(o[1]),i=imm12(v,m);
+      return {code:(((i>>5)<<25)|(r2<<20)|(r1<<15)|(2<<12)|((i&31)<<7)|0x23)>>>0,fmt:'S',campos:[C('imm[11:5]',31,25,i>>5,'i'),C('rs2',24,20,r2,'s'),C('rs1',19,15,r1,'s'),C('funct3',14,12,2,'f'),C('imm[4:0]',11,7,i&31,'i'),C('opcode',6,0,0x23,'o')]};}
+    if(m in BR){nops(o,3,m);const r1=reg(o[0]),r2=reg(o[1]),off=destino(o[2],etq,pc,m);
+      if(off%2||off<-4096||off>4094)throw 'el salto de '+m+' queda fuera de alcance (±4 KiB, par)';const x=off&0x1FFF;
+      const hi=(((x>>12)&1)<<6)|((x>>5)&0x3F),lo=(((x>>1)&0xF)<<1)|((x>>11)&1);
+      return {code:((hi<<25)|(r2<<20)|(r1<<15)|(BR[m]<<12)|(lo<<7)|0x63)>>>0,fmt:'B',off,campos:[C('imm[12|10:5]',31,25,hi,'i'),C('rs2',24,20,r2,'s'),C('rs1',19,15,r1,'s'),C('funct3',14,12,BR[m],'f'),C('imm[4:1|11]',11,7,lo,'i'),C('opcode',6,0,0x63,'o')]};}
+    if(m==='jal'){nops(o,2,m);const rd=reg(o[0]),off=destino(o[1],etq,pc,m);
+      if(off%2||off<-(1<<20)||off>=(1<<20))throw 'el salto de jal queda fuera de alcance (±1 MiB, par)';const x=off&0x1FFFFF;
+      const im=(((x>>20)&1)<<19)|(((x>>1)&0x3FF)<<9)|(((x>>11)&1)<<8)|((x>>12)&0xFF);
+      return {code:((im<<12)|(rd<<7)|0x6F)>>>0,fmt:'J',off,campos:[C('imm[20|10:1|11|19:12]',31,12,im,'i'),C('rd',11,7,rd,'d'),C('opcode',6,0,0x6F,'o')]};}
+    if(m==='lui'||m==='auipc'){nops(o,2,m);const rd=reg(o[0]),v=num(o[1]);if(isNaN(v)||v<0||v>0xFFFFF)throw 'el inmediato de '+m+' va de 0 a 0xFFFFF (20 bits)';const op=m==='lui'?0x37:0x17;
+      return {code:((v<<12)|(rd<<7)|op)>>>0,fmt:'U',campos:[C('imm[31:12]',31,12,v,'i'),C('rd',11,7,rd,'d'),C('opcode',6,0,op,'o')]};}
+    if(m==='ebreak'||m==='ecall'){nops(o,0,m);const i=m==='ebreak'?1:0;
+      return {code:((i<<20)|0x73)>>>0,fmt:'I',campos:[C('imm[11:0]',31,20,i,'i'),C('rs1',19,15,0,'s'),C('funct3',14,12,0,'f'),C('rd',11,7,0,'d'),C('opcode',6,0,0x73,'o')]};}
+    throw 'instrucción desconocida «'+m0+'» (este simulador entiende la base RV32I sin bytes ni medias palabras)';
+  }
+  function ensamblar(texto){
+    const ins=[],etq={};let pc=0;const lineas=String(texto).split('\n');
+    try{
+      lineas.forEach((l,k)=>{let s=l.split('#')[0].trim();
+        let mm;while((mm=/^([A-Za-z_][\w.]*)\s*:/.exec(s))){if(mm[1] in etq)throw {k,e:'la etiqueta «'+mm[1]+'» se repite'};etq[mm[1]]=pc;s=s.slice(mm[0].length).trim();}
+        if(!s)return;const p=s.split(/\s+/);const m=p.shift().toLowerCase();const ops=p.length?s.slice(m.length).split(',').map(x=>x.trim()).filter(x=>x!==''):[];
+        ins.push({pc,m,ops,linea:l.trim(),nl:k+1});pc+=4;});
+      ins.forEach(i=>{try{Object.assign(i,codificar(i.m,i.ops,i.pc,etq));}catch(e){throw {k:i.nl-1,e:String(e)};}});
+    }catch(e){return {ins:[],etq:{},error:'Línea '+(e.k+1)+': '+(e.e||e)};}
+    if(!ins.length)return {ins:[],etq:{},error:'No hay instrucciones.'};
+    return {ins,etq,error:null};
+  }
+  function estado(mem,regs){const st={r:new Int32Array(32),pc:0,mem:Object.assign({},mem||{}),fin:false,n:0};
+    if(regs)for(const k in regs)st.r[REG[k]]=regs[k];return st;}
+  /* Ejecuta una instrucción. Devuelve {reg, mem, salto, acceso} para pintar lo que cambió. */
+  function paso(prog,st){
+    if(st.fin)return null;const i=prog.ins.find(x=>x.pc===st.pc);
+    if(!i){st.fin=true;st.error='el contador de programa (0x'+hex(st.pc,2)+') no apunta a ninguna instrucción';return {error:st.error};}
+    const [m,o]=expandir(i.m,i.ops);const r=st.r;let npc=st.pc+4;const ev={ins:i};
+    const W=(k,v)=>{if(k!==0){r[k]=v|0;ev.reg=k;}};
+    const ld=a=>{if(a&3)throw 'dirección 0x'+hex(a,3)+' no alineada a 4 bytes';return st.mem[a]|0;};
+    try{
+      if(m in R){const a=r[reg(o[1])],b=r[reg(o[2])];let v;
+        switch(m){case 'add':v=a+b;break;case 'sub':v=a-b;break;case 'and':v=a&b;break;case 'or':v=a|b;break;case 'xor':v=a^b;break;
+          case 'slt':v=a<b?1:0;break;case 'sltu':v=(a>>>0)<(b>>>0)?1:0;break;case 'sll':v=a<<(b&31);break;case 'srl':v=a>>>(b&31);break;case 'sra':v=a>>(b&31);break;}
+        W(reg(o[0]),v);}
+      else if(m in IA){const a=r[reg(o[1])],x=num(o[2]);let v;
+        switch(m){case 'addi':v=a+x;break;case 'slti':v=a<x?1:0;break;case 'sltiu':v=(a>>>0)<(x>>>0)?1:0;break;case 'xori':v=a^x;break;case 'ori':v=a|x;break;case 'andi':v=a&x;break;}
+        W(reg(o[0]),v);}
+      else if(m in SH){const a=r[reg(o[1])],s=num(o[2]);W(reg(o[0]),m==='slli'?a<<s:m==='srli'?a>>>s:a>>s);}
+      else if(m==='lw'){const [x,b]=memop(o[1]);const a=(r[b]+x)|0;W(reg(o[0]),ld(a));ev.acceso={tipo:'lee',dir:a};}
+      else if(m==='sw'){const [x,b]=memop(o[1]);const a=(r[b]+x)|0;if(a&3)throw 'dirección 0x'+hex(a,3)+' no alineada a 4 bytes';st.mem[a]=r[reg(o[0])];ev.mem=a;ev.acceso={tipo:'escribe',dir:a};}
+      else if(m in BR){const a=r[reg(o[0])],b=r[reg(o[1])];let ok;
+        switch(m){case 'beq':ok=a===b;break;case 'bne':ok=a!==b;break;case 'blt':ok=a<b;break;case 'bge':ok=a>=b;break;case 'bltu':ok=(a>>>0)<(b>>>0);break;case 'bgeu':ok=(a>>>0)>=(b>>>0);break;}
+        if(ok){npc=st.pc+i.off;ev.salto=true;}else ev.salto=false;}
+      else if(m==='jal'){W(reg(o[0]),st.pc+4);npc=st.pc+i.off;ev.salto=true;}
+      else if(m==='jalr'){const [x,b]=memop(o[1]);const t=(r[b]+x)&~1;W(reg(o[0]),st.pc+4);npc=t;ev.salto=true;}
+      else if(m==='lui'){W(reg(o[0]),num(o[1])<<12);}
+      else if(m==='auipc'){W(reg(o[0]),st.pc+(num(o[1])<<12));}
+      else if(m==='ebreak'||m==='ecall'){st.fin=true;st.n++;ev.fin=true;return ev;}
+    }catch(e){st.fin=true;st.error=String(e);ev.error=st.error;return ev;}
+    r[0]=0;st.pc=npc>>>0;st.n++;return ev;
+  }
+  return {ABI,REG,hex,ensamblar,estado,paso,codificar};
+})();
+/*RV-FIN*/
+const EJ={
+  lista:{mem:'lista',txt:'        addi a2, x0, 0      # total = 0\nbucle:  beq  a1, x0, fin    # si no quedan, terminar\n        lw   t0, 0(a0)      # t0 = lista[i]\n        add  a2, a2, t0     # total += t0\n        addi a0, a0, 4      # siguiente palabra\n        addi a1, a1, -1     # queda uno menos\n        j    bucle          # volver\nfin:    ebreak'},
+  abs:{mem:'menos6',txt:'# if (x < 0) x = -x;   con x en la dirección 0x100\n        lw   t0, 0x100(x0)  # t0 = x\n        bge  t0, x0, listo  # si x >= 0, saltar el bloque\n        sub  t0, x0, t0     # x = 0 - x\nlisto:  sw   t0, 0x100(x0)  # guardar x\n        ebreak'},
+  carga:{mem:'lista',txt:'# suma los dos primeros números y guarda el resultado después de la lista\n        lw   t0, 0(a0)      # t0 = lista[0]\n        lw   t1, 4(a0)      # t1 = lista[1]\n        add  t2, t0, t1     # t2 = t0 + t1\n        sw   t2, 20(a0)     # memoria[a0 + 20] = t2\n        ebreak'},
+  lui:{mem:'lista',txt:'# 0x12345678 no cabe en 12 bits: se arma en dos pasos\n        lui  t1, 0x12345    # t1 = 0x12345000\n        addi t1, t1, 0x678  # t1 = 0x12345678\n        ebreak'},
+  libre:{mem:'lista',txt:''}
+};
+const LISTA=[3,7,1,9,5];
+let prog=null,st=null,sel=null,ultimo=null,cambio={},lectura={};
+function memInicial(tipo){const m={};if(tipo==='menos6')m[0x100]=-6;else LISTA.forEach((v,i)=>m[0x100+4*i]=v);return m;}
+const nf=v=>String(v).replace('-','−');
+const hx=(v,n)=>'0x'+RV.hex(v,n||8);
+function nombre(k){return RV.ABI[k]+' (x'+k+')';}
+function reiniciar(){
+  const ej=EJ[$('ej').value]||EJ.lista;
+  st=RV.estado(memInicial(ej.mem),{a0:0x100,a1:+$('n').value});cambio={};lectura={};ultimo=null;
+}
+function ensamblar(silencio){
+  prog=RV.ensamblar($('src').value);reiniciar();
+  if(prog.error){sel=null;pintar('<span class="warn">'+prog.error+'</span><span>Corrige la línea y vuelve a pulsar «Ensamblar».</span>');return;}
+  sel=prog.ins[0];
+  if(!silencio)pintar('<span>Ensamblado: '+prog.ins.length+' instrucciones, '+(prog.ins.length*4)+' bytes desde la dirección 0x00. Toca una fila para ver sus bits, o pulsa «Paso».</span>');
+  else pintar();
+}
+function describir(ev,antes){
+  const i=ev.ins,txt='<b>'+hx(i.pc,2)+'</b> '+i.linea.replace(/#.*$/,'').replace(/^\s*[A-Za-z_][\w.]*\s*:\s*/,'').trim();
+  if(ev.error)return '<span class="warn">'+txt+': '+ev.error+'.</span>';
+  if(ev.fin)return '<span class="ok">'+txt+': fin del programa. Ejecutó '+st.n+' instrucciones.</span>';
+  let s=txt+': ';
+  if(ev.acceso&&ev.acceso.tipo==='lee')s+='lee la palabra de '+hx(ev.acceso.dir,3)+' y la deja en '+nombre(ev.reg)+' = '+nf(st.r[ev.reg])+'. ';
+  else if(ev.acceso)s+='escribe '+nf(st.mem[ev.mem])+' en la dirección '+hx(ev.mem,3)+'. ';
+  else if(ev.salto===true)s+='salta a '+hx(st.pc,2)+(i.off!==undefined?' ('+(i.off>0?'+':'−')+Math.abs(i.off)+' bytes)':'')+'. ';
+  else if(ev.salto===false)s+='la condición no se cumple: no salta, sigue en '+hx(st.pc,2)+'. ';
+  else if(ev.reg!==undefined)s+=nombre(ev.reg)+' pasó de '+nf(antes)+' a '+nf(st.r[ev.reg])+'. ';
+  else s+='no cambia nada (escribir en x0 se descarta). ';
+  return '<span>'+s+'</span>';
+}
+function paso(){
+  if(!prog||prog.error){ensamblar(true);if(!prog||prog.error)return;}
+  if(st.fin){pintar('<span>El programa ya terminó. Pulsa «Reiniciar» para correrlo otra vez.</span>');return;}
+  const pcAntes=st.pc;const i0=prog.ins.find(x=>x.pc===pcAntes);
+  const antes=i0?Array.from(st.r):null;
+  const ev=RV.paso(prog,st);if(!ev)return;
+  cambio={};lectura={};
+  if(ev.reg!==undefined)cambio['r'+ev.reg]=1;
+  if(ev.mem!==undefined)cambio['m'+ev.mem]=1;
+  if(ev.acceso&&ev.acceso.tipo==='lee')lectura['m'+ev.acceso.dir]=1;
+  if(ev.ins)sel=ev.ins;
+  pintar(describir(ev,antes&&ev.reg!==undefined?antes[ev.reg]:0)+(st.fin?'':'<span>Siguiente: '+hx(st.pc,2)+'. Instrucciones ejecutadas: '+st.n+'.</span>'));
+}
+function todo(){
+  if(!prog||prog.error){ensamblar(true);if(!prog||prog.error)return;}
+  if(st.fin)reiniciar();
+  let k=0,ev=null;while(!st.fin&&k<2000){ev=RV.paso(prog,st);k++;}
+  cambio={};lectura={};
+  let msg;
+  if(!st.fin)msg='<span class="warn">Se detuvo después de 2.000 instrucciones: ¿un ciclo que nunca termina?</span>';
+  else if(st.error)msg='<span class="warn">Error en '+hx(st.pc,2)+': '+st.error+'.</span>';
+  else msg='<span class="ok">Fin: ejecutó '+st.n+' instrucciones.</span><span>a2 = '+nf(st.r[12])+', t0 = '+nf(st.r[5])+'. Mira los registros y la memoria: lo que no es cero quedó así al terminar.</span>';
+  if(ev&&ev.ins)sel=ev.ins;
+  pintar(msg);
+}
+function pintarBits(){
+  const b=$('bits'),c=$('campos');b.innerHTML='';c.innerHTML='';
+  if(!sel){$('ins').textContent='—';return;}
+  $('ins').textContent=sel.linea.replace(/#.*$/,'').trim()+'  →  '+hx(sel.code)+'  (formato '+sel.fmt+')';
+  const bits=(sel.code>>>0).toString(2).padStart(32,'0');
+  for(let k=31;k>=0;k--){const f=sel.campos.find(x=>k<=x.a&&k>=x.b);const s=document.createElement('span');s.textContent=bits[31-k];s.className='k-'+(f?f.c:'o');s.title=(f?f.n:'')+' · bit '+k;b.appendChild(s);}
+  sel.campos.forEach(f=>{const w=f.a-f.b+1;const sp=document.createElement('span');sp.className='k-'+f.c;
+    let t=f.n+' = '+bits.slice(31-f.a,32-f.b);if(f.c==='d'||f.c==='s')t+=' = '+RV.ABI[f.v];else if(w<=7||f.c==='f')t+=' = '+f.v;sp.textContent=t;c.appendChild(sp);});
+  if(sel.off!==undefined){const sp=document.createElement('span');sp.className='k-i';sp.textContent='salto = '+(sel.off>0?'+':'−')+Math.abs(sel.off)+' bytes → '+hx(sel.pc+sel.off,2);c.appendChild(sp);}
+}
+function pintar(msg){
+  const t=$('lst');t.innerHTML='';
+  if(prog&&!prog.error)prog.ins.forEach(i=>{const tr=document.createElement('tr');tr.tabIndex=0;
+    if(st&&!st.fin&&i.pc===st.pc)tr.className='pc';if(sel===i)tr.className+=' sel';
+    const s=i.linea.replace(/#.*$/,'').trim();
+    tr.innerHTML='<td>'+RV.hex(i.pc,2)+'</td><td>'+RV.hex(i.code)+'</td><td>'+i.fmt+'</td><td></td>';tr.lastChild.textContent=s;
+    const elegir=()=>{sel=i;pintar();};tr.addEventListener('click',elegir);tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();elegir();}});
+    t.appendChild(tr);});
+  pintarBits();
+  const R=$('regs');R.innerHTML='';
+  for(let k=0;k<32;k++){const v=st?st.r[k]:0;const d=document.createElement('div');
+    d.className=(cambio['r'+k]?'cambio':'')+(v===0?' cero':'');d.title='x'+k+' = '+hx(v);
+    d.innerHTML='<b></b><span></span>';d.firstChild.textContent=RV.ABI[k];d.lastChild.textContent=Math.abs(v)>=256&&v>0?hx(v,3):nf(v);R.appendChild(d);}
+  const M=$('mem');M.innerHTML='';
+  for(let a=0x100;a<=0x118;a+=4){const v=st?(st.mem[a]|0):0;const d=document.createElement('div');d.className=cambio['m'+a]?'cambio':(lectura['m'+a]?'lee':'');
+    d.innerHTML='<span></span><b></b>';d.firstChild.textContent=hx(a,3);d.lastChild.textContent=nf(v);M.appendChild(d);}
+  if(msg!==undefined)$('out').innerHTML=msg;
+}
+function cargarEjemplo(){const ej=EJ[$('ej').value]||EJ.lista;$('src').value=ej.txt;$('src').rows=Math.max(6,ej.txt.split('\n').length+1);
+  if(!ej.txt){prog=null;sel=null;reiniciar();pintar('<span>Escribe instrucciones, por ejemplo <code>addi t0, x0, 7</code>, y pulsa «Ensamblar».</span>');return;}
+  ensamblar();}
+$('ej').addEventListener('change',cargarEjemplo);
+$('n').addEventListener('change',()=>{if(prog&&!prog.error){reiniciar();pintar('<span>a1 empieza en '+$('n').value+'. Pulsa «Paso» o «Ejecutar todo».</span>');}});
+$('ens').addEventListener('click',()=>ensamblar());
+$('paso').addEventListener('click',paso);
+$('todo').addEventListener('click',todo);
+$('rein').addEventListener('click',()=>{if(!prog||prog.error){ensamblar();return;}reiniciar();sel=prog.ins[0];pintar('<span>Registros y memoria como al principio: a0 = 0x100, a1 = '+$('n').value+'.</span>');});
+$('src').addEventListener('input',()=>{if(prog)$('out').innerHTML='<span>Cambiaste el programa: pulsa «Ensamblar» para traducirlo de nuevo.</span>';});
+cargarEjemplo();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="06-lab-2"]');
+const $=id=>raiz.querySelector('#r6l2-'+id);
+/* Codificaciones: RISC-V con el ensamblador del curso; x86-64 y la versión de gcc 14.2 -O2, de Compiler Explorer.
+   Cada fila: [bytes, instrucción, veces(n), lee memoria ('m' dato, 'p' pila)] */
+const uno=()=>1,n0=n=>n,n1=n=>n+1,si=n=>n>0?1:0,no=n=>n>0?0:1,nunca=()=>0;
+const V={
+  curso:{rv:[['00000613','addi a2, x0, 0',uno],['00058C63','beq a1, x0, fin',n1],['00052283','lw t0, 0(a0)',n0,'m'],['00560633','add a2, a2, t0',n0],['00450513','addi a0, a0, 4',n0],['FFF58593','addi a1, a1, -1',n0],['FEDFF06F','j bucle',n0],['00100073','ebreak',uno]],
+         x86:[['31 C0','xor eax, eax',uno],['85 F6','test esi, esi',n1],['74 0A','je fin',n1],['03 07','add eax, [rdi]',n0,'m'],['48 83 C7 04','add rdi, 4',n0],['FF CE','dec esi',n0],['EB F2','jmp bucle',n0],['CC','int3',uno]],
+         nota:'Las dos versiones siguen la misma forma: preguntar arriba y volver con un salto.'},
+  rotado:{rv:[['00000613','addi a2, x0, 0',uno],['00058C63','beq a1, x0, fin',uno],['00052283','lw t0, 0(a0)',n0,'m'],['00560633','add a2, a2, t0',n0],['00450513','addi a0, a0, 4',n0],['FFF58593','addi a1, a1, -1',n0],['FE0598E3','bne a1, x0, bucle',n0],['00100073','ebreak',uno]],
+          x86:[['31 C0','xor eax, eax',uno],['85 F6','test esi, esi',uno],['74 0A','je fin',uno],['03 07','add eax, [rdi]',n0,'m'],['48 83 C7 04','add rdi, 4',n0],['FF CE','dec esi',n0],['75 F6','jne bucle',n0],['CC','int3',uno]],
+          nota:'Al poner la pregunta abajo, cada vuelta se ahorra un salto. En x86-64, dec deja encendida la bandera cero y jne la usa: no hace falta un test.'},
+  gcc:{rv:[['02B05463','ble a1, zero, .L4',uno],['00259593','slli a1, a1, 2',si],['00050793','mv a5, a0',si],['00B506B3','add a3, a0, a1',si],['00000513','li a0, 0',si],['0007A703','lw a4, 0(a5)',n0,'m'],['00478793','addi a5, a5, 4',n0],['00E50533','add a0, a0, a4',n0],['FED79AE3','bne a5, a3, .L3',n0],['00008067','ret',si],['00000513','li a0, 0',no],['00008067','ret',no]],
+       x86:[['85 F6','test esi, esi',uno],['7E 1C','jle .L4',uno],['48 63 F6','movsxd rsi, esi',si],['31 C0','xor eax, eax',si],['48 8D 14 B7','lea rdx, [rdi+rsi*4]',si],['0F 1F 00','nop (alinear el ciclo)',si],['03 07','add eax, [rdi]',n0,'m'],['48 83 C7 04','add rdi, 4',n0],['48 39 D7','cmp rdi, rdx',n0],['75 F5','jne .L3',n0],['C3','ret',si,'p'],['0F 1F 40 00','nop (relleno)',nunca],['31 C0','xor eax, eax',no],['C3','ret',no,'p']],
+       nota:'gcc calcula la dirección final y compara punteros, así el ciclo no lleva contador. El ret de x86-64 lee la dirección de retorno de la pila (una lectura más); el de RISC-V la toma del registro ra, como verás en el capítulo 7.'}
+};
+const largo=h=>h.indexOf(' ')<0?h.length/2:h.split(' ').length;
+const nf=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+function medir(L,n){let ins=0,cod=0,lei=0,dat=0;L.forEach(f=>{const v=f[2](n),b=largo(f[0]);ins+=v;cod+=b;lei+=v*b;if(f[3])dat+=v;});return {ins,cod,lei,dat};}
+function tabla(t,L,n){t.innerHTML='';L.forEach(f=>{const v=f[2](n);const tr=document.createElement('tr');tr.className=(v===0?'cero':'')+(f[3]?' mem':'');
+  tr.innerHTML='<td></td><td></td><td class="n"></td>';tr.children[0].textContent=f[0];tr.children[1].textContent=f[1];tr.children[2].textContent='× '+v;t.appendChild(tr);});}
+function barra(nombre,a,b){const m=Math.max(a,b,1);
+  return '<div class="r6l2-m"><b>'+nombre+'</b><div class="r6l2-fila"><span>RISC-V</span><div class="r6l2-pista"><i class="rv" style="width:'+(a/m*100)+'%"></i></div><span>'+nf(a)+'</span></div>'+
+    '<div class="r6l2-fila"><span>x86-64</span><div class="r6l2-pista"><i class="x86" style="width:'+(b/m*100)+'%"></i></div><span>'+nf(b)+'</span></div></div>';}
+function quien(a,b,menos){if(a===b)return 'empatan';return (a<b)===menos?'gana RISC-V':'gana x86-64';}
+function pintar(){
+  const v=V[$('v').value]||V.curso,n=+$('n').value;$('no').textContent=n;
+  tabla($('trv'),v.rv,n);tabla($('tx86'),v.x86,n);
+  const a=medir(v.rv,n),b=medir(v.x86,n);
+  $('barras').innerHTML=barra('Instrucciones ejecutadas',a.ins,b.ins)+barra('Bytes de código (el programa guardado)',a.cod,b.cod)+barra('Bytes de instrucciones leídos al ejecutar',a.lei,b.lei)+barra('Lecturas de datos en memoria',a.dat,b.dat);
+  $('out').innerHTML='<span>Con n = '+n+': RISC-V ejecuta <b>'+a.ins+'</b> instrucciones y x86-64 <b>'+b.ins+'</b> ('+quien(a.ins,b.ins,true)+'). El código ocupa '+a.cod+' bytes en RISC-V y '+b.cod+' en x86-64, que lee '+nf(b.lei)+' bytes de instrucciones contra '+nf(a.lei)+'. Lecturas de datos: '+a.dat+' y '+b.dat+'.</span><span>'+v.nota+'</span>';
+}
+$('v').addEventListener('change',pintar);
+$('n').addEventListener('input',pintar);
+pintar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multinúcleo y energía · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="multinucleo-y-energia">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 14 DE 14</span><h1>Muchos núcleos, aceleradores y energía</h1><p class="lede">El computador del curso tiene un solo núcleo, segmentado y con caché. El chip de tu equipo tiene varios, de dos tamaños, junto a un procesador gráfico y quizás un acelerador de inteligencia artificial, y todos comparten un presupuesto de vatios que no se puede pasar. Este capítulo cuenta por qué los procesadores dejaron de subir de frecuencia hacia 2005, de dónde sale la potencia que consume un chip y cómo se reparte ese presupuesto entre núcleos grandes, núcleos pequeños y aceleradores.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>La ley de Moore y el fin de la escala de Dennard: por qué la frecuencia dejó de subir</h2><div class="prose"><p>El computador del curso se armó desde una compuerta NAND hasta un procesador RV32I (la base de enteros de 32 bits de RISC-V, <i>RISC-V 32-bit Integer</i>) segmentado en cinco etapas y con caché. Le falta lo que distingue a un chip de hoy: no tiene uno sino varios núcleos, y lo que limita su diseño ya no es cuántos transistores caben, sino cuánta energía se puede gastar sin derretirlo.</p></div><div class="analogia"><b>Imagínalo así</b><p>Una cocina de restaurante crece. Durante años, el dueño contrata a un solo cocinero cada vez más rápido, y cada nuevo cocinero gasta lo mismo en gas que el anterior aunque cocine el doble. Un día eso se acaba: el siguiente cocinero más rápido necesitaría tanto fuego que la cocina se recalienta. Desde entonces el dueño contrata más cocineros normales, uno por fogón, y algunos especialistas que solo hacen pan o solo hacen postres, mucho mejor que cualquiera. El límite ya no es el espacio de la cocina, sino cuánto calor aguanta.</p></div><div class="prose"><p>La <b>ley de Moore</b> (<i>Moore's law</i>) del <a href="01-que-hay-dentro.html">capítulo 1</a>, los transistores por chip duplicándose cada dos años, explica de dónde salieron los transistores. Lo que no dice es cuánta energía gasta cada uno, y eso fue lo que cambió hacia 2005.</p><p>Lo que hizo valiosos a esos transistores fue otra regla, publicada en 1974 por Robert Dennard y sus colegas de IBM. La <b>escala de Dennard</b> (<i>Dennard scaling</i>) dice que si todas las dimensiones de un transistor se achican por un factor <span class="math">k</span> y el voltaje también baja por <span class="math">k</span>, el transistor conmuta <span class="math">k</span> veces más rápido, gasta <span class="math">1/k^2</span> de la potencia y ocupa <span class="math">1/k^2</span> del área. En la misma superficie caben <span class="math">k^2</span> transistores más, cada uno más rápido, y <b>la potencia por milímetro cuadrado no cambia</b>. Durante treinta años, cada generación de fábrica trajo más transistores, más frecuencia y el mismo calor.</p></div><figure class="fig fig-comparacion" id="14-diagrama-1"><div class="lienzo"><svg viewBox="0 0 880 450" style="min-width:700px" role="img" aria-label="Gráfico en escala logarítmica de 1970 a 2021 con cinco series de procesadores comerciales: transistores en miles, rendimiento de un hilo en SPECint, frecuencia en MHz, potencia en vatios y núcleos lógicos. Los transistores suben sin pausa hasta decenas de miles de millones. La frecuencia y la potencia suben hasta mediados de los 2000 y luego se aplanan; el rendimiento de un hilo crece más despacio desde entonces; los núcleos son 1 hasta 2005 y luego crecen. Una franja marca 2005. Datos de Karl Rupp, CC BY 4.0." xmlns="http://www.w3.org/2000/svg">
+
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">50 AÑOS DE MICROPROCESADORES (ESCALA LOGARÍTMICA)</text>
+<rect x="491.3" y="40.0" width="23.8" height="360.0" rx="0" class="c-fis apagado"/>
+<text x="503.3" y="54.0" class="t t-xs t-b" text-anchor="middle">2005</text>
+<line x1="80.0" y1="400.0" x2="700.0" y2="400.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="404.0" class="t t-xs t-mono" text-anchor="end">0,1</text>
+<line x1="80.0" y1="360.0" x2="700.0" y2="360.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="364.0" class="t t-xs t-mono" text-anchor="end">1</text>
+<line x1="80.0" y1="320.0" x2="700.0" y2="320.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="324.0" class="t t-xs t-mono" text-anchor="end">10</text>
+<line x1="80.0" y1="280.0" x2="700.0" y2="280.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="284.0" class="t t-xs t-mono" text-anchor="end">100</text>
+<line x1="80.0" y1="240.0" x2="700.0" y2="240.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="244.0" class="t t-xs t-mono" text-anchor="end">1.000</text>
+<line x1="80.0" y1="200.0" x2="700.0" y2="200.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="204.0" class="t t-xs t-mono" text-anchor="end">10⁴</text>
+<line x1="80.0" y1="160.0" x2="700.0" y2="160.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="164.0" class="t t-xs t-mono" text-anchor="end">10⁵</text>
+<line x1="80.0" y1="120.0" x2="700.0" y2="120.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="124.0" class="t t-xs t-mono" text-anchor="end">10⁶</text>
+<line x1="80.0" y1="80.0" x2="700.0" y2="80.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="84.0" class="t t-xs t-mono" text-anchor="end">10⁷</text>
+<line x1="80.0" y1="40.0" x2="700.0" y2="40.0" class="ln" style="stroke-width:.5;stroke-dasharray:2 4"/>
+<text x="72.0" y="44.0" class="t t-xs t-mono" text-anchor="end">10⁸</text>
+<line x1="80.0" y1="400.0" x2="80.0" y2="405.0" class="ln"/>
+<text x="80.0" y="418.0" class="t t-xs t-mono" text-anchor="middle">1970</text>
+<line x1="199.2" y1="400.0" x2="199.2" y2="405.0" class="ln"/>
+<text x="199.2" y="418.0" class="t t-xs t-mono" text-anchor="middle">1980</text>
+<line x1="318.5" y1="400.0" x2="318.5" y2="405.0" class="ln"/>
+<text x="318.5" y="418.0" class="t t-xs t-mono" text-anchor="middle">1990</text>
+<line x1="437.7" y1="400.0" x2="437.7" y2="405.0" class="ln"/>
+<text x="437.7" y="418.0" class="t t-xs t-mono" text-anchor="middle">2000</text>
+<line x1="556.9" y1="400.0" x2="556.9" y2="405.0" class="ln"/>
+<text x="556.9" y="418.0" class="t t-xs t-mono" text-anchor="middle">2010</text>
+<line x1="676.2" y1="400.0" x2="676.2" y2="405.0" class="ln"/>
+<text x="676.2" y="418.0" class="t t-xs t-mono" text-anchor="middle">2020</text>
+<line x1="80.0" y1="400.0" x2="700.0" y2="400.0" class="ln"/>
+<line x1="80.0" y1="40.0" x2="80.0" y2="400.0" class="ln"/>
+<circle cx="102.4" cy="345.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="107.5" cy="338.0" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="131.6" cy="328.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="194.1" cy="301.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="226.7" cy="274.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="269.7" cy="262.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="273.8" cy="278.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="302.4" cy="276.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="312.2" cy="236.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="325.3" cy="236.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="347.1" cy="236.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="350.6" cy="220.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="350.6" cy="238.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="354.6" cy="230.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="359.2" cy="220.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="359.2" cy="241.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="374.6" cy="228.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="374.6" cy="222.2" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="383.2" cy="200.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="386.7" cy="220.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="391.8" cy="210.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="394.1" cy="206.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="394.1" cy="217.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="395.3" cy="214.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="399.9" cy="200.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="406.2" cy="210.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="407.3" cy="218.0" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="408.5" cy="202.0" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="409.6" cy="204.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="424.5" cy="192.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="427.4" cy="201.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="427.9" cy="206.2" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="431.4" cy="201.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="431.4" cy="186.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="440.0" cy="186.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="445.7" cy="181.9" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="445.7" cy="177.2" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="450.9" cy="181.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="452.0" cy="174.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="457.8" cy="183.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="459.5" cy="177.2" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="466.4" cy="170.2" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="470.9" cy="176.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="472.1" cy="146.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="478.4" cy="152.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="479.5" cy="170.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="481.3" cy="158.9" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="156.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="158.9" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="142.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="505.9" cy="145.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="507.1" cy="158.0" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="508.8" cy="140.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="509.9" cy="157.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="519.7" cy="136.9" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="519.7" cy="152.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="520.2" cy="144.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="520.8" cy="141.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="520.8" cy="129.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="522.0" cy="152.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="528.8" cy="129.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="530.0" cy="145.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="530.6" cy="123.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="531.1" cy="157.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="532.8" cy="131.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="535.7" cy="134.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="538.6" cy="135.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="547.2" cy="133.6" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="548.3" cy="124.2" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="552.9" cy="105.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="553.5" cy="108.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="559.2" cy="135.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="561.5" cy="115.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="570.8" cy="117.3" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="572.7" cy="103.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="579.6" cy="116.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="585.5" cy="104.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="585.7" cy="105.5" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="589.1" cy="107.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="591.5" cy="116.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="597.5" cy="92.0" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="602.2" cy="94.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="606.5" cy="94.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="610.6" cy="95.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="614.2" cy="103.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="614.3" cy="96.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="614.4" cy="89.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="632.4" cy="85.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="636.5" cy="83.9" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="646.3" cy="68.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="657.1" cy="83.9" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="658.3" cy="67.0" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="667.8" cy="83.9" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="673.8" cy="56.1" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="677.3" cy="60.7" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="686.9" cy="71.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="697.6" cy="49.8" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="698.8" cy="49.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="698.8" cy="50.4" r="2.8" class="c-tra" style="fill:var(--c-tra);stroke:none;opacity:.8"/>
+<circle cx="302.4" cy="283.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="312.2" cy="292.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="325.9" cy="290.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="347.1" cy="281.7" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="350.6" cy="270.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="350.6" cy="262.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="354.6" cy="259.7" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="359.2" cy="264.8" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="375.2" cy="258.3" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="375.2" cy="248.9" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="383.2" cy="239.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="386.7" cy="255.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="391.8" cy="241.4" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="391.8" cy="240.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="394.1" cy="247.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="394.1" cy="234.4" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="400.4" cy="229.7" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="406.2" cy="235.8" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="407.3" cy="230.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="409.0" cy="243.3" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="409.6" cy="233.4" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="424.5" cy="218.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="427.9" cy="225.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="427.9" cy="237.7" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="431.4" cy="222.7" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="432.0" cy="229.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="440.0" cy="218.9" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="445.7" cy="212.8" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="450.9" cy="210.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="452.0" cy="208.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="457.8" cy="214.7" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="458.9" cy="208.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="466.4" cy="201.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="471.5" cy="202.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="472.1" cy="201.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="478.4" cy="199.7" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="479.5" cy="197.8" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="481.3" cy="195.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="188.9" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="191.3" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="187.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="506.5" cy="190.8" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="507.6" cy="187.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="519.7" cy="188.9" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="520.2" cy="187.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="520.8" cy="178.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="522.0" cy="185.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="530.6" cy="180.0" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="531.1" cy="194.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="535.1" cy="187.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="570.8" cy="173.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="572.7" cy="176.4" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="579.6" cy="179.3" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="585.5" cy="180.3" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="585.7" cy="169.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="591.5" cy="179.3" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="602.2" cy="169.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="606.5" cy="169.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="614.2" cy="167.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="614.3" cy="167.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="614.4" cy="167.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="632.4" cy="165.3" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="647.3" cy="164.3" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="647.4" cy="163.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="667.8" cy="161.7" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="673.8" cy="164.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="677.3" cy="160.2" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="678.5" cy="160.5" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="691.7" cy="159.1" r="2.8" class="c-red" style="fill:var(--c-red);stroke:none;opacity:.8"/>
+<circle cx="102.4" cy="366.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="106.9" cy="371.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="131.6" cy="347.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="194.1" cy="331.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="226.7" cy="328.6" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="269.7" cy="311.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="273.8" cy="311.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="302.4" cy="295.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="312.2" cy="304.2" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="325.3" cy="299.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="347.1" cy="287.3" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="350.6" cy="288.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="350.6" cy="279.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="354.6" cy="268.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="359.2" cy="286.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="359.2" cy="295.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="374.6" cy="272.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="374.6" cy="261.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="383.2" cy="261.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="386.7" cy="281.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="391.3" cy="268.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="394.1" cy="268.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="395.3" cy="281.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="399.9" cy="251.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="406.2" cy="263.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="407.3" cy="250.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="408.5" cy="265.3" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="409.6" cy="261.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="423.9" cy="252.2" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="427.4" cy="261.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="427.9" cy="255.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="431.4" cy="253.6" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="431.4" cy="251.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="440.0" cy="245.2" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="445.7" cy="240.0" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="450.9" cy="241.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="452.0" cy="227.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="457.8" cy="243.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="458.9" cy="233.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="466.4" cy="225.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="470.9" cy="229.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="472.1" cy="240.0" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="478.4" cy="237.2" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="479.5" cy="226.4" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="480.7" cy="229.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="223.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="228.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="495.6" cy="217.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="505.9" cy="219.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="507.6" cy="222.2" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="508.8" cy="236.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="509.3" cy="225.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="519.7" cy="217.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="519.7" cy="223.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="521.4" cy="222.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="522.0" cy="225.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="528.8" cy="221.2" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="530.0" cy="213.3" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="530.0" cy="215.6" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="531.1" cy="227.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="532.8" cy="233.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="535.1" cy="227.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="535.1" cy="225.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="538.6" cy="220.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="547.2" cy="224.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="548.3" cy="219.4" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="550.0" cy="223.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="552.9" cy="223.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="553.5" cy="219.4" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="559.2" cy="225.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="570.8" cy="218.4" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="572.7" cy="224.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="579.6" cy="220.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="585.5" cy="220.3" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="585.7" cy="221.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="589.1" cy="217.3" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="591.5" cy="224.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="597.5" cy="236.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="602.2" cy="222.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="606.5" cy="222.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="610.6" cy="217.3" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="614.2" cy="219.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="614.3" cy="223.4" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="614.4" cy="225.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="632.4" cy="226.3" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="634.4" cy="233.0" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="636.5" cy="215.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="646.3" cy="226.3" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="647.3" cy="227.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="647.4" cy="224.1" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="657.1" cy="218.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="658.3" cy="236.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="667.8" cy="222.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="673.8" cy="225.9" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="677.3" cy="221.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="678.5" cy="222.7" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="686.9" cy="219.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="691.7" cy="225.5" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="697.6" cy="219.8" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="698.8" cy="240.0" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="698.8" cy="223.4" r="2.8" class="c-fis" style="fill:var(--c-fis);stroke:none;opacity:.8"/>
+<circle cx="102.4" cy="374.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="107.5" cy="375.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="131.6" cy="361.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="194.1" cy="350.6" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="226.7" cy="340.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="269.7" cy="352.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="273.8" cy="340.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="302.4" cy="336.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="312.2" cy="342.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="325.3" cy="338.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="347.1" cy="329.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="350.6" cy="313.6" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="354.6" cy="298.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="359.2" cy="340.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="359.2" cy="315.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="374.6" cy="301.9" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="374.6" cy="340.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="383.2" cy="292.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="386.7" cy="311.7" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="391.8" cy="299.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="393.6" cy="300.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="394.1" cy="319.7" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="395.3" cy="317.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="400.4" cy="294.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="406.2" cy="304.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="407.3" cy="297.7" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="408.5" cy="310.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="409.6" cy="299.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="424.5" cy="281.7" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="427.9" cy="300.9" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="427.9" cy="314.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="431.4" cy="310.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="431.4" cy="307.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="440.0" cy="297.7" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="445.7" cy="292.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="445.7" cy="308.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="450.9" cy="285.9" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="452.0" cy="285.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="457.8" cy="280.3" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="459.5" cy="289.7" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="466.4" cy="292.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="471.5" cy="288.3" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="472.1" cy="280.3" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="478.4" cy="272.3" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="479.5" cy="285.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="481.3" cy="282.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="282.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="495.0" cy="277.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="495.6" cy="279.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="505.9" cy="275.6" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="507.1" cy="282.7" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="508.8" cy="285.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="509.9" cy="304.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="519.7" cy="275.6" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="520.2" cy="287.3" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="520.2" cy="276.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="520.8" cy="285.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="522.0" cy="300.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="528.8" cy="275.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="530.6" cy="279.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="531.7" cy="300.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="532.8" cy="282.7" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="535.1" cy="284.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="535.7" cy="280.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="538.6" cy="287.3" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="547.2" cy="280.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="548.3" cy="275.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="550.6" cy="276.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="551.8" cy="280.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="552.9" cy="275.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="561.5" cy="270.9" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="570.8" cy="275.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="572.7" cy="275.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="579.6" cy="280.9" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="585.5" cy="274.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="585.7" cy="275.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="589.1" cy="268.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="591.5" cy="277.6" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="597.5" cy="260.9" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="602.2" cy="275.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="606.5" cy="272.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="610.6" cy="268.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="614.2" cy="274.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="614.3" cy="274.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="614.4" cy="274.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="632.4" cy="273.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="634.4" cy="264.4" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="646.3" cy="269.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="647.3" cy="274.2" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="647.4" cy="267.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="657.1" cy="268.8" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="658.3" cy="264.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="667.8" cy="267.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="673.8" cy="265.9" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="677.3" cy="262.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="678.5" cy="267.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="686.9" cy="302.1" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="691.7" cy="261.5" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="697.6" cy="300.9" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="698.8" cy="252.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<circle cx="698.8" cy="280.0" r="2.8" class="c-apl" style="fill:var(--c-apl);stroke:none;opacity:.8"/>
+<rect x="99.8" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="104.3" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="128.4" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="192.0" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="224.1" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="267.1" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="271.1" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="299.8" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="309.6" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="322.7" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="343.9" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="348.0" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="351.4" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="356.6" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="372.0" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="380.6" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="384.6" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="388.7" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="393.2" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="397.8" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="402.4" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="404.7" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="407.6" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="421.3" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="425.3" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="429.4" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="437.4" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="443.1" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="448.3" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="454.6" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="456.3" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="463.2" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="467.8" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="470.1" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="474.6" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="476.9" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="479.2" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="492.4" y="345.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="493.0" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="503.3" y="345.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="504.5" y="357.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="506.2" y="321.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="507.3" y="345.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="516.5" y="345.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="519.4" y="345.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="526.2" y="333.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="527.4" y="319.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="527.4" y="345.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="529.1" y="345.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="530.2" y="321.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="532.5" y="333.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="536.0" y="345.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="544.6" y="338.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="545.2" y="333.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="548.0" y="333.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="549.7" y="338.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="550.9" y="321.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="550.9" y="326.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="556.6" y="309.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="568.2" y="314.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="570.1" y="305.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="577.0" y="321.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="582.9" y="309.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="583.1" y="309.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="586.5" y="297.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="588.9" y="309.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="594.9" y="262.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="599.6" y="302.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="603.9" y="298.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="608.0" y="285.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="611.6" y="309.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="611.7" y="302.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="611.8" y="295.1" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="629.8" y="291.7" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="631.8" y="260.0" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="633.9" y="278.1" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="643.7" y="285.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="644.7" y="291.7" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="644.8" y="287.5" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="654.5" y="279.6" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="655.7" y="281.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="665.2" y="287.5" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="671.2" y="273.1" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="674.7" y="273.1" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="675.9" y="287.5" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="684.3" y="321.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="689.1" y="281.3" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="695.0" y="317.4" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="696.2" y="264.7" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<rect x="696.2" y="285.2" width="5.2" height="5.2" class="c-enl" style="fill:var(--c-enl)"/>
+<circle cx="725" cy="56" r="5" style="fill:var(--c-tra)"/>
+<text x="737.0" y="60.0" class="t t-s" text-anchor="start">transistores (miles)</text>
+<circle cx="725" cy="82" r="5" style="fill:var(--c-red)"/>
+<text x="737.0" y="86.0" class="t t-s" text-anchor="start">un hilo (SPECint ×10³)</text>
+<circle cx="725" cy="108" r="5" style="fill:var(--c-fis)"/>
+<text x="737.0" y="112.0" class="t t-s" text-anchor="start">frecuencia (MHz)</text>
+<circle cx="725" cy="134" r="5" style="fill:var(--c-apl)"/>
+<text x="737.0" y="138.0" class="t t-s" text-anchor="start">potencia (W)</text>
+<circle cx="725" cy="160" r="5" style="fill:var(--c-enl)"/>
+<text x="737.0" y="164.0" class="t t-s" text-anchor="start">núcleos lógicos</text>
+<text x="720.0" y="210.0" class="t t-s t-b" text-anchor="start">Desde 2005:</text>
+<text x="720.0" y="228.0" class="t t-s" text-anchor="start">la frecuencia y la</text>
+<text x="720.0" y="244.0" class="t t-s" text-anchor="start">potencia se aplanan;</text>
+<text x="720.0" y="260.0" class="t t-s" text-anchor="start">los transistores</text>
+<text x="720.0" y="276.0" class="t t-s" text-anchor="start">siguen y llegan</text>
+<text x="720.0" y="292.0" class="t t-s" text-anchor="start">los núcleos.</text>
+<text x="80.0" y="440.0" class="t t-xs t-m" text-anchor="start">Datos: Karl Rupp, microprocessor-trend-data, CC BY 4.0 (hasta 2021).</text>
+</svg></div><figcaption><b>Cincuenta años de microprocesadores.</b> Cada punto es un procesador comercial, de 1971 a 2021, en escala logarítmica. Los transistores (morado, en miles) suben sin pausa, de unos pocos miles a decenas de miles de millones. El rendimiento de un solo hilo (azul) se mide con SPECint, la parte de enteros de la prueba de rendimiento de SPEC (<i>Standard Performance Evaluation Corporation</i>, la organización que la publica); sube rápido hasta mediados de los 2000 y después se aplana. La frecuencia (naranja, en MHz) sube de menos de 1 MHz a varios miles hasta 2005 y después se queda entre unos 2.000 y 5.000 MHz. La potencia (rosa, en vatios) deja de crecer al ritmo de antes: sube de menos de 1 W a unos 100 W y desde ahí se mueve entre decenas y pocos cientos de vatios. Los núcleos lógicos (verde) son 1 hasta 2005 y después se disparan. La franja vertical marca 2005, el fin de la escala de Dennard. Datos de Karl Rupp, con licencia CC BY 4.0.</figcaption></figure><div class="prose"><p>La escala de Dennard se rompió a mediados de los 2000 por un detalle de física. Para que un transistor funcione a menos voltaje hay que bajar también su <b>voltaje de umbral</b> (<i>threshold voltage</i>), el voltaje al que pasa de apagado a encendido. Pero un transistor con el umbral bajo no se apaga del todo: deja pasar una pequeña corriente aun en reposo, la <b>corriente de fuga</b> (<i>leakage current</i>), que crece muy rápido a medida que el umbral baja. Hacia 2005 el voltaje se quedó cerca de 1 V. Sin bajar el voltaje, achicar los transistores sigue dando más transistores por milímetro, pero cada uno gasta casi lo mismo que antes: la densidad de potencia crece como <span class="math">k^2</span> por generación.</p></div><figure class="fig fig-esquema" id="14-diagrama-2"><div class="lienzo"><svg viewBox="0 0 880 396" style="min-width:700px" role="img" aria-label="Tabla de la escala de Dennard. Al achicar el transistor por k: con Dennard, de 1974 a 2005, dimensiones 1/k, voltaje 1/k, frecuencia k, capacitancia 1/k, potencia por transistor 1/k², transistores por milímetro cuadrado k² y potencia por milímetro cuadrado igual. Después de 2005, el voltaje y la frecuencia casi fijos, la potencia por transistor casi 1 y la potencia por milímetro cuadrado k², casi el doble por generación. Abajo, la potencia dinámica P = alfa C V² f, que crece como el cubo de la frecuencia si el voltaje sube con ella." xmlns="http://www.w3.org/2000/svg">
+
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">QUÉ CAMBIA CUANDO LA FÁBRICA ACHICA EL TRANSISTOR POR UN FACTOR k (k ≈ 1,4 POR GENERACIÓN)</text>
+<rect x="20.0" y="40.0" width="840.0" height="34.0" rx="4" class="caja"/>
+<text x="40.0" y="62.0" class="t t-s t-b" text-anchor="start">Magnitud</text>
+<text x="500.0" y="62.0" class="t t-s t-b k-enl" text-anchor="middle">Con Dennard (1974 a 2005)</text>
+<text x="740.0" y="62.0" class="t t-s t-b k-apl" text-anchor="middle">Después de 2005</text>
+<rect x="380.0" y="78.0" width="240.0" height="28.0" rx="3" class="caja"/>
+<rect x="630.0" y="78.0" width="220.0" height="28.0" rx="3" class="caja"/>
+<text x="40.0" y="97.0" class="t t-s" text-anchor="start">Dimensiones (largo, ancho)</text>
+<text x="500.0" y="97.0" class="t t-s t-mono" text-anchor="middle">1/k</text>
+<text x="740.0" y="97.0" class="t t-s t-mono" text-anchor="middle">1/k</text>
+<rect x="380.0" y="110.0" width="240.0" height="28.0" rx="3" class="caja"/>
+<rect x="630.0" y="110.0" width="220.0" height="28.0" rx="3" class="caja"/>
+<text x="40.0" y="129.0" class="t t-s" text-anchor="start">Voltaje</text>
+<text x="500.0" y="129.0" class="t t-s t-mono" text-anchor="middle">1/k</text>
+<text x="740.0" y="129.0" class="t t-s t-mono" text-anchor="middle">casi fijo (≈ 1 V)</text>
+<rect x="380.0" y="142.0" width="240.0" height="28.0" rx="3" class="caja"/>
+<rect x="630.0" y="142.0" width="220.0" height="28.0" rx="3" class="caja"/>
+<text x="40.0" y="161.0" class="t t-s" text-anchor="start">Frecuencia</text>
+<text x="500.0" y="161.0" class="t t-s t-mono" text-anchor="middle">k</text>
+<text x="740.0" y="161.0" class="t t-s t-mono" text-anchor="middle">casi fija</text>
+<rect x="380.0" y="174.0" width="240.0" height="28.0" rx="3" class="caja"/>
+<rect x="630.0" y="174.0" width="220.0" height="28.0" rx="3" class="caja"/>
+<text x="40.0" y="193.0" class="t t-s" text-anchor="start">Capacitancia por transistor</text>
+<text x="500.0" y="193.0" class="t t-s t-mono" text-anchor="middle">1/k</text>
+<text x="740.0" y="193.0" class="t t-s t-mono" text-anchor="middle">1/k</text>
+<rect x="380.0" y="206.0" width="240.0" height="28.0" rx="3" class="caja"/>
+<rect x="630.0" y="206.0" width="220.0" height="28.0" rx="3" class="caja"/>
+<text x="40.0" y="225.0" class="t t-s" text-anchor="start">Potencia por transistor  C·V²·f</text>
+<text x="500.0" y="225.0" class="t t-s t-mono" text-anchor="middle">1/k²  (0,51)</text>
+<text x="740.0" y="225.0" class="t t-s t-mono" text-anchor="middle">casi 1</text>
+<rect x="380.0" y="238.0" width="240.0" height="28.0" rx="3" class="caja"/>
+<rect x="630.0" y="238.0" width="220.0" height="28.0" rx="3" class="caja"/>
+<text x="40.0" y="257.0" class="t t-s" text-anchor="start">Transistores por mm²</text>
+<text x="500.0" y="257.0" class="t t-s t-mono" text-anchor="middle">k²  (1,96)</text>
+<text x="740.0" y="257.0" class="t t-s t-mono" text-anchor="middle">k²  (1,96)</text>
+<rect x="380.0" y="270.0" width="240.0" height="28.0" rx="3" class="c-enl"/>
+<rect x="630.0" y="270.0" width="220.0" height="28.0" rx="3" class="c-apl"/>
+<text x="40.0" y="289.0" class="t t-s t-b" text-anchor="start">Potencia por mm²</text>
+<text x="500.0" y="289.0" class="t t-s t-mono t-b" text-anchor="middle">1  (igual)</text>
+<text x="740.0" y="289.0" class="t t-s t-mono t-b" text-anchor="middle">k²  (casi el doble)</text>
+<text x="40.0" y="332.0" class="t t-b" text-anchor="start">Potencia dinámica:</text>
+<text x="200.0" y="332.0" class="t t-b t-mono" text-anchor="start">P = α · C · V² · f</text>
+<text x="40.0" y="356.0" class="t t-s t-m" text-anchor="start">α: fracción que conmuta en cada ciclo · C: capacitancia que se carga · V: voltaje · f: frecuencia</text>
+<text x="40.0" y="376.0" class="t t-s" text-anchor="start">Si V crece con f, la potencia crece como f³: +25 % de frecuencia ≈ el doble de potencia (1,25³ ≈ 1,95).</text>
+</svg></div><figcaption><b>La escala de Dennard y lo que pasó después.</b> Una tabla con lo que cambia cuando la fábrica achica el transistor por un factor <span class="math">k</span> (por ejemplo, <span class="math">k = 1{,}4</span> por generación). Con Dennard (1974 a 2005): dimensiones <span class="math">1/k</span>, voltaje <span class="math">1/k</span>, frecuencia <span class="math">k</span>, potencia por transistor <span class="math">1/k^2</span>, transistores por mm² <span class="math">k^2</span> y potencia por mm² 1, sin cambio. Después de 2005: dimensiones <span class="math">1/k</span>, voltaje casi fijo, potencia por transistor casi 1 y potencia por mm² <span class="math">k^2</span>, casi el doble en cada generación. Abajo, la fórmula de la potencia dinámica, <span class="math">P = \alpha\,C\,V^2 f</span>, con cada factor señalado.</figcaption></figure></section>
+<section><h2>Energía y potencia: voltaje, frecuencia y el muro del calor</h2><div class="prose"><p>Conviene separar dos palabras. La <b>energía</b> (<i>energy</i>), en julios, es lo que cuesta hacer una tarea: decide cuánto dura la batería. La <b>potencia</b> (<i>power</i>), en vatios (julios por segundo), es la rapidez con que se gasta: decide cuánto se calienta el chip y qué ventilador necesita. Un procesador que termina una tarea en la mitad del tiempo con el doble de potencia gasta la misma energía, pero se calienta el doble mientras trabaja.</p><p>Un circuito CMOS (<i>Complementary Metal-Oxide-Semiconductor</i>, metal-óxido-semiconductor complementario) como los del capítulo 3 gasta energía sobre todo cuando sus transistores <b>conmutan</b>, porque cada cambio de 0 a 1 carga una pequeña capacitancia. La <b>potencia dinámica</b> (<i>dynamic power</i>) es</p><div class="math-display">P_{\text{dinámica}} = \alpha \, C \, V^2 f,</div><p>donde <span class="math">\alpha</span> es la fracción de transistores que conmutan en cada ciclo, <span class="math">C</span> la capacitancia total que se carga, <span class="math">V</span> el voltaje y <span class="math">f</span> la frecuencia. A eso se suma la <b>potencia estática</b> (<i>static power</i>), la de la corriente de fuga, que se gasta aunque nada conmute y crece con la temperatura.</p><p>La fórmula esconde una trampa: para subir la frecuencia hay que subir el voltaje, porque los transistores conmutan más rápido con más voltaje. En el rango en que trabaja un procesador, <span class="math">V</span> crece más o menos en proporción a <span class="math">f</span>, y entonces la potencia dinámica crece <b>como el cubo de la frecuencia</b>. Subir la frecuencia un 25 % cuesta casi el doble de potencia (<span class="math">1{,}25^3 \approx 1{,}95</span>). Al revés, bajarla un 20 % deja la potencia en la mitad (<span class="math">0{,}8^3 \approx 0{,}51</span>).</p><p>Todo procesador tiene un <b>TDP</b> (<i>Thermal Design Power</i>, potencia de diseño térmico): la potencia sostenida que su sistema de enfriamiento puede disipar. Pasarla un rato está permitido, porque el chip tarda segundos en calentarse; pasarla mucho, no. Por eso los procesadores ajustan voltaje y frecuencia miles de veces por segundo según la carga y la temperatura, lo que se llama <b>DVFS</b> (<i>Dynamic Voltage and Frequency Scaling</i>, escalado dinámico de voltaje y frecuencia). Los modos «turbo» suben la frecuencia por encima de la nominal mientras haya margen de temperatura, y la bajan cuando se acaba. Si aun así el chip se calienta demasiado, se <b>estrangula</b> (<i>thermal throttling</i>) y baja la frecuencia a la fuerza.</p><p>La consecuencia más fuerte del fin de Dennard tiene nombre propio: <b>silicio oscuro</b> (<i>dark silicon</i>). Un chip actual tiene más transistores de los que puede encender a la vez sin pasar su presupuesto de potencia. Una parte del chip tiene que estar apagada, o trabajando despacio, en cada momento. La pregunta del diseño cambió: ya no es qué hacer con tantos transistores, sino qué hacer con tantos transistores que no se pueden usar todos juntos.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira cómo cambia la frecuencia de tus núcleos</h3></div><p>Vas a observar la frecuencia del procesador en reposo y mientras abres un programa pesado (un navegador con muchas pestañas, un editor de video, un juego). Son comandos de solo lectura; el de macOS pide la contraseña de administrador.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation -Filter "Name='_Total'" | Select-Object PercentProcessorPerformance, PercentProcessorTime</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>taskmgr</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sudo powermetrics --samplers cpu_power -n 1</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>watch -n1 "grep MHz /proc/cpuinfo"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cat /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Corre el comando con el equipo en reposo y anota la frecuencia (en Windows, <code>PercentProcessorPerformance</code> es la frecuencia actual como porcentaje de la nominal; en el Administrador de tareas, mira la pestaña «Rendimiento», «CPU»).</span></li><li><span>Abre el programa pesado y vuelve a mirar mientras carga.</span></li><li><span>Si tu equipo es portátil, repite con y sin el cargador.</span></li><li><span>En Linux, <code>watch</code> repite la lectura cada segundo y no termina solo: sal con Ctrl+C. En un procesador ARM, <code>/proc/cpuinfo</code> no trae los MHz: usa el segundo comando, que da la frecuencia de cada núcleo en kHz (córrelo de nuevo para ver el cambio).</span></li></ol><p><b>Qué observar:</b> que la frecuencia no es fija. En reposo baja para ahorrar energía; con carga sube, a veces por encima de la nominal (más de 100 % en Windows), y si la carga dura y el equipo se calienta, vuelve a bajar. En Linux, cada núcleo puede estar a una frecuencia distinta; en macOS, <code>powermetrics</code> muestra la frecuencia y la potencia por grupo de núcleos. Es el DVFS trabajando frente a ti.</p></div></section>
+<section><h2>Multinúcleo y multihilo: más núcleos en lugar de núcleos más rápidos (la programación paralela y la ley de Amdahl están en Computación paralela y GPU)</h2><div class="prose"><p>Si un núcleo más rápido cuesta el cubo, dos núcleos más lentos salen baratos. Un núcleo al 80 % de la frecuencia gasta la mitad de potencia; dos de ellos gastan casi lo mismo que uno a toda velocidad (<span class="math">2 \times 0{,}51 = 1{,}02</span>) y, si el trabajo se puede repartir, hacen 1,6 veces más trabajo. Esa cuenta es la que llevó a la industria, hacia 2005, a poner varios núcleos en un chip.</p></div><figure class="fig fig-comparacion" id="14-diagrama-3"><div class="lienzo"><svg viewBox="0 0 880 380" style="min-width:700px" role="img" aria-label="Barras de potencia y trabajo por segundo de cuatro diseños, suponiendo que la potencia crece como el cubo de la frecuencia. Un núcleo a frecuencia 1: potencia 1 y trabajo 1. Un núcleo a 1,25: potencia 1,95 y trabajo 1,25. Dos núcleos a 0,8: potencia 1,02 y trabajo 1,6. Cuatro núcleos a 0,63: potencia 1,0 y trabajo 2,52. Una línea punteada marca el presupuesto de potencia 1. Nota: los núcleos extra solo rinden si el programa tiene trabajo para todos." xmlns="http://www.w3.org/2000/svg">
+
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">MISMA POTENCIA, MÁS TRABAJO: SI LA POTENCIA CRECE COMO f³</text>
+<line x1="60.0" y1="300.0" x2="840.0" y2="300.0" class="ln"/>
+<text x="52.0" y="259.0" class="t t-xs t-mono" text-anchor="end">0,5</text>
+<line x1="60.0" y1="255.0" x2="840.0" y2="255.0" class="ln" style="stroke-width:.4;stroke-dasharray:2 4"/>
+<text x="52.0" y="214.0" class="t t-xs t-mono" text-anchor="end">1</text>
+<line x1="60.0" y1="210.0" x2="840.0" y2="210.0" class="ln" style="stroke-width:.4;stroke-dasharray:2 4"/>
+<text x="52.0" y="169.0" class="t t-xs t-mono" text-anchor="end">1,5</text>
+<line x1="60.0" y1="165.0" x2="840.0" y2="165.0" class="ln" style="stroke-width:.4;stroke-dasharray:2 4"/>
+<text x="52.0" y="124.0" class="t t-xs t-mono" text-anchor="end">2</text>
+<line x1="60.0" y1="120.0" x2="840.0" y2="120.0" class="ln" style="stroke-width:.4;stroke-dasharray:2 4"/>
+<text x="52.0" y="79.0" class="t t-xs t-mono" text-anchor="end">2,5</text>
+<line x1="60.0" y1="75.0" x2="840.0" y2="75.0" class="ln" style="stroke-width:.4;stroke-dasharray:2 4"/>
+<line x1="60.0" y1="210.0" x2="840.0" y2="210.0" class="ln s-apl" style="stroke-dasharray:6 4;stroke-width:1.6"/>
+<line x1="600.0" y1="44.0" x2="640.0" y2="44.0" class="ln s-apl" style="stroke-dasharray:6 4;stroke-width:1.6"/>
+<text x="648.0" y="48.0" class="t t-xs k-apl t-b" text-anchor="start">presupuesto de potencia = 1</text>
+<rect x="110.0" y="210.0" width="46.0" height="90.0" rx="2" class="c-apl"/>
+<text x="133.0" y="204.0" class="t t-s t-mono t-b" text-anchor="middle">1,00</text>
+<rect x="166.0" y="210.0" width="46.0" height="90.0" rx="2" class="c-enl"/>
+<text x="189.0" y="204.0" class="t t-s t-mono t-b" text-anchor="middle">1,00</text>
+<text x="161.0" y="320.0" class="t t-s t-b" text-anchor="middle">1 núcleo a 1</text>
+<text x="161.0" y="336.0" class="t t-xs t-m" text-anchor="middle">potencia · trabajo</text>
+<rect x="300.0" y="124.2" width="46.0" height="175.8" rx="2" class="c-apl"/>
+<text x="323.0" y="118.2" class="t t-s t-mono t-b" text-anchor="middle">1,95</text>
+<rect x="356.0" y="187.5" width="46.0" height="112.5" rx="2" class="c-enl"/>
+<text x="379.0" y="181.5" class="t t-s t-mono t-b" text-anchor="middle">1,25</text>
+<text x="351.0" y="320.0" class="t t-s t-b" text-anchor="middle">1 núcleo a 1,25</text>
+<text x="351.0" y="336.0" class="t t-xs t-m" text-anchor="middle">potencia · trabajo</text>
+<rect x="490.0" y="207.8" width="46.0" height="92.2" rx="2" class="c-apl"/>
+<text x="513.0" y="201.8" class="t t-s t-mono t-b" text-anchor="middle">1,02</text>
+<rect x="546.0" y="156.0" width="46.0" height="144.0" rx="2" class="c-enl"/>
+<text x="569.0" y="150.0" class="t t-s t-mono t-b" text-anchor="middle">1,60</text>
+<text x="541.0" y="320.0" class="t t-s t-b" text-anchor="middle">2 núcleos a 0,8</text>
+<text x="541.0" y="336.0" class="t t-xs t-m" text-anchor="middle">potencia · trabajo</text>
+<rect x="680.0" y="210.0" width="46.0" height="90.0" rx="2" class="c-apl"/>
+<text x="703.0" y="204.0" class="t t-s t-mono t-b" text-anchor="middle">1,00</text>
+<rect x="736.0" y="73.2" width="46.0" height="226.8" rx="2" class="c-enl"/>
+<text x="759.0" y="67.2" class="t t-s t-mono t-b" text-anchor="middle">2,52</text>
+<text x="731.0" y="320.0" class="t t-s t-b" text-anchor="middle">4 núcleos a 0,63</text>
+<text x="731.0" y="336.0" class="t t-xs t-m" text-anchor="middle">potencia · trabajo</text>
+<text x="60.0" y="362.0" class="t t-s t-m" text-anchor="start">Los núcleos extra solo rinden si el programa tiene trabajo para todos (la ley de Amdahl está en Computación paralela).</text>
+</svg></div><figcaption><b>Un núcleo rápido o varios lentos, con la misma potencia.</b> Barras con la potencia y el trabajo por segundo de cuatro diseños, suponiendo que la potencia crece como el cubo de la frecuencia. Un núcleo a frecuencia 1: potencia 1, trabajo 1. Un núcleo a 1,25: potencia 1,95, trabajo 1,25. Dos núcleos a 0,8: potencia 1,02, trabajo 1,6. Cuatro núcleos a 0,63: potencia 1,0, trabajo 2,52. La línea punteada marca el presupuesto de potencia 1. La nota recuerda la condición: los núcleos extra solo sirven si el programa tiene trabajo para todos.</figcaption></figure><div class="prose"><p>Un <b>procesador multinúcleo</b> (<i>multicore processor</i>) tiene varios núcleos completos en el mismo chip, cada uno con su segmentación (<i>pipeline</i>), sus registros y sus cachés de nivel 1 y 2, y suelen compartir una caché de último nivel y el controlador de memoria. Cada núcleo es como el computador del curso, y se le puede dar un programa distinto. Para el sistema operativo, cada núcleo es un procesador más donde planificar hilos.</p><p>Que los núcleos compartan memoria trae el problema que el capítulo 12 dejó planteado: si dos núcleos tienen copia de la misma línea en sus cachés y uno escribe, el otro tiene que enterarse. Los protocolos de <b>coherencia</b> que lo resuelven, como MESI (por los cuatro estados en que puede estar una línea: <i>Modified</i>, <i>Exclusive</i>, <i>Shared</i> e <i>Invalid</i>; modificada, exclusiva, compartida e inválida), están en <a href="https://aaramirez.github.io/computacion-paralela/temario.html" target="_blank" rel="noopener">Computación paralela y GPU</a>.</p><p>El capítulo 10 presentó la otra manera de aprovechar el hardware: <b>SMT</b> (<i>Simultaneous Multithreading</i>, multihilo simultáneo), que Intel vende como <i>Hyper-Threading</i>. Un solo núcleo mantiene dos juegos de registros y mezcla en su segmentación instrucciones de dos hilos, para llenar las unidades que un solo hilo deja ociosas. Cuesta poca área y suele dar bastante menos que un segundo núcleo, según el programa. Por eso un procesador de 4 núcleos con SMT se presenta como 8 «procesadores lógicos».</p><p>El límite está en el software. Un programa que no se puede repartir corre en un solo núcleo, y los demás miran. La <b>ley de Amdahl</b> (<i>Amdahl's law</i>) mide cuánto acelera un programa según la fracción que se puede paralelizar; cómo se escribe ese programa y cómo se mide su aceleración es el tema de <a href="https://aaramirez.github.io/computacion-paralela/temario.html" target="_blank" rel="noopener">Computación paralela y GPU</a>. En el laboratorio se usa solo para ver el efecto sobre el diseño del chip.</p></div><div class="lab" id="14-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Presupuesto de potencia: reparte vatios entre frecuencia y núcleos y mira el rendimiento y la temperatura de cada diseño</h3></div><p class="hint">Elige el presupuesto del equipo (un portátil delgado, un escritorio o una estación de trabajo) y el tipo de programa, y mueve el número de núcleos y la frecuencia. Mira la potencia, la temperatura y el rendimiento, y qué pasa cuando el diseño se pasa del presupuesto. Después pulsa «Buscar el mejor diseño» para cada tipo de programa y compara: ¿cuándo gana un núcleo rápido y cuándo muchos lentos?</p><style>
+[id="14-lab-1"] svg{width:100%;max-width:720px;margin:0 auto;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px}
+[id="14-lab-1"] .a14a-med{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+[id="14-lab-1"] .a14a-m{background:var(--paper);border-radius:8px;padding:8px 10px;display:grid;gap:4px}
+[id="14-lab-1"] .a14a-m span{font:600 .76rem var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+[id="14-lab-1"] .a14a-m b{font:700 1.05rem var(--f-mono)}
+[id="14-lab-1"] .a14a-m b.warn{color:var(--warm)}
+[id="14-lab-1"] .a14a-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+[id="14-lab-1"] .a14a-bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+[id="14-lab-1"] .a14a-bar i.warn{background:var(--warm)}
+@media (prefers-reduced-motion: reduce){[id="14-lab-1"] .a14a-bar i{transition:none}}
+</style>
+<div class="opciones">
+  <label>Presupuesto del equipo
+    <select id="c14l1-pres">
+      <option value="15">portátil delgado: 15 W</option>
+      <option value="65" selected>escritorio: 65 W</option>
+      <option value="125">estación de trabajo: 125 W</option>
+    </select>
+  </label>
+  <label>Programa
+    <select id="c14l1-prog">
+      <option value="0">un solo hilo (0 % paralelo)</option>
+      <option value="0.5">mixto (50 % paralelo)</option>
+      <option value="0.9" selected>muy paralelo (90 %)</option>
+      <option value="0.99">casi todo paralelo (99 %)</option>
+    </select>
+  </label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="c14l1-n">Núcleos encendidos</label><output id="c14l1-n-o"></output><input type="range" id="c14l1-n" min="1" max="16" step="1" value="4"></div>
+  <div class="ctl"><label for="c14l1-f">Frecuencia pedida</label><output id="c14l1-f-o"></output><input type="range" id="c14l1-f" min="10" max="50" step="1" value="40"></div>
+</div>
+<div class="btns"><button type="button" id="c14l1-mejor" class="primary">Buscar el mejor diseño</button></div>
+<div class="a14a-med">
+  <div class="a14a-m"><span>Potencia pedida</span><b id="c14l1-p"></b><div class="a14a-bar"><i id="c14l1-pb"></i></div></div>
+  <div class="a14a-m"><span>Temperatura</span><b id="c14l1-t"></b><div class="a14a-bar"><i id="c14l1-tb"></i></div></div>
+  <div class="a14a-m"><span>Rendimiento sostenido</span><b id="c14l1-r"></b><div class="a14a-bar"><i id="c14l1-rb"></i></div></div>
+</div>
+<svg id="c14l1-g" viewBox="0 0 600 290" role="img" aria-label="Rendimiento sostenido según el número de núcleos, con la frecuencia más alta que cabe en el presupuesto, y el diseño elegido marcado"></svg>
+<p class="hint">Modelo de juguete con números inventados: voltaje = 0,6 V + 0,15 V por GHz; potencia por núcleo = 3,47 × V² × f + 1 W de fuga; frecuencia máxima 5 GHz; temperatura = 25 °C + potencia × (75 °C ÷ presupuesto), con un límite de 100 °C. El rendimiento se mide en «núcleos a 1 GHz» y sigue la ley de Amdahl con la fracción paralela del programa.</p>
+<div class="readout texto" id="c14l1-out" aria-live="polite"></div></div></section>
+<section><h2>Núcleos grandes y pequeños: big.LITTLE y los diseños híbridos</h2><div class="prose"><p>Un teléfono pasa la mayor parte del día casi sin hacer nada: revisa el correo, mueve una pantalla, espera. Para eso, un núcleo grande fuera de orden, como los del capítulo 10, es un desperdicio: gasta mucha energía en predicción, renombrado y especulación para tareas que un núcleo sencillo en orden hace casi igual de rápido. Pero cuando el usuario abre la cámara o un juego, hace falta toda la potencia.</p><p>La respuesta es poner <b>dos clases de núcleos en el mismo chip</b>. ARM la presentó en 2011 con el nombre <b>big.LITTLE</b>: núcleos grandes, rápidos y costosos en energía, junto a núcleos pequeños, lentos y muy eficientes, que comparten el mismo conjunto de instrucciones para que una tarea pueda pasar de unos a otros sin que el programa lo note. Apple usa la misma idea en sus chips: el M1 de 2020, según su anuncio público, tiene cuatro núcleos de alto rendimiento y cuatro de alta eficiencia. Intel la adoptó en los computadores personales (PC, <i>personal computer</i>) con sus núcleos P (<i>performance</i>) y E (<i>efficiency</i>) desde la generación Alder Lake, de 2021.</p><p>El hardware ofrece los núcleos y los sensores; la decisión de qué tarea va a qué núcleo y a qué frecuencia la toma el planificador del sistema operativo, con ayuda del hardware. Es un lazo de control que se repite muchas veces por segundo.</p></div><figure class="fig fig-flujo" id="14-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:720px" role="img" aria-label="Diagrama de secuencia de cómo se decide dónde y a qué velocidad corre una tarea. Participantes: la tarea, el planificador del sistema operativo, un núcleo pequeño, un núcleo grande y el control de energía. 1, la tarea se despierta. 2, el planificador la pone en un núcleo pequeño. 3, con carga alta pide subir la frecuencia: primero el voltaje y después la frecuencia. 4, si no alcanza, la migra al núcleo grande. 5, la temperatura llega al límite y el control de energía baja la frecuencia del núcleo grande. 6, al terminar, el núcleo grande se apaga para no perder energía en fuga." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a144-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker><marker id="a144-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="a144-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="a144-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-apl"/></marker><marker id="a144-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-tra"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">DÓNDE Y A QUÉ VELOCIDAD CORRE UNA TAREA</text>
+<rect x="10.0" y="40.0" width="120.0" height="44.0" rx="6" class="caja"/>
+<text x="70.0" y="59.0" class="t t-s t-b" text-anchor="middle">Tarea</text>
+<text x="70.0" y="75.0" class="t t-xs t-m" text-anchor="middle">un programa</text>
+<line x1="70.0" y1="84.0" x2="70.0" y2="500.0" class="vida"/>
+<rect x="150.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-tra"/>
+<text x="210.0" y="59.0" class="t t-s t-b" text-anchor="middle">Planificador</text>
+<text x="210.0" y="75.0" class="t t-xs t-m" text-anchor="middle">del SO</text>
+<line x1="210.0" y1="84.0" x2="210.0" y2="500.0" class="vida"/>
+<rect x="300.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-enl"/>
+<text x="360.0" y="59.0" class="t t-s t-b" text-anchor="middle">Núcleo pequeño</text>
+<text x="360.0" y="75.0" class="t t-xs t-m" text-anchor="middle">eficiente</text>
+<line x1="360.0" y1="84.0" x2="360.0" y2="500.0" class="vida"/>
+<rect x="450.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-red"/>
+<text x="510.0" y="59.0" class="t t-s t-b" text-anchor="middle">Núcleo grande</text>
+<text x="510.0" y="75.0" class="t t-xs t-m" text-anchor="middle">rápido</text>
+<line x1="510.0" y1="84.0" x2="510.0" y2="500.0" class="vida"/>
+<rect x="600.0" y="40.0" width="120.0" height="44.0" rx="6" class="c-fis"/>
+<text x="660.0" y="59.0" class="t t-s t-b" text-anchor="middle">Control de energía</text>
+<text x="660.0" y="75.0" class="t t-xs t-m" text-anchor="middle">y sensores</text>
+<line x1="660.0" y1="84.0" x2="660.0" y2="500.0" class="vida"/>
+<line x1="74.0" y1="114.0" x2="204.0" y2="114.0" class="ln s-tra" marker-end="url(#a144-tra)" style="stroke-width:1.8"/>
+<text x="140.0" y="106.0" class="t t-s t-b k-tra" text-anchor="middle">① se despierta</text>
+<line x1="214.0" y1="172.0" x2="354.0" y2="172.0" class="ln s-tra" marker-end="url(#a144-tra)" style="stroke-width:1.8"/>
+<text x="285.0" y="164.0" class="t t-s t-b k-tra" text-anchor="middle">② la pone en un núcleo pequeño</text>
+<text x="285.0" y="188.0" class="t t-xs t-mono" text-anchor="middle">lo más barato primero</text>
+<line x1="214.0" y1="230.0" x2="654.0" y2="230.0" class="ln s-fis" marker-end="url(#a144-fis)" style="stroke-width:1.8"/>
+<text x="435.0" y="222.0" class="t t-s t-b k-fis" text-anchor="middle">③ carga alta: sube la frecuencia</text>
+<text x="435.0" y="246.0" class="t t-xs t-mono" text-anchor="middle">primero el voltaje, después f</text>
+<line x1="214.0" y1="288.0" x2="504.0" y2="288.0" class="ln s-tra" marker-end="url(#a144-tra)" style="stroke-width:1.8"/>
+<text x="360.0" y="280.0" class="t t-s t-b k-tra" text-anchor="middle">④ no alcanza: la migra</text>
+<text x="360.0" y="304.0" class="t t-xs t-mono" text-anchor="middle">al núcleo grande</text>
+<line x1="656.0" y1="346.0" x2="516.0" y2="346.0" class="ln s-apl" marker-end="url(#a144-apl)" style="stroke-width:1.8"/>
+<text x="585.0" y="338.0" class="t t-s t-b k-apl" text-anchor="middle">⑤ temperatura al límite</text>
+<text x="585.0" y="362.0" class="t t-xs t-mono" text-anchor="middle">baja f del núcleo grande</text>
+<line x1="514.0" y1="404.0" x2="654.0" y2="404.0" class="ln s-apl" marker-end="url(#a144-apl)" style="stroke-width:1.8"/>
+<text x="585.0" y="396.0" class="t t-s t-b k-apl" text-anchor="middle">⑥ terminó: apagar el núcleo</text>
+<text x="585.0" y="420.0" class="t t-xs t-mono" text-anchor="middle">para no perder en fuga</text>
+<rect x="780.0" y="150.0" width="10.0" height="44.0" rx="3" class="c-tra"/>
+<text x="798.0" y="168.0" class="t t-s t-b" text-anchor="start">Elegir núcleo</text>
+<rect x="780.0" y="208.0" width="10.0" height="102.0" rx="3" class="c-fis"/>
+<text x="798.0" y="255.0" class="t t-s t-b" text-anchor="start">Ajustar frecuencia</text>
+<rect x="780.0" y="324.0" width="10.0" height="102.0" rx="3" class="c-apl"/>
+<text x="798.0" y="371.0" class="t t-s t-b" text-anchor="start">Proteger y ahorrar</text>
+</svg></div><figcaption><b>Dónde y a qué velocidad corre una tarea.</b> Cinco participantes con su línea de vida: la tarea, el planificador del sistema operativo, un núcleo pequeño, un núcleo grande y el controlador de energía del chip. ① La tarea se despierta. ② El planificador la pone en un núcleo pequeño, lo más barato primero. ③ Mide su carga, la ve alta y le pide al controlador de energía subir la frecuencia: primero sube el voltaje y después la frecuencia. ④ Sigue sin alcanzar: el planificador la migra al núcleo grande. ⑤ El sensor de temperatura llega al límite y el controlador baja la frecuencia del núcleo grande. ⑥ La tarea termina y el núcleo grande se apaga para no gastar en fuga. A la derecha, las fases: elegir núcleo, ajustar frecuencia, proteger la temperatura.</figcaption></figure><div class="prose"><p>En Linux, el planificador que hace esto en teléfonos y portátiles se llama <i>Energy Aware Scheduling</i> (planificación consciente de la energía): usa un modelo de cuánta energía gasta cada núcleo a cada frecuencia para elegir el lugar más barato que cumpla. Intel agrega un circuito, <i>Thread Director</i>, que mide qué tipo de instrucciones ejecuta cada hilo y se lo cuenta al sistema operativo.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira si tu procesador tiene núcleos de dos tamaños</h3></div><p>Vas a ver si los núcleos de tu procesador son todos iguales o de dos clases, y a qué frecuencia máxima llega cada uno. Cuántos núcleos físicos y procesadores lógicos tiene, y qué es el SMT, ya lo viste en la práctica del <a href="10-paralelismo-de-instrucciones.html">capítulo 10</a>.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sysctl hw.nperflevels</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>sysctl hw.perflevel0.name hw.perflevel0.physicalcpu</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>sysctl hw.perflevel1.name hw.perflevel1.physicalcpu</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>lscpu --extended</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cat /sys/devices/system/cpu/cpu*/cpufreq/cpuinfo_max_freq</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En Windows, compara <code>NumberOfCores</code> con <code>NumberOfLogicalProcessors</code>. Si los lógicos son el doble, todos los núcleos tienen SMT; si quedan en medio (por ejemplo, 12 núcleos y 16 lógicos), el chip es híbrido: los núcleos P tienen dos hilos y los E, uno (4 × 2 + 8 × 1 = 16).</span></li><li><span>En macOS con un chip Apple, <code>hw.nperflevels</code> vale 2: <code>hw.perflevel0</code> son los núcleos de rendimiento y <code>hw.perflevel1</code>, los de eficiencia. En un Mac con Intel esas claves no existen y el comando avisa.</span></li><li><span>En Linux, mira la columna <code>MAXMHZ</code> de <code>lscpu --extended</code>, o la frecuencia máxima en kHz que da el segundo comando: en un procesador híbrido, los núcleos grandes y los pequeños llegan a frecuencias máximas distintas. En un teléfono o una placa ARM, <code>lscpu</code> muestra además un bloque por cada modelo de núcleo.</span></li></ol><p><b>Qué observar:</b> si tu chip es híbrido o no. En una máquina de prueba con Windows y un procesador de escritorio de 2015, salieron 4 núcleos, 8 lógicos y una sola frecuencia máxima: todos los núcleos iguales, con SMT. En un procesador híbrido, los núcleos no son iguales, y un programa que reparte el trabajo en partes iguales espera a los más lentos.</p></div></section>
+<section><h2>Sistemas en un chip: procesadores, aceleradores y memoria unificada</h2><div class="prose"><p>Un <b>sistema en un chip</b> (<i>System on a Chip</i>, SoC) reúne en una misma pieza de silicio casi todo lo que antes eran chips separados en la placa. Un SoC de teléfono o de portátil típico tiene:</p><ul><li>los núcleos de <b>CPU</b> (<i>Central Processing Unit</i>, unidad central de procesamiento), grandes y pequeños;</li><li>una <b>GPU</b> (<i>Graphics Processing Unit</i>, unidad de procesamiento gráfico), con muchas unidades sencillas que hacen la misma operación sobre muchos datos: cientos en un teléfono, miles en una tarjeta gráfica;</li><li>una <b>NPU</b> (<i>Neural Processing Unit</i>, unidad de procesamiento neuronal), un acelerador para las multiplicaciones de matrices de las redes neuronales, la base de la inteligencia artificial (IA, <i>artificial intelligence</i>) actual;</li><li>un <b>ISP</b> (<i>Image Signal Processor</i>, procesador de señal de imagen), que convierte lo que capta el sensor de la cámara en una foto;</li><li>codificadores y decodificadores de video, el controlador de pantalla, los controladores de memoria, de USB (<i>Universal Serial Bus</i>, bus serie universal) y de PCIe (<i>PCI Express</i>, el enlace rápido de las tarjetas de expansión), y un enclave de seguridad que guarda las llaves.</li></ul><p>Es el mismo razonamiento del silicio oscuro llevado al extremo: si no se pueden encender todos los transistores a la vez, conviene que cada bloque sea un especialista que hace su tarea con mucha menos energía que un núcleo general, y que esté apagado el resto del tiempo. Ver una película no enciende la CPU grande: la decodifica un bloque dedicado.</p><p>Otra decisión importante es la <b>memoria unificada</b> (<i>unified memory</i>). En un PC con tarjeta gráfica, la GPU tiene su propia memoria, y los datos tienen que copiarse por PCIe antes de que la GPU los use. En un SoC, la CPU, la GPU y la NPU leen y escriben la misma memoria física: no hay copia. El M1 de Apple, por ejemplo, se anunció como un SoC de 16.000 millones de transistores en un proceso de 5 nanómetros, con memoria unificada y un motor neuronal de 16 núcleos capaz de 11 billones de operaciones por segundo. El precio de unificar es que todos compiten por el mismo ancho de banda de memoria.</p></div><figure class="fig fig-arquitectura" id="14-diagrama-5"><div class="lienzo"><svg viewBox="0 0 880 340" style="min-width:700px" role="img" aria-label="Dos arquitecturas. A la izquierda, un PC con tarjeta gráfica: la CPU con su memoria DDR y, unida por PCIe x16, la GPU con su memoria GDDR; para que la GPU trabaje, los datos se copian de una memoria a otra. A la derecha, un sistema en un chip con memoria unificada: CPU grande, CPU pequeña, GPU, NPU, ISP y video en el mismo chip, unidos por una red interna y una caché compartida a una sola memoria LPDDR que todos leen sin copiar." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a14d5-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-fis"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">DOS MANERAS DE JUNTAR CPU Y GPU</text>
+<text x="200.0" y="48.0" class="t t-b" text-anchor="middle">PC con tarjeta gráfica</text>
+<rect x="30.0" y="64.0" width="140.0" height="60.0" rx="6" class="c-red"/>
+<text x="100.0" y="98.0" class="t t-b" text-anchor="middle">CPU</text>
+<rect x="30.0" y="170.0" width="140.0" height="50.0" rx="6" class="c-enl"/>
+<text x="100.0" y="200.0" class="t t-s" text-anchor="middle">memoria DDR</text>
+<line x1="100.0" y1="124.0" x2="100.0" y2="170.0" class="ln" style="stroke-width:3"/>
+<rect x="240.0" y="64.0" width="140.0" height="60.0" rx="6" class="c-tra"/>
+<text x="310.0" y="98.0" class="t t-b" text-anchor="middle">GPU</text>
+<rect x="240.0" y="170.0" width="140.0" height="50.0" rx="6" class="c-enl"/>
+<text x="310.0" y="200.0" class="t t-s" text-anchor="middle">memoria GDDR</text>
+<line x1="310.0" y1="124.0" x2="310.0" y2="170.0" class="ln" style="stroke-width:3"/>
+<line x1="170.0" y1="94.0" x2="240.0" y2="94.0" class="ln" style="stroke-width:3"/>
+<text x="205.0" y="86.0" class="t t-xs t-mono" text-anchor="middle">PCIe x16</text>
+<path d="M170 205 C205 250 205 250 240 205" class="ln s-fis" marker-end="url(#a14d5-fis)" style="fill:none;stroke-width:2"/>
+<text x="205.0" y="262.0" class="t t-xs k-fis t-b" text-anchor="middle">copiar los datos</text>
+<text x="205.0" y="276.0" class="t t-xs k-fis t-b" text-anchor="middle">de una memoria a otra</text>
+<line x1="420.0" y1="40.0" x2="420.0" y2="330.0" class="ln ln-d"/>
+<text x="650.0" y="48.0" class="t t-b" text-anchor="middle">Sistema en un chip con memoria unificada</text>
+<rect x="450.0" y="60.0" width="400.0" height="170.0" rx="10" class="caja"/>
+<rect x="465.0" y="72.0" width="116.0" height="40.0" rx="4" class="c-red"/>
+<text x="523.0" y="97.0" class="t t-s t-b" text-anchor="middle">CPU grande</text>
+<rect x="593.0" y="72.0" width="116.0" height="40.0" rx="4" class="c-enl"/>
+<text x="651.0" y="97.0" class="t t-s t-b" text-anchor="middle">CPU pequeña</text>
+<rect x="721.0" y="72.0" width="116.0" height="40.0" rx="4" class="c-tra"/>
+<text x="779.0" y="97.0" class="t t-s t-b" text-anchor="middle">GPU</text>
+<rect x="465.0" y="122.0" width="116.0" height="40.0" rx="4" class="c-apl"/>
+<text x="523.0" y="147.0" class="t t-s t-b" text-anchor="middle">NPU</text>
+<rect x="593.0" y="122.0" width="116.0" height="40.0" rx="4" class="c-fis"/>
+<text x="651.0" y="147.0" class="t t-s t-b" text-anchor="middle">ISP</text>
+<rect x="721.0" y="122.0" width="116.0" height="40.0" rx="4" class="c-fis"/>
+<text x="779.0" y="147.0" class="t t-s t-b" text-anchor="middle">video</text>
+<rect x="465.0" y="176.0" width="372.0" height="40.0" rx="4" class="caja"/>
+<text x="651.0" y="201.0" class="t t-s" text-anchor="middle">red interna y caché compartida</text>
+<rect x="530.0" y="268.0" width="240.0" height="50.0" rx="6" class="c-enl"/>
+<text x="650.0" y="298.0" class="t t-s t-b" text-anchor="middle">una sola memoria LPDDR</text>
+<line x1="650.0" y1="230.0" x2="650.0" y2="268.0" class="ln" style="stroke-width:3"/>
+<text x="660.0" y="254.0" class="t t-xs k-enl t-b" text-anchor="start">todos leen sin copiar</text>
+</svg></div><figcaption><b>Dos maneras de juntar CPU y GPU.</b> A la izquierda, un PC con tarjeta gráfica: la CPU con su memoria DDR (<i>Double Data Rate</i>, doble tasa de datos) en la placa y, al otro lado de un enlace PCIe x16, la GPU con su propia memoria GDDR (<i>Graphics DDR</i>, la variante para gráficos). Para que la GPU trabaje sobre una imagen, la imagen cruza el enlace (flecha naranja) y el resultado vuelve. A la derecha, un SoC con memoria unificada: CPU grande, CPU pequeña, GPU, NPU, ISP y video en el mismo chip, unidos por una red interna a una caché compartida y a una sola memoria LPDDR (<i>Low-Power DDR</i>, la de bajo consumo), fuera del chip aunque a menudo en el mismo encapsulado, que todos leen sin copiar.</figcaption></figure><div class="lab" id="14-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un chip por dentro: recorre un sistema en un chip y compara el área de cada bloque con su función</h3></div><p class="hint">Toca cada bloque del chip de ejemplo para ver qué hace y qué parte del área ocupa. Después elige una tarea, como una videollamada, un juego o un modelo de IA, y mira qué bloques se encienden, cuáles quedan apagados y qué parte del chip queda como silicio oscuro.</p><style>
+[id="14-lab-2"] .a14b-chip{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,minmax(26px,1fr));gap:3px;aspect-ratio:1/1;max-width:440px;width:100%;margin:0 auto;padding:6px;border:3px solid var(--muted);border-radius:10px;background:var(--paper)}
+[id="14-lab-2"] .a14b-chip button{border-radius:5px;border:1.5px solid;padding:2px;font:700 .74rem var(--f-display);line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:opacity .2s,outline-color .2s;min-width:0;overflow:hidden;color:var(--ink)}
+[id="14-lab-2"] .a14b-chip button small{font:500 .7rem var(--f-mono);color:var(--muted)}
+[id="14-lab-2"] .a14b-chip button.off{opacity:.22}
+[id="14-lab-2"] .a14b-chip button.sel{outline:3px solid var(--warm);outline-offset:1px}
+[id="14-lab-2"] .a14b-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:start}
+[id="14-lab-2"] .a14b-area{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:var(--paper)}
+[id="14-lab-2"] .a14b-area i{display:block;height:100%;background:var(--good);transition:width .25s}
+@media (prefers-reduced-motion: reduce){[id="14-lab-2"] .a14b-area i,[id="14-lab-2"] .a14b-chip button{transition:none}}
+</style>
+<div class="opciones">
+  <label>Tarea que hace el equipo
+    <select id="c14l2-tarea">
+      <option value="">ninguna: ver el chip completo</option>
+      <option value="doc">escribir un documento</option>
+      <option value="compilar">compilar un programa</option>
+      <option value="video">videollamada</option>
+      <option value="juego">videojuego</option>
+      <option value="ia">modelo de IA en el equipo</option>
+      <option value="peli">ver una película</option>
+    </select>
+  </label>
+</div>
+<div class="a14b-dos">
+  <div class="a14b-chip" id="c14l2-chip" aria-label="Plano del chip de ejemplo: toca un bloque"></div>
+  <div style="display:grid;gap:10px">
+    <div><span class="hint">Área del chip encendida en esta tarea</span><div class="a14b-area" aria-hidden="true"><i id="c14l2-ab"></i></div></div>
+    <div class="readout texto" id="c14l2-out" aria-live="polite"></div>
+  </div>
+</div>
+<p class="hint">El chip de ejemplo es inventado: sus bloques y sus áreas son ilustrativos y no corresponden a ningún producto. Las fotos anotadas de chips reales que publican los analistas muestran la misma idea: la CPU es solo una parte del chip.</p></div></section>
+<section><h2>Aceleradores: GPU, TPU y circuitos a medida (la GPU por dentro está en Computación paralela y GPU)</h2><div class="prose"><p>Un <b>acelerador</b> (<i>accelerator</i>) es un circuito diseñado para una familia de tareas, que la hace con mucho menos energía por operación que un núcleo de uso general. La ganancia sale de lo que el acelerador <b>no</b> tiene: no predice saltos, no reordena, no especula y casi no decodifica instrucciones. En un núcleo fuera de orden, la mayor parte de la energía de una suma se va en buscar, decodificar, renombrar y planificar la instrucción, no en la suma misma.</p><p>Hay un espectro entre flexibilidad y eficiencia:</p><ul><li><b>CPU</b>: hace cualquier cosa; la menos eficiente por operación.</li><li><b>GPU</b>: cientos o miles de unidades sencillas que ejecutan la misma instrucción sobre muchos datos. Nació para dibujar píxeles y resultó ideal para el álgebra lineal de la IA. Cómo está organizada por dentro y cómo se programa es tema de <a href="https://aaramirez.github.io/computacion-paralela/temario.html" target="_blank" rel="noopener">Computación paralela y GPU</a>.</li><li><b>FPGA</b> (<i>Field-Programmable Gate Array</i>, arreglo de compuertas programable en campo): un chip de bloques lógicos y conexiones que se configuran después de fabricado. Sirve para prototipos y para volúmenes chicos.</li><li><b>ASIC</b> (<i>Application-Specific Integrated Circuit</i>, circuito integrado de aplicación específica): un circuito a medida para una sola tarea, como los decodificadores de video o los mineros de criptomonedas. El más eficiente y el menos flexible: si la tarea cambia, sirve poco.</li></ul><p>El caso más citado es la <b>TPU</b> (<i>Tensor Processing Unit</i>, unidad de procesamiento de tensores) de Google, un ASIC para la inferencia de redes neuronales que la empresa usa en sus centros de datos desde 2015. El artículo de 2017 que la describe (Jouppi y colegas) cuenta que su corazón es una matriz de 65.536 unidades de <b>multiplicar y acumular</b> (<i>multiply-accumulate</i>, MAC) de 8 bits, con un pico de 92 billones de operaciones por segundo y 28 MiB de memoria en el chip manejada por software, y que en sus cargas de trabajo era entre 15 y 30 veces más rápida que la CPU y la GPU de su época, con entre 30 y 80 veces más operaciones por vatio.</p></div><figure class="fig fig-esquema" id="14-diagrama-6"><div class="lienzo"><svg viewBox="0 0 880 440" style="min-width:720px" role="img" aria-label="Una matriz sistólica de 4 por 4 unidades de multiplicar y acumular, cada una con un peso fijo w11 a w44. Los datos x1 a x4 entran por la izquierda, cada fila un ciclo más tarde que la anterior, y avanzan una unidad por ciclo hacia la derecha; las sumas parciales bajan una unidad por ciclo y salen abajo como y1 a y4. La primera TPU usa una de 256 por 256. A la derecha, el espectro de flexibilidad y eficiencia: CPU hace cualquier cosa, GPU lo mismo sobre muchos datos, FPGA lógica reconfigurable y ASIC como la TPU una sola tarea, con más operaciones por vatio hacia abajo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a14d6-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-red"/></marker><marker id="a14d6-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="k-enl"/></marker><marker id="a14d6-ln" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="fl-muted"/></marker></defs>
+<text x="20.0" y="22.0" class="t t-xs t-b t-m" text-anchor="start">UNA MATRIZ SISTÓLICA DE 4 × 4 (LA DE LA PRIMERA TPU ES DE 256 × 256)</text>
+<text x="30.0" y="104.0" class="t t-s t-mono k-red t-b" text-anchor="start">x1 →</text>
+<text x="80.0" y="120.0" class="t t-xs t-m" text-anchor="start">a tiempo</text>
+<line x1="105.0" y1="100.0" x2="146.0" y2="100.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<rect x="150.0" y="70.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="179.0" y="95.0" class="t t-s t-mono t-b" text-anchor="middle">w11</text>
+<text x="179.0" y="113.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="208.0" y1="99.0" x2="224.0" y2="99.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="179.0" y1="128.0" x2="179.0" y2="144.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="226.0" y="70.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="255.0" y="95.0" class="t t-s t-mono t-b" text-anchor="middle">w12</text>
+<text x="255.0" y="113.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="284.0" y1="99.0" x2="300.0" y2="99.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="255.0" y1="128.0" x2="255.0" y2="144.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="302.0" y="70.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="331.0" y="95.0" class="t t-s t-mono t-b" text-anchor="middle">w13</text>
+<text x="331.0" y="113.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="360.0" y1="99.0" x2="376.0" y2="99.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="331.0" y1="128.0" x2="331.0" y2="144.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="378.0" y="70.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="407.0" y="95.0" class="t t-s t-mono t-b" text-anchor="middle">w14</text>
+<text x="407.0" y="113.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="407.0" y1="128.0" x2="407.0" y2="144.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<text x="30.0" y="180.0" class="t t-s t-mono k-red t-b" text-anchor="start">x2 →</text>
+<text x="80.0" y="196.0" class="t t-xs t-m" text-anchor="start">1 ciclo tarde</text>
+<line x1="105.0" y1="176.0" x2="146.0" y2="176.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<rect x="150.0" y="146.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="179.0" y="171.0" class="t t-s t-mono t-b" text-anchor="middle">w21</text>
+<text x="179.0" y="189.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="208.0" y1="175.0" x2="224.0" y2="175.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="179.0" y1="204.0" x2="179.0" y2="220.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="226.0" y="146.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="255.0" y="171.0" class="t t-s t-mono t-b" text-anchor="middle">w22</text>
+<text x="255.0" y="189.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="284.0" y1="175.0" x2="300.0" y2="175.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="255.0" y1="204.0" x2="255.0" y2="220.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="302.0" y="146.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="331.0" y="171.0" class="t t-s t-mono t-b" text-anchor="middle">w23</text>
+<text x="331.0" y="189.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="360.0" y1="175.0" x2="376.0" y2="175.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="331.0" y1="204.0" x2="331.0" y2="220.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="378.0" y="146.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="407.0" y="171.0" class="t t-s t-mono t-b" text-anchor="middle">w24</text>
+<text x="407.0" y="189.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="407.0" y1="204.0" x2="407.0" y2="220.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<text x="30.0" y="256.0" class="t t-s t-mono k-red t-b" text-anchor="start">x3 →</text>
+<text x="80.0" y="272.0" class="t t-xs t-m" text-anchor="start">2 ciclos tarde</text>
+<line x1="105.0" y1="252.0" x2="146.0" y2="252.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<rect x="150.0" y="222.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="179.0" y="247.0" class="t t-s t-mono t-b" text-anchor="middle">w31</text>
+<text x="179.0" y="265.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="208.0" y1="251.0" x2="224.0" y2="251.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="179.0" y1="280.0" x2="179.0" y2="296.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="226.0" y="222.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="255.0" y="247.0" class="t t-s t-mono t-b" text-anchor="middle">w32</text>
+<text x="255.0" y="265.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="284.0" y1="251.0" x2="300.0" y2="251.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="255.0" y1="280.0" x2="255.0" y2="296.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="302.0" y="222.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="331.0" y="247.0" class="t t-s t-mono t-b" text-anchor="middle">w33</text>
+<text x="331.0" y="265.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="360.0" y1="251.0" x2="376.0" y2="251.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="331.0" y1="280.0" x2="331.0" y2="296.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<rect x="378.0" y="222.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="407.0" y="247.0" class="t t-s t-mono t-b" text-anchor="middle">w34</text>
+<text x="407.0" y="265.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="407.0" y1="280.0" x2="407.0" y2="296.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<text x="30.0" y="332.0" class="t t-s t-mono k-red t-b" text-anchor="start">x4 →</text>
+<text x="80.0" y="348.0" class="t t-xs t-m" text-anchor="start">3 ciclos tarde</text>
+<line x1="105.0" y1="328.0" x2="146.0" y2="328.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<rect x="150.0" y="298.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="179.0" y="323.0" class="t t-s t-mono t-b" text-anchor="middle">w41</text>
+<text x="179.0" y="341.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="208.0" y1="327.0" x2="224.0" y2="327.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="179.0" y1="356.0" x2="179.0" y2="390.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<text x="179.0" y="406.0" class="t t-s t-mono k-enl t-b" text-anchor="middle">y1</text>
+<rect x="226.0" y="298.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="255.0" y="323.0" class="t t-s t-mono t-b" text-anchor="middle">w42</text>
+<text x="255.0" y="341.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="284.0" y1="327.0" x2="300.0" y2="327.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="255.0" y1="356.0" x2="255.0" y2="390.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<text x="255.0" y="406.0" class="t t-s t-mono k-enl t-b" text-anchor="middle">y2</text>
+<rect x="302.0" y="298.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="331.0" y="323.0" class="t t-s t-mono t-b" text-anchor="middle">w43</text>
+<text x="331.0" y="341.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="360.0" y1="327.0" x2="376.0" y2="327.0" class="ln s-red" marker-end="url(#a14d6-red)"/>
+<line x1="331.0" y1="356.0" x2="331.0" y2="390.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<text x="331.0" y="406.0" class="t t-s t-mono k-enl t-b" text-anchor="middle">y3</text>
+<rect x="378.0" y="298.0" width="58.0" height="58.0" rx="6" class="c-tra"/>
+<text x="407.0" y="323.0" class="t t-s t-mono t-b" text-anchor="middle">w44</text>
+<text x="407.0" y="341.0" class="t t-xs" text-anchor="middle">× y +</text>
+<line x1="407.0" y1="356.0" x2="407.0" y2="390.0" class="ln s-enl" marker-end="url(#a14d6-enl)"/>
+<text x="407.0" y="406.0" class="t t-s t-mono k-enl t-b" text-anchor="middle">y4</text>
+<text x="150.0" y="424.0" class="t t-xs t-m" text-anchor="start">los datos avanzan a la derecha y las sumas bajan, una unidad por ciclo</text>
+<text x="520.0" y="70.0" class="t t-xs t-b t-m" text-anchor="start">FLEXIBILIDAD FRENTE A EFICIENCIA</text>
+<rect x="520.0" y="90.0" width="230.0" height="48.0" rx="6" class="c-red"/>
+<text x="635.0" y="111.0" class="t t-s t-b" text-anchor="middle">CPU</text>
+<text x="635.0" y="128.0" class="t t-xs" text-anchor="middle">hace cualquier cosa</text>
+<rect x="520.0" y="152.0" width="230.0" height="48.0" rx="6" class="c-tra"/>
+<text x="635.0" y="173.0" class="t t-s t-b" text-anchor="middle">GPU</text>
+<text x="635.0" y="190.0" class="t t-xs" text-anchor="middle">lo mismo sobre muchos datos</text>
+<rect x="520.0" y="214.0" width="230.0" height="48.0" rx="6" class="c-fis"/>
+<text x="635.0" y="235.0" class="t t-s t-b" text-anchor="middle">FPGA</text>
+<text x="635.0" y="252.0" class="t t-xs" text-anchor="middle">lógica reconfigurable</text>
+<rect x="520.0" y="276.0" width="230.0" height="48.0" rx="6" class="c-apl"/>
+<text x="635.0" y="297.0" class="t t-s t-b" text-anchor="middle">ASIC (TPU)</text>
+<text x="635.0" y="314.0" class="t t-xs" text-anchor="middle">una sola tarea</text>
+<line x1="770.0" y1="92.0" x2="770.0" y2="330.0" class="ln" marker-end="url(#a14d6-ln)"/>
+<text x="780.0" y="110.0" class="t t-xs t-m" text-anchor="start">más</text>
+<text x="780.0" y="123.0" class="t t-xs t-m" text-anchor="start">flexible</text>
+<text x="780.0" y="316.0" class="t t-xs t-b" text-anchor="start">más ops.</text>
+<text x="780.0" y="329.0" class="t t-xs t-b" text-anchor="start">por vatio</text>
+</svg></div><figcaption><b>Una matriz sistólica, el corazón de un acelerador de IA.</b> Una cuadrícula de 4 × 4 unidades de multiplicar y acumular (la de la TPU es de 256 × 256). Los pesos de la red quedan fijos, uno en cada unidad. Los datos de entrada entran por la izquierda, desfasados un ciclo por fila, y avanzan una unidad por ciclo hacia la derecha; las sumas parciales bajan una unidad por ciclo. Cada unidad multiplica el dato que pasa por su peso y lo suma a lo que viene de arriba. Abajo salen los resultados de la multiplicación de matrices. Ningún dato se lee de la memoria más de una vez: pasa de vecino a vecino, como un latido, de ahí el nombre. A la derecha, el espectro de flexibilidad y eficiencia: CPU, GPU, FPGA, ASIC.</figcaption></figure><div class="prose"><p>La <b>matriz sistólica</b> (<i>systolic array</i>) de la figura explica también otra palanca de los aceleradores de IA: la <b>precisión reducida</b> (<i>reduced precision</i>). Un multiplicador de enteros de 8 bits ocupa una fracción del área y de la energía de uno de punto flotante de 32 bits como los del capítulo 2, y para muchas redes neuronales la pérdida de exactitud no se nota. Cómo se entrena un modelo repartido en muchos aceleradores está en el capítulo de paralelismo en la IA de <a href="https://aaramirez.github.io/computacion-paralela/temario.html" target="_blank" rel="noopener">Computación paralela y GPU</a>.</p></div></section>
+<section><h2>RISC-V y el hardware abierto</h2><div class="prose"><p>Para fabricar un procesador ARM hay que pagar una licencia; para fabricar uno x86, en la práctica, hay que ser Intel o AMD. <b>RISC-V</b>, el conjunto de instrucciones de todo este curso, nació en 2010 como un proyecto de investigación en la Universidad de California en Berkeley con otra regla: la especificación es <b>abierta</b> y sin regalías. Cualquiera puede diseñar, fabricar y vender un procesador RISC-V sin pedir permiso ni pagar. La organización que mantiene el estándar se fundó en 2015 como RISC-V Foundation y hoy es RISC-V International, con sede en Suiza.</p><p>Abierto no quiere decir gratis en todos los sentidos. La <b>ISA</b> (<i>Instruction Set Architecture</i>, arquitectura del conjunto de instrucciones) es abierta; cada <b>implementación</b> puede ser abierta o cerrada. Hay núcleos de código abierto, como Rocket y BOOM, de Berkeley, o CVA6, del grupo OpenHW, y hay núcleos comerciales de empresas que venden su diseño, como pasa con ARM. Lo que cambia es que todos cumplen el mismo contrato, y el software escrito para uno corre en los demás.</p><p>La otra idea de RISC-V es la <b>modularidad</b>. La base, RV32I o RV64I, es pequeña y no cambia; encima se suman <b>extensiones</b> con letra: M para multiplicar y dividir, A para operaciones atómicas, F y D para punto flotante, C para instrucciones comprimidas de 16 bits, V para vectores. Un microcontrolador lleva la base y poco más; un procesador de servidor lleva casi todas. Y quien diseña un acelerador puede agregar sus propias instrucciones en el espacio que la especificación reserva para eso, sin romper la compatibilidad. Esa libertad es la que hizo de RISC-V una base frecuente para microcontroladores, controladores dentro de otros chips y aceleradores, y también para la enseñanza.</p></div></section>
+<section><h2>Medir el rendimiento: <i>benchmarks</i>, contadores de hardware y por qué un solo número engaña</h2><div class="prose"><p>Con tantos núcleos, frecuencias y aceleradores, ¿cómo se compara un chip con otro? La ecuación de hierro del capítulo 8 sigue valiendo: el tiempo es instrucciones por ciclos por instrucción por tiempo de ciclo. Ninguno de los tres factores basta solo, y por eso <b>la frecuencia no es el rendimiento</b>: un procesador a 3 GHz que hace 4 instrucciones por ciclo le gana a uno de 4 GHz que hace 2.</p><p>Un <b><i>benchmark</b></i> (prueba de rendimiento) es un conjunto fijo de programas que se ejecutan y se cronometran en las mismas condiciones. Los más conocidos:</p><ul><li><b>SPEC CPU 2017</b>, de la organización SPEC de la primera figura, con 43 programas reales (compiladores, compresores, simuladores) agrupados en dos medidas: <i>SPECspeed</i>, cuánto tarda una copia, y <i>SPECrate</i>, cuántas copias por unidad de tiempo con todos los núcleos.</li><li><b>MLPerf</b>, de MLCommons, para entrenamiento e inferencia de IA.</li><li><i>Benchmarks</i> de consumo, como Geekbench, que combinan pruebas cortas para teléfonos y PC.</li></ul><p>Para entender <b>por qué</b> un programa tarda lo que tarda, el procesador trae <b>contadores de hardware</b> (<i>hardware performance counters</i>): registros que cuentan ciclos, instrucciones terminadas, fallos de caché, fallos de TLB (<i>Translation Lookaside Buffer</i>, la caché que guarda las traducciones de direcciones virtuales), saltos mal predichos. Con ellos se calcula, por ejemplo, el <b>IPC</b> (<i>instructions per cycle</i>, instrucciones por ciclo), el inverso del CPI (<i>cycles per instruction</i>, ciclos por instrucción) del capítulo 8. En RISC-V, <code>cycle</code> e <code>instret</code> son CSR (<i>Control and Status Registers</i>, registros de control y estado, los del capítulo 13) que cualquier modo puede leer si el modo M lo permite. En Linux, la herramienta <code>perf stat</code> los lee para cualquier programa; en Windows y macOS hay herramientas de los fabricantes.</p><p>Un solo número engaña por varias razones:</p><ul><li><b>Un hilo o todos.</b> Un chip con muchos núcleos pequeños gana en <i>SPECrate</i> y puede perder en <i>SPECspeed</i>.</li><li><b>Pico o sostenido.</b> Los TOPS (<i>tera operations per second</i>, billones de operaciones por segundo) de una NPU o los TFLOPS (<i>tera floating-point operations per second</i>, billones de operaciones de punto flotante por segundo) de una GPU son el máximo teórico, con todas las unidades ocupadas; un programa real usa una fracción. Y un portátil delgado mide bien los primeros segundos, antes de calentarse y estrangularse.</li><li><b>Qué programas.</b> Un <i>benchmark</i> mide sus programas, no los tuyos. Si el tuyo depende de la memoria, la frecuencia importa poco.</li><li><b>El promedio.</b> SPEC resume con la <b>media geométrica</b> (<i>geometric mean</i>) de las razones de cada programa contra una máquina de referencia, porque la media aritmética deja que un solo programa muy favorable domine el resultado.</li></ul><p>La regla del capítulo 1 de <a href="https://aaramirez.github.io/algoritmos/01-que-es-un-algoritmo.html" target="_blank" rel="noopener">Algoritmos</a> vale aquí también: analizar primero, medir después con tu propia carga, y explicar la diferencia.</p></div><div class="caso"><b>Un caso real</b><p>En mayo de 2004, Intel canceló el sucesor de su Pentium 4, con nombre en clave Tejas, que debía seguir subiendo la frecuencia, y anunció que su camino serían los procesadores de dos núcleos. Unos meses después también canceló el Pentium 4 de 4 GHz que había prometido: el modelo más rápido que llegó a vender fue de 3,8 GHz. La arquitectura del Pentium 4 se había diseñado para frecuencias muy altas, con una segmentación de más de 20 etapas como los del capítulo 9, y chocó de frente con el muro de la potencia: más frecuencia significaba más calor del que un PC de escritorio podía sacar. En 2005 llegaron los primeros procesadores de escritorio de dos núcleos de Intel y de AMD, y la carrera de los gigahercios se convirtió en la carrera de los núcleos, como muestran los datos de la primera figura del capítulo.</p></div><div class="ml"><b>En la práctica</b><p><b>La batería del teléfono.</b> Cuando un teléfono anuncia «todo el día de batería», lo que hay detrás es este capítulo entero: núcleos pequeños para la mayor parte del tiempo, núcleos grandes encendidos por ráfagas cortas, decodificación de video y procesamiento de la cámara en bloques dedicados, un planificador que conoce cuánta energía gasta cada núcleo a cada frecuencia y bloques apagados todo lo posible para no perder en fuga. Las mismas ideas llegaron a los portátiles y a los servidores, donde la factura de electricidad y el enfriamiento de un centro de datos pesan tanto como el precio de los chips.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>La ley de Moore siguió dando transistores, pero la <b>escala de Dennard</b> dejó de hacerlos baratos en energía hacia 2005: sin poder bajar el voltaje, subir la frecuencia cuesta potencia que crece como su cubo, y el calor puso un techo. La industria cambió la frecuencia por el <b>paralelismo</b>: varios <b>núcleos</b>, <b>SMT</b>, núcleos <b>grandes y pequeños</b> que se reparten el trabajo según la carga, y <b>aceleradores</b> como la GPU y la NPU, que gastan mucha menos energía por operación porque solo saben hacer una cosa. El <b>sistema en un chip</b> los junta con memoria unificada, y el <b>DVFS</b> ajusta voltaje y frecuencia según el presupuesto. Medir todo esto con un solo número engaña: hay que saber qué mide cada <i>benchmark</i> y qué cuentan los contadores. Hoy el límite no son los transistores sino la energía: el diseño gana rendimiento repartiendo el trabajo entre muchos núcleos y aceleradores.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué decía la escala de Dennard y por qué dejó de cumplirse?</summary><p>Que al achicar el transistor por <span class="math">k</span> y bajar el voltaje por <span class="math">k</span>, la potencia por milímetro cuadrado no cambia. Dejó de cumplirse porque el voltaje no pudo seguir bajando: un umbral más bajo dispara la corriente de fuga.</p></details><details><summary>Si un procesador baja su frecuencia un 20 % y su voltaje en la misma proporción, ¿cuánto baja su potencia dinámica?</summary><p>A <span class="math">0{,}8^3 \approx 0{,}51</span> de la original, casi la mitad, porque <span class="math">P = \alpha C V^2 f</span> y bajan a la vez <span class="math">V</span> y <span class="math">f</span>.</p></details><details><summary>¿Por qué dos núcleos a 0,8 de la frecuencia pueden hacer más trabajo que uno a toda velocidad con la misma potencia?</summary><p>Porque cada uno gasta 0,51 de la potencia de un núcleo a toda velocidad, y juntos 1,02. Si el programa reparte el trabajo, hacen 1,6 veces más; si no se puede repartir, el segundo núcleo no sirve.</p></details><details><summary>¿Qué diferencia hay entre energía y potencia, y cuál decide la duración de la batería?</summary><p>La energía (julios) es lo que cuesta una tarea; la potencia (vatios) es la rapidez con que se gasta. La batería la decide la energía; el calor y el ventilador, la potencia.</p></details><details><summary>¿Por qué un acelerador gasta menos energía por operación que un núcleo de CPU?</summary><p>Porque no gasta energía en buscar, decodificar, renombrar, predecir y especular cada instrucción: dedica casi todos sus transistores a la operación misma, y en una matriz sistólica cada dato pasa de vecino a vecino sin volver a leerse de la memoria.</p></details><details><summary>¿Por qué un procesador a 4 GHz puede ser más lento que uno a 3 GHz?</summary><p>Porque el tiempo depende también de cuántas instrucciones ejecuta por ciclo y de cuántas necesita el programa. Uno a 3 GHz con IPC 4 hace 12.000 millones de instrucciones por segundo; uno a 4 GHz con IPC 2, solo 8.000 millones.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un nanómetro en el nombre de un proceso de fabricación («5 nm», «3 nm») y por qué ya no corresponde a ninguna medida real del transistor?<small>Pista: busca «process node naming marketing gate pitch».</small></li><li>¿Qué son los transistores FinFET y GAA (<i>gate-all-around</i>) y qué problema de la fuga atacan?<small>Pista: busca «FinFET gate-all-around leakage short channel».</small></li><li>¿Qué fracción del chip predijeron Esmaeilzadeh y colegas (2011) como silicio oscuro, y para qué nodo de fabricación?<small>Pista: busca «Dark Silicon and the End of Multicore Scaling».</small></li><li>¿Qué son los <i>chiplets</i> y por qué los fabricantes empezaron a armar procesadores con varias piezas de silicio en lugar de una?<small>Pista: busca «chiplets UCIe yield».</small></li><li>¿Qué es la ley de Gustafson y en qué se diferencia de la de Amdahl?<small>Pista: busca «Gustafson's law weak scaling».</small></li><li>¿Qué formatos numéricos como bfloat16 o FP8 usan los aceleradores de IA y qué sacrifican?<small>Pista: busca «bfloat16 FP8 E4M3 exponent mantissa».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://github.com/karlrupp/microprocessor-trend-data" target="_blank" rel="noopener">Microprocessor Trend Data, de Karl Rupp <small>los datos de cincuenta años de procesadores que usa la primera figura, con licencia CC BY 4.0, en inglés</small></a><a class="vid" href="https://arxiv.org/abs/1704.04760" target="_blank" rel="noopener">In-Datacenter Performance Analysis of a Tensor Processing Unit <small>el artículo de 2017 que describe la primera TPU de Google, en inglés</small></a><a class="vid" href="https://docs.kernel.org/scheduler/sched-energy.html" target="_blank" rel="noopener">Energy Aware Scheduling, documentación del núcleo Linux <small>cómo el planificador de Linux elige núcleo con un modelo de energía, en inglés</small></a><a class="vid" href="https://riscv.org/about/" target="_blank" rel="noopener">Acerca de RISC-V International <small>la historia y la organización del estándar abierto, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="14-lab-1"]');
+const $=s=>raiz.querySelector(s);
+const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const K=3.47,FUGA=1,FMIN=0.4,FMAX=5;
+const V=f=>0.6+0.15*f;
+const P1=f=>K*V(f)*V(f)*f+FUGA;
+const P=(n,f)=>n*P1(f);
+const rend=(n,f,p)=>f/((1-p)+p/n);
+function nf(x,d){const s=x.toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return s.join(',');}
+/* Frecuencia sostenida: la más alta <= f que cabe en el presupuesto, y cuántos núcleos quedan encendidos. */
+function sostenido(n,f,pres){
+  if(P(n,f)<=pres)return {n,f,tope:false};
+  let act=n;
+  while(act>1&&P(act,FMIN)>pres)act--;
+  if(P(act,FMIN)>pres)return {n:act,f:FMIN,tope:true};
+  let lo=FMIN,hi=f;
+  for(let i=0;i<40;i++){const m=(lo+hi)/2;if(P(act,m)<=pres)lo=m;else hi=m;}
+  lo=Math.max(FMIN,Math.floor(lo*10+1e-9)/10);
+  return {n:act,f:lo,tope:true};
+}
+function dibujar(pres,p,nSel,sost){
+  const g=$('#c14l1-g'),W=Math.max(340,Math.min(640,Math.round(g.getBoundingClientRect().width)||600)),H=290,X0=54,X1=W-20,Y0=18,Y1=240;
+  g.setAttribute('viewBox','0 0 '+W+' '+H);
+  const pts=[];let ymax=1;
+  for(let n=1;n<=16;n++){const s=sostenido(n,FMAX,pres);const r=rend(s.n,s.f,p);pts.push([n,r]);ymax=Math.max(ymax,r);}
+  ymax=Math.max(ymax,rend(sost.n,sost.f,p))*1.12;
+  const px=n=>X0+(n-1)/15*(X1-X0),py=r=>Y1-r/ymax*(Y1-Y0);
+  const paso=ymax>20?5:ymax>8?2:1;
+  let s='';
+  for(let v=0;v<=ymax;v+=paso){s+='<line x1="'+X0+'" y1="'+py(v)+'" x2="'+X1+'" y2="'+py(v)+'" stroke="'+tok('--grid')+'"/>';
+    s+='<text x="'+(X0-8)+'" y="'+(py(v)+4)+'" text-anchor="end" font-size="11" fill="'+tok('--muted')+'" font-family="'+tok('--f-mono')+'">'+v+'</text>';}
+  for(let n=1;n<=16;n+=(n<2?1:(W<480?3:2))){s+='<text x="'+px(n)+'" y="'+(Y1+16)+'" text-anchor="middle" font-size="11" fill="'+tok('--muted')+'" font-family="'+tok('--f-mono')+'">'+n+'</text>';}
+  s+='<text x="'+((X0+X1)/2)+'" y="'+(H-12)+'" text-anchor="middle" font-size="12" fill="'+tok('--muted')+'">'+(W<520?'núcleos encendidos':'núcleos encendidos (cada uno a la frecuencia más alta que cabe)')+'</text>';
+  s+='<text x="14" y="'+((Y0+Y1)/2)+'" text-anchor="middle" font-size="12" fill="'+tok('--muted')+'" transform="rotate(-90 14 '+((Y0+Y1)/2)+')">rendimiento</text>';
+  s+='<polyline fill="none" stroke="'+tok('--accent')+'" stroke-width="2.4" points="'+pts.map(q=>px(q[0])+','+py(q[1])).join(' ')+'"/>';
+  pts.forEach(q=>{s+='<circle cx="'+px(q[0])+'" cy="'+py(q[1])+'" r="3" fill="'+tok('--accent')+'"/>';});
+  const rs=rend(sost.n,sost.f,p);
+  s+='<circle cx="'+px(nSel)+'" cy="'+py(rs)+'" r="8" fill="none" stroke="'+tok('--warm')+'" stroke-width="3"/>';
+  s+='<text x="'+Math.min(px(nSel)+12,X1-90)+'" y="'+Math.max(py(rs)-12,Y0+12)+'" font-size="12" font-weight="700" fill="'+tok('--warm')+'">tu diseño</text>';
+  g.innerHTML=s;
+}
+function calc(){
+  const pres=+$('#c14l1-pres').value,p=+$('#c14l1-prog').value,n=+$('#c14l1-n').value,f=+$('#c14l1-f').value/10;
+  $('#c14l1-n-o').textContent=n;$('#c14l1-f-o').textContent=nf(f,1)+' GHz';
+  const pq=P(n,f),tq=25+pq*75/pres;
+  const s=sostenido(n,f,pres),r=rend(s.n,s.f,p),ps=P(s.n,s.f),ts=25+ps*75/pres;
+  const pe=$('#c14l1-p');pe.textContent=nf(pq,1)+' W de '+pres;pe.classList.toggle('warn',pq>pres);
+  const pb=$('#c14l1-pb');pb.style.width=Math.min(100,pq/pres*100)+'%';pb.classList.toggle('warn',pq>pres);
+  const te=$('#c14l1-t');te.textContent=(tq>100?'llegaría a '+nf(tq,0):nf(tq,0))+' °C';te.classList.toggle('warn',tq>100);
+  const tb=$('#c14l1-tb');tb.style.width=Math.min(100,(Math.min(tq,100)-25)/75*100)+'%';tb.classList.toggle('warn',tq>100);
+  $('#c14l1-r').textContent=nf(r,2)+' ×';
+  $('#c14l1-rb').style.width=Math.min(100,r/31*100)+'%';
+  let m;
+  if(!s.tope)m='El diseño cabe: '+n+' núcleo'+(n>1?'s':'')+' a '+nf(f,1)+' GHz gastan '+nf(pq,1)+' W de '+pres+' y el chip queda a '+nf(tq,0)+' °C. Rinde '+nf(r,2)+' veces un núcleo a 1 GHz.';
+  else if(s.n<n)m='Ni a la frecuencia mínima caben '+n+' núcleos en '+pres+' W: solo '+s.n+' pueden estar encendidos y el resto queda apagado, como <b>silicio oscuro</b>. Rinde '+nf(r,2)+' ×.';
+  else m='Se pasa del presupuesto: pediría '+nf(pq,1)+' W y llegaría a '+nf(tq,0)+' °C. El chip <b>se estrangula</b> y baja a '+nf(s.f,2)+' GHz, donde gasta '+nf(ps,1)+' W. Rinde '+nf(r,2)+' ×.';
+  if(p===0&&n>1)m+=' Con un programa de un solo hilo, los núcleos extra no aportan nada: solo gastan.';
+  m+=' La curva muestra lo mejor que se puede lograr con cada número de núcleos para este programa y este presupuesto.';
+  $('#c14l1-out').innerHTML='<span>'+m+'</span>';
+  dibujar(pres,p,n,s);
+}
+$('#c14l1-mejor').addEventListener('click',()=>{
+  const pres=+$('#c14l1-pres').value,p=+$('#c14l1-prog').value;let best=null;
+  for(let n=1;n<=16;n++)for(let f10=10;f10<=50;f10++){const f=f10/10;if(P(n,f)<=pres){const r=rend(n,f,p);if(!best||r>best.r+1e-9)best={n,f10,r};}}
+  if(best){$('#c14l1-n').value=best.n;$('#c14l1-f').value=best.f10;}
+  calc();
+  const pres2=+$('#c14l1-pres').value;
+  $('#c14l1-out').innerHTML='<span>El mejor diseño para este programa con '+pres2+' W: <b>'+best.n+' núcleo'+(best.n>1?'s':'')+' a '+nf(best.f10/10,1)+' GHz</b>, que rinde '+nf(best.r,2)+' veces un núcleo a 1 GHz. '+(p===0?'Para un solo hilo gana un núcleo lo más rápido posible.':p>=0.9?'Con mucho paralelismo ganan muchos núcleos lentos: la potencia crece con el cubo de la frecuencia y solo linealmente con los núcleos.':'Con paralelismo intermedio, el óptimo queda entre los dos extremos.')+'</span>';
+});
+['#c14l1-pres','#c14l1-prog'].forEach(id=>$(id).addEventListener('change',calc));
+['#c14l1-n','#c14l1-f'].forEach(id=>$(id).addEventListener('input',calc));
+if(window.ResizeObserver){let ancho=0;new ResizeObserver(e=>{const w=Math.round(e[0].contentRect.width);if(Math.abs(w-ancho)>20){ancho=w;calc();}}).observe($('#c14l1-g'));}
+new MutationObserver(calc).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+calc();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="14-lab-2"]');
+const $=s=>raiz.querySelector(s);
+/* Bloques en una cuadrícula de 10 × 10: [id, nombre, col, fila, ancho, alto, color, qué hace] */
+const B=[
+  ['gpu','GPU',1,1,4,5,'tra','Cientos de unidades sencillas que hacen la misma operación sobre muchos datos: dibuja la pantalla y los juegos, y sirve para álgebra lineal.'],
+  ['big','CPU grande',5,1,3,5,'red','Cuatro núcleos fuera de orden, rápidos y costosos en energía, para ráfagas de trabajo de un hilo.'],
+  ['little','CPU pequeña',8,1,1,5,'enl','Cuatro núcleos en orden, lentos y muy eficientes: atienden casi todo el tiempo en que el equipo no hace nada pesado.'],
+  ['npu','NPU',9,1,2,5,'apl','Acelerador de redes neuronales: una matriz de multiplicar y acumular con precisión reducida.'],
+  ['cache','Caché compartida',1,6,5,3,'fis','La caché de último nivel que comparten la CPU, la GPU y la NPU, y la red interna que los une.'],
+  ['isp','ISP y video',6,6,5,2,'fis','El procesador de imagen de la cámara y los codificadores y decodificadores de video.'],
+  ['mem','Controladores de memoria',1,9,5,2,'enl','Los controladores y la interfaz física que hablan con la memoria LPDDR unificada. La memoria misma está fuera del chip, aunque a menudo en el mismo encapsulado.'],
+  ['io','E/S y seguridad',6,8,5,3,'red','USB, PCIe, la pantalla, la gestión de energía y el enclave que guarda las llaves.']
+];
+/* Por tarea: bloques encendidos y una nota. */
+const TAREAS={
+  doc:{on:['little','mem','io'],t:'Escribir un documento casi no pide nada: lo atienden los núcleos pequeños a baja frecuencia. Los núcleos grandes, la GPU y la NPU quedan apagados.'},
+  compilar:{on:['big','little','cache','mem'],t:'Compilar reparte el trabajo entre todos los núcleos, grandes y pequeños, y castiga a la caché y a la memoria. La GPU y la NPU no sirven aquí.'},
+  video:{on:['little','isp','npu','mem','io'],t:'En una videollamada, el ISP limpia la imagen de la cámara, la NPU separa a la persona del fondo, el bloque de video comprime y descomprime, y los núcleos pequeños coordinan. Hacer todo eso con la CPU grande gastaría mucha más energía.'},
+  juego:{on:['gpu','big','cache','mem','io'],t:'Un videojuego enciende la GPU, que dibuja cada cuadro, y los núcleos grandes, que llevan la lógica del juego. Es la tarea que más se acerca al límite de potencia.'},
+  ia:{on:['npu','gpu','cache','mem'],t:'Un modelo de IA en el equipo usa la NPU, y la GPU si el modelo es grande. La memoria unificada evita copiar los pesos de una memoria a otra, pero el ancho de banda se vuelve el límite.'},
+  peli:{on:['isp','little','io','mem'],t:'Ver una película la decodifica el bloque de video dedicado; los núcleos pequeños casi duermen. Por eso un teléfono reproduce video durante horas.'}
+};
+let sel=null;
+const chip=$('#c14l2-chip');
+B.forEach(b=>{
+  const bt=document.createElement('button');bt.type='button';bt.dataset.id=b[0];
+  bt.style.gridColumn=b[2]+' / span '+b[4];bt.style.gridRow=b[3]+' / span '+b[5];
+  bt.style.background='var(--c-'+b[6]+'-s)';bt.style.borderColor='var(--c-'+b[6]+')';
+  bt.innerHTML=b[1]+'<small>'+(b[4]*b[5])+' %</small>';
+  if(b[4]===1)bt.style.writingMode='vertical-rl';
+  bt.setAttribute('aria-label',b[1]+', '+(b[4]*b[5])+' por ciento del área');
+  bt.addEventListener('click',()=>{sel=sel===b[0]?null:b[0];pintar();});
+  chip.appendChild(bt);
+});
+function pintar(){
+  const t=$('#c14l2-tarea').value,ta=TAREAS[t];
+  let area=0;
+  chip.querySelectorAll('button').forEach(bt=>{
+    const on=!ta||ta.on.includes(bt.dataset.id);
+    bt.classList.toggle('off',!on);bt.classList.toggle('sel',bt.dataset.id===sel);
+    bt.setAttribute('aria-pressed',String(bt.dataset.id===sel));
+    if(on){const b=B.find(x=>x[0]===bt.dataset.id);area+=b[4]*b[5];}
+  });
+  $('#c14l2-ab').style.width=area+'%';
+  let m='';
+  if(sel){const b=B.find(x=>x[0]===sel);m+='<b>'+b[1]+'</b>, '+(b[4]*b[5])+' % del área: '+b[7]+' ';}
+  if(ta)m+=ta.t+' Encendido: '+area+' % del área; el '+(100-area)+' % restante está apagado o casi, como silicio oscuro.';
+  else if(!sel)m='Toca un bloque para ver qué hace y cuánto ocupa, o elige una tarea. Fíjate en que los núcleos de CPU, grandes y pequeños, ocupan el 20 % del chip: menos que la GPU sola.';
+  else m+='Elige una tarea para ver cuándo se enciende este bloque.';
+  $('#c14l2-out').innerHTML='<span>'+m+'</span>';
+}
+$('#c14l2-tarea').addEventListener('change',pintar);
+pintar();
+})();
+</script>
+</body>
+</html>

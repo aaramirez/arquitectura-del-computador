@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Circuitos combinacionales · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="circuitos-combinacionales">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 04 DE 14</span><h1>Circuitos combinacionales: sumar y elegir</h1><p class="lede">Con las compuertas del capítulo 3 se pueden armar circuitos que eligen entre varias señales, que encienden una sola línea entre muchas y que suman. Este capítulo construye un sumador de 8 bits, mide cuánto tarda el acarreo en cruzarlo, lo acelera con más compuertas y termina con la ALU del computador del curso: un solo circuito que suma, resta, compara y hace AND, OR y NOR según cuatro cables de control.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Circuitos sin memoria: la salida depende solo de la entrada</h2><div class="prose"><p>El capítulo 3 terminó con una compuerta NAND y la promesa de que con ella se arma todo. Este capítulo cumple la primera parte de esa promesa: con compuertas se construye el circuito que hace las cuentas del procesador.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una tabla de multiplicar pegada en la pared. Le preguntas «7 por 8» y responde 56; mañana, la misma pregunta, la misma respuesta. No recuerda qué le preguntaste antes ni le importa: la respuesta depende solo de la pregunta de ahora. Una calculadora de bolsillo, en cambio, guarda el número de la pantalla y lo usa en la operación siguiente: tiene memoria.</p></div><div class="prose"><p>Un <b>circuito combinacional</b> (<i>combinational circuit</i>) es como la tabla de la pared: su salida depende solo de los valores de sus entradas en este momento, y está hecho de compuertas conectadas sin ningún lazo que devuelva una salida hacia atrás. Cualquier circuito así se describe por completo con una tabla de verdad, y cualquier tabla de verdad se puede construir como circuito combinacional, como mostró el capítulo 3 con las formas canónicas.</p><p>Lo único que tiene de «tiempo» un circuito combinacional es el <b>retardo de propagación</b> (<i>propagation delay</i>): cuando cambia una entrada, la salida tarda un poco en asentarse, lo que tardan las señales en atravesar la cadena más larga de compuertas, el <b>camino crítico</b> (<i>critical path</i>). Mientras tanto, la salida puede mostrar valores intermedios sin sentido. En este capítulo se mide en <b>retardos de compuerta</b>: si cada compuerta tarda lo mismo, un camino de 16 compuertas tarda 16 retardos. Es un modelo simple, pero ordena bien los diseños de más lento a más rápido.</p><p>Los circuitos que <b>sí</b> tienen memoria, los secuenciales, son el tema del capítulo 5. Un procesador combina los dos: circuitos combinacionales que calculan y registros que guardan los resultados entre un paso y el siguiente.</p></div></section>
+<section><h2>Multiplexor y decodificador: elegir y direccionar</h2><div class="prose"><p>Dos circuitos combinacionales aparecen en todas partes dentro de un procesador, aunque no hagan ninguna cuenta.</p><p>El <b>multiplexor</b> (<i>multiplexer</i>, abreviado <b>MUX</b>) elige. Tiene varias entradas de datos, una salida y unas <b>líneas de selección</b> (<i>select lines</i>) que dicen cuál de las entradas pasa a la salida. Es el cambiavía de un tren: la vía por donde llega el tren a la estación depende de la posición de la aguja. El más simple, de 2 a 1, tiene las entradas <span class="math">a</span> y <span class="math">b</span> y una línea <span class="math">s</span>:</p><div class="math-display">y = s'a + sb.</div><p>Con <span class="math">s = 0</span> la salida es <span class="math">a</span>; con <span class="math">s = 1</span>, es <span class="math">b</span>. Por dentro son un inversor, dos AND y una OR. Con dos líneas de selección se eligen 4 entradas; con <span class="math">k</span> líneas, <span class="math">2^k</span>. En el procesador, un multiplexor decide si el siguiente valor del contador de programa es «la instrucción de al lado» o «el destino de un salto», y si el segundo operando de la suma viene de un registro o de la propia instrucción.</p><p>El <b>decodificador</b> (<i>decoder</i>) direcciona. Recibe un número de <span class="math">n</span> bits y enciende exactamente una de sus <span class="math">2^n</span> salidas, la que tiene ese número. Es el tablero del ascensor visto al revés: el número del piso enciende una sola luz. Un decodificador de 2 a 4 recibe <span class="math">x_1 x_0</span> y tiene las salidas <span class="math">y_0</span> a <span class="math">y_3</span>; cada salida es una AND de las entradas, negadas o no: <span class="math">y_2 = x_1 x_0'</span>. En el capítulo 5, un decodificador elige qué fila de una memoria se lee y en qué registro se escribe un resultado.</p></div><figure class="fig fig-esquema" id="04-diagrama-1"><div class="lienzo"><svg viewBox="0 0 920 420" style="min-width:720px" role="img" aria-label="Multiplexor de 2 a 1 y decodificador de 2 a 4. El multiplexor tiene dos entradas de datos, a y b, y una línea de selección s; con s = 0 deja pasar a y con s = 1 deja pasar b. Por dentro son un inversor, dos AND y una OR: y = s&#x27;a + sb. El decodificador recibe un número de 2 bits y enciende exactamente una de sus cuatro salidas, la que tiene ese número; por dentro son dos inversores y cuatro AND">
+<text x="20" y="26" class="t t-xs t-b k-red">MULTIPLEXOR 2 A 1: ELEGIR</text>
+<rect x="20" y="36" width="430" height="360" rx="10" class="caja"/>
+<path d="M60 70L110 90L110 170L60 190z" class="c-red" style="stroke-width:1.5"/>
+<text x="72" y="104" class="t t-s t-b">0</text>
+<text x="72" y="162" class="t t-s t-b">1</text>
+<path d="M34 100L60 100" class="ln" style="stroke-width:1.6"/>
+<path d="M34 160L60 160" class="ln" style="stroke-width:1.6"/>
+<text x="28" y="104" class="t t-mono t-b" text-anchor="end">a</text>
+<text x="28" y="164" class="t t-mono t-b" text-anchor="end">b</text>
+<path d="M85 210L85 180" class="ln" style="stroke-width:1.6"/>
+<text x="85" y="224" class="t t-mono t-b" text-anchor="middle">s</text>
+<path d="M110 130L136 130" class="ln" style="stroke-width:1.6"/>
+<text x="142" y="134" class="t t-mono t-b">y</text>
+<text x="40" y="252" class="t t-mono t-s">s = 0 → y = a</text>
+<text x="40" y="272" class="t t-mono t-s">s = 1 → y = b</text>
+<text x="40" y="304" class="t t-s t-m">Es el cambiavía de un tren: una</text>
+<text x="40" y="320" class="t t-s t-m">señal de control decide qué vía</text>
+<text x="40" y="336" class="t t-s t-m">llega a la salida.</text>
+<text x="190" y="64" class="t t-mono t-s t-b">por dentro: y = s&#x27;a + sb</text>
+<path d="M210 217.2L235.6 230L210 242.8z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="238.8" cy="230" r="3.2" class="c-red" style="stroke-width:1.5"/>
+<path d="M300 100h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M300 200h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M380 150q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<path d="M190 110L300 110" class="ln" style="stroke-width:1.6"/>
+<text x="182" y="114" class="t t-mono t-b" text-anchor="end">a</text>
+<path d="M190 290L280 290L280 230L300 230" class="ln" style="stroke-width:1.6"/>
+<text x="182" y="294" class="t t-mono t-b" text-anchor="end">b</text>
+<path d="M190 330L196 330L196 230L210 222" class="ln" style="stroke-width:1.6"/>
+<text x="182" y="334" class="t t-mono t-b" text-anchor="end">s</text>
+<circle cx="196" cy="230" r="3" class="" style="fill:var(--ink)"/>
+<path d="M196 230L196 200L270 200L270 210L300 210" class="ln" style="stroke-width:1.6"/>
+<path d="M242 230L262 230L262 130L300 130" class="ln" style="stroke-width:1.6"/>
+<path d="M342 120L366 120L366 160L386 160" class="ln" style="stroke-width:1.6"/>
+<path d="M342 220L366 220L366 180L386 180" class="ln" style="stroke-width:1.6"/>
+<path d="M428.4 170L440 170" class="ln" style="stroke-width:1.6"/>
+<text x="436" y="160" class="t t-mono t-b" text-anchor="end">y</text>
+<text x="190" y="370" class="t t-s t-b k-enl">1 NOT + 2 AND + 1 OR = 4 compuertas</text>
+<text x="470" y="26" class="t t-xs t-b k-red">DECODIFICADOR 2 A 4: DIRECCIONAR</text>
+<rect x="470" y="36" width="430" height="360" rx="10" class="caja"/>
+<text x="494" y="94" class="t t-mono t-b" text-anchor="end">x1</text>
+<text x="494" y="134" class="t t-mono t-b" text-anchor="end">x0</text>
+<path d="M500 90L530 90L530 340" class="ln" style="stroke-width:1.6"/>
+<path d="M500 130L590 130L590 340" class="ln" style="stroke-width:1.6"/>
+<circle cx="530" cy="90" r="3" class="" style="fill:var(--ink)"/>
+<circle cx="590" cy="130" r="3" class="" style="fill:var(--ink)"/>
+<path d="M534 50.4L553.2 60L534 69.6z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="555.6" cy="60" r="2.4" class="c-red" style="stroke-width:1.5"/>
+<path d="M530 90L530 60L534 60" class="ln" style="stroke-width:1.6"/>
+<path d="M558 60L560 60L560 340" class="ln" style="stroke-width:1.6"/>
+<path d="M594 100.4L613.2 110L594 119.6z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="615.6" cy="110" r="2.4" class="c-red" style="stroke-width:1.5"/>
+<path d="M590 110L594 110" class="ln" style="stroke-width:1.6"/>
+<path d="M618 110L620 110L620 340" class="ln" style="stroke-width:1.6"/>
+<text x="563" y="350" class="t t-mono t-s" text-anchor="middle">x1&#x27;</text>
+<text x="623" y="350" class="t t-mono t-s" text-anchor="middle">x0&#x27;</text>
+<path d="M700 153h18.7a17 17 0 0 1 0 34h-18.7z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="560" cy="161.5" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M560 161.5L700 161.5" class="ln" style="stroke-width:1.6"/>
+<circle cx="620" cy="178.5" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M620 178.5L700 178.5" class="ln" style="stroke-width:1.6"/>
+<path d="M735.7 170L770 170" class="ln" style="stroke-width:1.6"/>
+<text x="776" y="174" class="t t-mono t-s t-b">y0 (00)</text>
+<path d="M700 203h18.7a17 17 0 0 1 0 34h-18.7z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="560" cy="211.5" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M560 211.5L700 211.5" class="ln" style="stroke-width:1.6"/>
+<circle cx="590" cy="228.5" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M590 228.5L700 228.5" class="ln" style="stroke-width:1.6"/>
+<path d="M735.7 220L770 220" class="ln" style="stroke-width:1.6"/>
+<text x="776" y="224" class="t t-mono t-s t-b">y1 (01)</text>
+<path d="M700 253h18.7a17 17 0 0 1 0 34h-18.7z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="530" cy="261.5" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M530 261.5L700 261.5" class="ln" style="stroke-width:1.6"/>
+<circle cx="620" cy="278.5" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M620 278.5L700 278.5" class="ln" style="stroke-width:1.6"/>
+<path d="M735.7 270L770 270" class="ln" style="stroke-width:1.6"/>
+<text x="776" y="274" class="t t-mono t-s t-b k-red">y2 (10)</text>
+<path d="M700 303h18.7a17 17 0 0 1 0 34h-18.7z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="530" cy="311.5" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M530 311.5L700 311.5" class="ln" style="stroke-width:1.6"/>
+<circle cx="590" cy="328.5" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M590 328.5L700 328.5" class="ln" style="stroke-width:1.6"/>
+<path d="M735.7 320L770 320" class="ln" style="stroke-width:1.6"/>
+<text x="776" y="324" class="t t-mono t-s t-b">y3 (11)</text>
+<text x="660" y="82" class="t t-s t-m">con x1 x0 = 10 solo</text>
+<text x="660" y="98" class="t t-s t-b k-red">se enciende y2</text>
+<text x="490" y="380" class="t t-s t-b k-enl">2 NOT + 4 AND: con n bits, 2ⁿ salidas, una por dirección</text>
+</svg></div><figcaption><b>Multiplexor de 2 a 1 y decodificador de 2 a 4.</b> A la izquierda, el símbolo del multiplexor (el trapecio) y su circuito: un inversor sobre <span class="math">s</span>, dos AND y una OR, que calculan <span class="math">y = s'a + sb</span>. A la derecha, el decodificador: <span class="math">x_1</span> y <span class="math">x_0</span> bajan por cuatro rieles, directos y negados, y cada AND toma una combinación. Con <span class="math">x_1 x_0 = 10</span> solo se enciende <span class="math">y_2</span>.</figcaption></figure><div class="prose"><p>Multiplexor y decodificador son, en el fondo, la misma idea: una combinación de bits de control elige una de varias opciones. El multiplexor la usa para dejar pasar un dato; el decodificador, para activar un lugar.</p></div></section>
+<section><h2>El medio sumador y el sumador completo</h2><div class="prose"><p>Sumar en binario es igual que sumar en la escuela, columna por columna, de derecha a izquierda, «llevándose uno» cuando la columna se pasa. La diferencia es que en binario una columna se pasa muy pronto: <span class="math">1 + 1 = 10</span>, que es «0 y me llevo 1».</p><p>El circuito que suma dos bits se llama <b>medio sumador</b> (<i>half adder</i>). Tiene dos salidas: la <b>suma</b> (<i>sum</i>) de la columna y el <b>acarreo</b> (<i>carry</i>) hacia la columna siguiente. Mirando la tabla:</p><div class="tbl"><table><thead><tr><th>a</th><th>b</th><th>acarreo</th><th>suma</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>0</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>1</td><td>0</td></tr></tbody></table></div><p>la suma es exactamente la XOR y el acarreo es exactamente la AND: <span class="math">s = a \oplus b</span>, <span class="math">c = ab</span>. Dos compuertas.</p><p>Pero una columna que no es la primera tiene que sumar <b>tres</b> bits: los dos de la columna y el acarreo que viene de la derecha. Ese es el <b>sumador completo</b> (<i>full adder</i>). Se arma con dos ideas que van a ser importantes más adelante:</p><ul><li><b>propaga</b> (<i>propagate</i>): <span class="math">p = a \oplus b</span>. Si vale 1, la columna deja pasar el acarreo que le llega.</li><li><b>genera</b> (<i>generate</i>): <span class="math">g = a b</span>. Si vale 1, la columna produce un acarreo por su cuenta, llegue lo que llegue.</li></ul><p>Con ellas, la suma es <span class="math">s = p \oplus c_{in}</span> y el acarreo de salida es <span class="math">c_{out} = g + p\,c_{in}</span>: «sale un acarreo si la columna lo genera, o si lo propaga y le llegó uno». Son 5 compuertas: dos XOR, dos AND y una OR. Y el acarreo de salida es una vieja conocida: vale 1 cuando al menos dos de los tres bits son 1, es la <b>función mayoría</b> del capítulo 3.</p></div><figure class="fig fig-esquema" id="04-diagrama-2"><div class="lienzo"><svg viewBox="0 0 920 400" style="min-width:720px" role="img" aria-label="El medio sumador y el sumador completo. El medio sumador suma dos bits: la suma es a XOR b y el acarreo es a AND b. El sumador completo suma tres bits, a, b y el acarreo de entrada: calcula p = a XOR b y g = a AND b, la suma es p XOR cin y el acarreo de salida es g OR (p AND cin), que es la función mayoría de las tres entradas. A la derecha, su tabla de verdad con las ocho combinaciones">
+<text x="20" y="26" class="t t-xs t-b k-red">MEDIO SUMADOR (HALF ADDER)</text>
+<rect x="20" y="36" width="250" height="230" rx="10" class="caja"/>
+<path d="M120 70q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<path d="M113 70q12.32 20 0 40" class="ln" style="stroke:var(--c-red);stroke-width:1.5"/>
+<path d="M120 160h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M44 80L126 80" class="ln" style="stroke-width:1.6"/>
+<path d="M44 100L126 100" class="ln" style="stroke-width:1.6"/>
+<circle cx="80" cy="80" r="3" class="" style="fill:var(--ink)"/>
+<circle cx="96" cy="100" r="3" class="" style="fill:var(--ink)"/>
+<path d="M80 80L80 170L120 170" class="ln" style="stroke-width:1.6"/>
+<path d="M96 100L96 190L120 190" class="ln" style="stroke-width:1.6"/>
+<text x="38" y="84" class="t t-mono t-b" text-anchor="end">a</text>
+<text x="38" y="104" class="t t-mono t-b" text-anchor="end">b</text>
+<path d="M168.4 90L234 90" class="ln" style="stroke-width:1.6"/>
+<path d="M162 180L234 180" class="ln" style="stroke-width:1.6"/>
+<text x="240" y="94" class="t t-mono t-b">s</text>
+<text x="240" y="184" class="t t-mono t-b">c</text>
+<text x="34" y="240" class="t t-mono t-s t-b">s = a ⊕ b   c = a·b</text>
+<text x="34" y="256" class="t t-mono t-s t-m">1 + 1 = 10: s = 0, c = 1</text>
+<text x="290" y="26" class="t t-xs t-b k-red">SUMADOR COMPLETO (FULL ADDER)</text>
+<rect x="290" y="36" width="360" height="340" rx="10" class="caja"/>
+<path d="M370 70q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<path d="M363 70q12.32 20 0 40" class="ln" style="stroke:var(--c-red);stroke-width:1.5"/>
+<path d="M520 90q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<path d="M513 90q12.32 20 0 40" class="ln" style="stroke:var(--c-red);stroke-width:1.5"/>
+<path d="M370 240h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M470 180h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M560 220q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<path d="M314 80L376 80" class="ln" style="stroke-width:1.6"/>
+<path d="M314 100L376 100" class="ln" style="stroke-width:1.6"/>
+<circle cx="336" cy="80" r="3" class="" style="fill:var(--ink)"/>
+<circle cx="350" cy="100" r="3" class="" style="fill:var(--ink)"/>
+<path d="M336 80L336 250L370 250" class="ln" style="stroke-width:1.6"/>
+<path d="M350 100L350 270L370 270" class="ln" style="stroke-width:1.6"/>
+<text x="308" y="84" class="t t-mono t-b" text-anchor="end">a</text>
+<text x="308" y="104" class="t t-mono t-b" text-anchor="end">b</text>
+<path d="M418.4 90L490 90L490 100L526 100" class="ln" style="stroke-width:1.6"/>
+<circle cx="450" cy="90" r="3" class="" style="fill:var(--ink)"/>
+<path d="M450 90L450 190L470 190" class="ln" style="stroke-width:1.6"/>
+<text x="424" y="84" class="t t-mono t-b k-tra">p</text>
+<path d="M314 150L500 150L500 120L526 120" class="ln" style="stroke-width:1.6"/>
+<circle cx="440" cy="150" r="3" class="" style="fill:var(--ink)"/>
+<path d="M440 150L440 210L470 210" class="ln" style="stroke-width:1.6"/>
+<text x="308" y="154" class="t t-mono t-b" text-anchor="end">cin</text>
+<path d="M568.4 110L630 110" class="ln" style="stroke-width:1.6"/>
+<text x="626" y="100" class="t t-mono t-b" text-anchor="end">s</text>
+<path d="M512 200L540 200L540 230L566 230" class="ln" style="stroke-width:1.6"/>
+<path d="M412 260L540 260L540 250L566 250" class="ln" style="stroke-width:1.6"/>
+<text x="424" y="254" class="t t-mono t-b k-apl">g</text>
+<path d="M608.4 240L634 240" class="ln" style="stroke-width:1.6"/>
+<text x="630" y="230" class="t t-mono t-b" text-anchor="end">cout</text>
+<text x="306" y="316" class="t t-mono t-s t-b">p = a ⊕ b (propaga)   g = a·b (genera)</text>
+<text x="306" y="336" class="t t-mono t-s t-b">s = p ⊕ cin   cout = g + p·cin</text>
+<text x="306" y="358" class="t t-s t-b k-enl">5 compuertas; cout es la mayoría de a, b y cin</text>
+<text x="670" y="26" class="t t-xs t-b k-red">TABLA DEL SUMADOR COMPLETO</text>
+<rect x="670" y="36" width="230" height="270" rx="10" class="caja"/>
+<text x="690" y="62" class="t t-mono t-s t-b">a b cin</text>
+<text x="790" y="62" class="t t-mono t-s t-b">cout s</text>
+<text x="860" y="62" class="t t-mono t-s t-b">=</text>
+<text x="690" y="86" class="t t-mono t-s">0 0  0</text>
+<text x="798" y="86" class="t t-mono t-s t-b t-m">0</text>
+<text x="830" y="86" class="t t-mono t-s t-b t-m">0</text>
+<text x="860" y="86" class="t t-mono t-s t-m">0</text>
+<text x="690" y="112" class="t t-mono t-s">0 0  1</text>
+<text x="798" y="112" class="t t-mono t-s t-b t-m">0</text>
+<text x="830" y="112" class="t t-mono t-s t-b k-red">1</text>
+<text x="860" y="112" class="t t-mono t-s t-m">1</text>
+<text x="690" y="138" class="t t-mono t-s">0 1  0</text>
+<text x="798" y="138" class="t t-mono t-s t-b t-m">0</text>
+<text x="830" y="138" class="t t-mono t-s t-b k-red">1</text>
+<text x="860" y="138" class="t t-mono t-s t-m">1</text>
+<text x="690" y="164" class="t t-mono t-s">0 1  1</text>
+<text x="798" y="164" class="t t-mono t-s t-b k-apl">1</text>
+<text x="830" y="164" class="t t-mono t-s t-b t-m">0</text>
+<text x="860" y="164" class="t t-mono t-s t-m">2</text>
+<text x="690" y="190" class="t t-mono t-s">1 0  0</text>
+<text x="798" y="190" class="t t-mono t-s t-b t-m">0</text>
+<text x="830" y="190" class="t t-mono t-s t-b k-red">1</text>
+<text x="860" y="190" class="t t-mono t-s t-m">1</text>
+<text x="690" y="216" class="t t-mono t-s">1 0  1</text>
+<text x="798" y="216" class="t t-mono t-s t-b k-apl">1</text>
+<text x="830" y="216" class="t t-mono t-s t-b t-m">0</text>
+<text x="860" y="216" class="t t-mono t-s t-m">2</text>
+<text x="690" y="242" class="t t-mono t-s">1 1  0</text>
+<text x="798" y="242" class="t t-mono t-s t-b k-apl">1</text>
+<text x="830" y="242" class="t t-mono t-s t-b t-m">0</text>
+<text x="860" y="242" class="t t-mono t-s t-m">2</text>
+<text x="690" y="268" class="t t-mono t-s">1 1  1</text>
+<text x="798" y="268" class="t t-mono t-s t-b k-apl">1</text>
+<text x="830" y="268" class="t t-mono t-s t-b k-red">1</text>
+<text x="860" y="268" class="t t-mono t-s t-m">3</text>
+<text x="670" y="330" class="t t-s t-m">Sumar en columnas, «me llevo uno»:</text>
+<text x="670" y="348" class="t t-s t-m">cada columna es un sumador completo.</text>
+</svg></div><figcaption><b>El medio sumador y el sumador completo.</b> A la izquierda, el medio sumador: una XOR para la suma y una AND para el acarreo. En el medio, el sumador completo: la primera XOR calcula <span class="math">p</span>, la AND de abajo calcula <span class="math">g</span>, la segunda XOR da la suma <span class="math">s = p \oplus c_{in}</span> y la OR da <span class="math">c_{out} = g + p\,c_{in}</span>. A la derecha, su tabla con las ocho combinaciones y el total en decimal: el acarreo es el bit de las «dos» y la suma, el de las «unidades».</figcaption></figure><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Un sumador completo en el simulador de Falstad</h3></div><p>El simulador de circuitos de Paul Falstad es gratuito y no pide registro. Abre su <a href="https://www.falstad.com/circuit/e-fulladd.html" target="_blank" rel="noopener">sumador completo</a>.</p><ol class="steps"><li><span>Identifica las tres entradas a la izquierda y las dos salidas a la derecha.</span></li><li><span>Haz clic en las entradas para recorrer las ocho combinaciones, en el orden de la tabla del capítulo.</span></li><li><span>Busca la combinación que da las dos salidas en 1.</span></li></ol><p><b>Qué observar:</b> la salida de acarreo se enciende en cuanto dos de las tres entradas están en 1, sin importar cuáles: es la mayoría. Las dos salidas encendidas aparecen solo con las tres entradas en 1, porque <span class="math">1 + 1 + 1 = 11</span> en binario, 3 en decimal.</p></div></section>
+<section><h2>Sumador con acarreo en cascada y su retardo</h2><div class="prose"><p>Para sumar dos números de 8 bits se ponen 8 sumadores completos en fila, uno por columna, y el acarreo de salida de cada uno se conecta al acarreo de entrada del siguiente. El primero recibe un acarreo de entrada de 0. Es el <b>sumador con acarreo en cascada</b> (<i>ripple-carry adder</i>), y es la traducción directa de sumar a mano. Su costo es fácil de contar: 5 compuertas por bit, 40 para 8 bits.</p><p>El ejemplo del capítulo es la última suma del programa de la lista que recorre el curso. El programa suma 3, 7, 1, 9 y 5; antes del último paso el total vale 20, y el procesador tiene que hacer <span class="math">20 + 5</span>:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">   00010100   (20)</span>
+<span class="ln"> + 00000101   ( 5)</span>
+<span class="ln">   --------</span>
+<span class="ln">   00011001   (25)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Solo una columna se pasa, la del bit 2, donde <span class="math">1 + 1 = 10</span>; el acarreo cae en el bit 3, que estaba vacío, y ahí muere.</p><p>El problema está en el tiempo. El bit 7 no puede dar su resultado hasta saber si le llega un acarreo, y eso depende del bit 6, que depende del 5, y así hasta el 0. En el peor caso el acarreo tiene que <b>viajar</b> por toda la fila, como una ola en un estadio, y cada sumador completo agrega dos retardos de compuerta a ese viaje (la AND de <span class="math">p\,c_{in}</span> y la OR). El peor caso con 8 bits es <span class="math">255 + 1</span>: el acarreo nace en el bit 0 y cruza los ocho bits. Con el modelo de este capítulo, el sumador en cascada de <span class="math">n</span> bits tarda <b><span class="math">2n</span> retardos</b>: 16 con 8 bits, 64 con 32 y 128 con 64.</p></div><figure class="fig fig-esquema" id="04-diagrama-3"><div class="lienzo"><svg viewBox="0 0 940 440" style="min-width:740px" role="img" aria-label="Sumador de 8 bits en cascada sumando 20 y 5. Ocho sumadores completos en fila, el del bit 0 a la derecha; el acarreo de salida de cada uno es el acarreo de entrada del siguiente. 20 es 00010100 y 5 es 00000101; la suma es 00011001, 25, con un solo acarreo, del bit 2 al bit 3. Debajo de cada bit, en cuántos retardos de compuerta queda lista su suma en este caso: a lo sumo 6. Abajo, el peor caso, 255 + 1, donde el acarreo cruza los ocho bits y la suma tarda 16 retardos">
+<defs><marker id="m043-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="26" class="t t-xs t-b k-red">SUMADOR DE 8 BITS EN CASCADA (RIPPLE CARRY): 20 + 5 = 25</text>
+<text x="69" y="60" class="t t-mono t-s" text-anchor="middle">a7=0</text>
+<text x="101" y="60" class="t t-mono t-s" text-anchor="middle">b7=0</text>
+<path d="M69 66L69 96" class="ln" style="stroke-width:1.6"/>
+<path d="M101 66L101 96" class="ln" style="stroke-width:1.6"/>
+<rect x="40" y="96" width="86" height="70" rx="8" class="c-red"/>
+<text x="83" y="128" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="83" y="146" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M83 166L83 196" class="ln" style="stroke-width:1.6"/>
+<text x="83" y="214" class="t t-mono t-b" text-anchor="middle">s7=0</text>
+<text x="83" y="236" class="t t-s t-m" text-anchor="middle">lista en t=4</text>
+<path d="M148 131L126 131" class="ln" style="stroke-width:1.6" marker-end="url(#m043-a)"/>
+<text x="137" y="124" class="t t-mono t-s t-b t-m" text-anchor="middle">0</text>
+<text x="177" y="60" class="t t-mono t-s" text-anchor="middle">a6=0</text>
+<text x="209" y="60" class="t t-mono t-s" text-anchor="middle">b6=0</text>
+<path d="M177 66L177 96" class="ln" style="stroke-width:1.6"/>
+<path d="M209 66L209 96" class="ln" style="stroke-width:1.6"/>
+<rect x="148" y="96" width="86" height="70" rx="8" class="c-red"/>
+<text x="191" y="128" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="191" y="146" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M191 166L191 196" class="ln" style="stroke-width:1.6"/>
+<text x="191" y="214" class="t t-mono t-b" text-anchor="middle">s6=0</text>
+<text x="191" y="236" class="t t-s t-m" text-anchor="middle">lista en t=4</text>
+<path d="M256 131L234 131" class="ln" style="stroke-width:1.6" marker-end="url(#m043-a)"/>
+<text x="245" y="124" class="t t-mono t-s t-b t-m" text-anchor="middle">0</text>
+<text x="285" y="60" class="t t-mono t-s" text-anchor="middle">a5=0</text>
+<text x="317" y="60" class="t t-mono t-s" text-anchor="middle">b5=0</text>
+<path d="M285 66L285 96" class="ln" style="stroke-width:1.6"/>
+<path d="M317 66L317 96" class="ln" style="stroke-width:1.6"/>
+<rect x="256" y="96" width="86" height="70" rx="8" class="c-red"/>
+<text x="299" y="128" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="299" y="146" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M299 166L299 196" class="ln" style="stroke-width:1.6"/>
+<text x="299" y="214" class="t t-mono t-b" text-anchor="middle">s5=0</text>
+<text x="299" y="236" class="t t-s t-m" text-anchor="middle">lista en t=6</text>
+<path d="M364 131L342 131" class="ln" style="stroke-width:1.6" marker-end="url(#m043-a)"/>
+<text x="353" y="124" class="t t-mono t-s t-b t-m" text-anchor="middle">0</text>
+<text x="393" y="60" class="t t-mono t-s t-b k-red" text-anchor="middle">a4=1</text>
+<text x="425" y="60" class="t t-mono t-s" text-anchor="middle">b4=0</text>
+<path d="M393 66L393 96" class="ln s-red" style="stroke-width:2.4"/>
+<path d="M425 66L425 96" class="ln" style="stroke-width:1.6"/>
+<rect x="364" y="96" width="86" height="70" rx="8" class="c-red"/>
+<text x="407" y="128" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="407" y="146" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M407 166L407 196" class="ln s-red" style="stroke-width:2.4"/>
+<text x="407" y="214" class="t t-mono t-b k-red" text-anchor="middle">s4=1</text>
+<text x="407" y="236" class="t t-s t-m" text-anchor="middle">lista en t=4</text>
+<path d="M472 131L450 131" class="ln" style="stroke-width:1.6" marker-end="url(#m043-a)"/>
+<text x="461" y="124" class="t t-mono t-s t-b t-m" text-anchor="middle">0</text>
+<text x="501" y="60" class="t t-mono t-s" text-anchor="middle">a3=0</text>
+<text x="533" y="60" class="t t-mono t-s" text-anchor="middle">b3=0</text>
+<path d="M501 66L501 96" class="ln" style="stroke-width:1.6"/>
+<path d="M533 66L533 96" class="ln" style="stroke-width:1.6"/>
+<rect x="472" y="96" width="86" height="70" rx="8" class="c-red"/>
+<text x="515" y="128" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="515" y="146" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M515 166L515 196" class="ln s-red" style="stroke-width:2.4"/>
+<text x="515" y="214" class="t t-mono t-b k-red" text-anchor="middle">s3=1</text>
+<text x="515" y="236" class="t t-s t-m" text-anchor="middle">lista en t=3</text>
+<path d="M580 131L558 131" class="ln s-red" style="stroke-width:2.4" marker-end="url(#m043-a)"/>
+<text x="569" y="124" class="t t-mono t-s t-b k-apl" text-anchor="middle">1</text>
+<text x="609" y="60" class="t t-mono t-s t-b k-red" text-anchor="middle">a2=1</text>
+<text x="641" y="60" class="t t-mono t-s t-b k-red" text-anchor="middle">b2=1</text>
+<path d="M609 66L609 96" class="ln s-red" style="stroke-width:2.4"/>
+<path d="M641 66L641 96" class="ln s-red" style="stroke-width:2.4"/>
+<rect x="580" y="96" width="86" height="70" rx="8" class="c-red"/>
+<text x="623" y="128" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="623" y="146" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M623 166L623 196" class="ln" style="stroke-width:1.6"/>
+<text x="623" y="214" class="t t-mono t-b" text-anchor="middle">s2=0</text>
+<text x="623" y="236" class="t t-s t-m" text-anchor="middle">lista en t=4</text>
+<path d="M688 131L666 131" class="ln" style="stroke-width:1.6" marker-end="url(#m043-a)"/>
+<text x="677" y="124" class="t t-mono t-s t-b t-m" text-anchor="middle">0</text>
+<text x="717" y="60" class="t t-mono t-s" text-anchor="middle">a1=0</text>
+<text x="749" y="60" class="t t-mono t-s" text-anchor="middle">b1=0</text>
+<path d="M717 66L717 96" class="ln" style="stroke-width:1.6"/>
+<path d="M749 66L749 96" class="ln" style="stroke-width:1.6"/>
+<rect x="688" y="96" width="86" height="70" rx="8" class="c-red"/>
+<text x="731" y="128" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="731" y="146" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M731 166L731 196" class="ln" style="stroke-width:1.6"/>
+<text x="731" y="214" class="t t-mono t-b" text-anchor="middle">s1=0</text>
+<text x="731" y="236" class="t t-s t-m" text-anchor="middle">lista en t=3</text>
+<path d="M796 131L774 131" class="ln" style="stroke-width:1.6" marker-end="url(#m043-a)"/>
+<text x="785" y="124" class="t t-mono t-s t-b t-m" text-anchor="middle">0</text>
+<text x="825" y="60" class="t t-mono t-s" text-anchor="middle">a0=0</text>
+<text x="857" y="60" class="t t-mono t-s t-b k-red" text-anchor="middle">b0=1</text>
+<path d="M825 66L825 96" class="ln" style="stroke-width:1.6"/>
+<path d="M857 66L857 96" class="ln s-red" style="stroke-width:2.4"/>
+<rect x="796" y="96" width="86" height="70" rx="8" class="c-red"/>
+<text x="839" y="128" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="839" y="146" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M839 166L839 196" class="ln s-red" style="stroke-width:2.4"/>
+<text x="839" y="214" class="t t-mono t-b k-red" text-anchor="middle">s0=1</text>
+<text x="839" y="236" class="t t-s t-m" text-anchor="middle">lista en t=2</text>
+<path d="M902 131L882 131" class="ln" style="stroke-width:1.6" marker-end="url(#m043-a)"/>
+<text x="898" y="118" class="t t-mono t-s t-m" text-anchor="middle">cin=0</text>
+<path d="M40 131L20 131" class="ln" style="stroke-width:1.6" marker-end="url(#m043-a)"/>
+<text x="26" y="118" class="t t-mono t-s t-b" text-anchor="middle">C=0</text>
+<text x="40" y="276" class="t t-mono t-b">  00010100  (20)</text>
+<text x="40" y="296" class="t t-mono t-b">+ 00000101  ( 5)</text>
+<path d="M40 304L200 304" class="ln" style="stroke:var(--ink)"/>
+<text x="40" y="322" class="t t-mono t-b k-red">  00011001  (25)</text>
+<text x="250" y="276" class="t t-s">Los acarreos (en rosa) solo nacen en el bit 2, donde 1 + 1 = 10, y mueren en el bit 3:</text>
+<text x="250" y="296" class="t t-s">esta suma queda lista en 6 retardos de compuerta.</text>
+<text x="250" y="322" class="t t-s t-m">Cada sumador completo tarda 2 retardos en pasar el acarreo (AND y OR).</text>
+<rect x="20" y="346" width="900" height="80" rx="10" class="c-apl"/>
+<text x="36" y="372" class="t t-xs t-b k-apl">EL PEOR CASO: 255 + 1 = 256</text>
+<text x="36" y="394" class="t t-s">11111111 + 00000001: el acarreo nace en el bit 0 y cruza los 8 bits. La suma s7 queda lista en t=15 y el acarreo final C, en t=16.</text>
+<text x="36" y="414" class="t t-s t-b">Con n bits, el sumador en cascada tarda 2n retardos: 16 con 8 bits, 64 con 32 y 128 con 64.</text>
+</svg></div><figcaption><b>Un sumador de 8 bits en cascada sumando 20 y 5.</b> Ocho sumadores completos en fila, con el bit 0 a la derecha. Arriba, los bits de 20 y de 5; abajo, los de la suma, 25. Entre los sumadores, los acarreos: solo uno vale 1, el que pasa del bit 2 al bit 3. Debajo de cada bit, en qué retardo de compuerta queda fija su suma: en este caso, todo está listo en el retardo 6. Abajo, el peor caso, <span class="math">255 + 1</span>, donde el acarreo cruza los ocho bits y la suma tarda 16 retardos.</figcaption></figure><div class="prose"><p>La figura muestra algo que el peor caso esconde: el tiempo depende de los datos. Un acarreo solo viaja mientras encuentra columnas que lo propagan (<span class="math">p = 1</span>); en cuanto llega a una columna con <span class="math">a = b</span>, se detiene o se regenera. En <span class="math">20 + 5</span> la suma está lista en 6 retardos; en <span class="math">255 + 1</span>, en 16. Pero el procesador no sabe de antemano qué números le tocarán, así que tiene que esperar siempre el peor caso. Por eso importa achicarlo.</p></div><div class="lab" id="04-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Sumador de 8 bits: escribe dos números y mira el acarreo viajar de bit en bit, con el tiempo que tarda</h3></div><p class="hint">Escribe dos números entre 0 y 255, o usa los ejemplos, y pulsa «Reproducir» o «Paso» para avanzar de a un retardo de compuerta. Cada bit muestra «?» hasta que su suma queda fija, y los acarreos se encienden a medida que llegan. Mueve el retardo de cada compuerta para pasar de retardos a picosegundos (ps, billonésimas de segundo). Compara <span class="math">20 + 5</span> con <span class="math">255 + 1</span> y busca otras parejas que obliguen al acarreo a cruzar todo el sumador.</p><style>
+[id="04-lab-1"] .a4l1-in{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:4px 0 8px}
+[id="04-lab-1"] .a4l1-in label{display:grid;gap:3px;font:600 .82rem var(--f-display);color:var(--muted)}
+[id="04-lab-1"] .a4l1-in input{width:6.5em;font:600 1rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+[id="04-lab-1"] .a4l1-lienzo{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="04-lab-1"] .a4l1-lienzo svg{display:block;width:100%;min-width:600px;height:auto;font-family:var(--f-display)}
+[id="04-lab-1"] .a4l1-fa{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+[id="04-lab-1"] .a4l1-fa.listo{fill:var(--good-soft);stroke:var(--good)}
+[id="04-lab-1"] .a4l1-t{fill:var(--ink);font-size:13px}
+[id="04-lab-1"] .a4l1-b{font-weight:700}
+[id="04-lab-1"] .a4l1-m{fill:var(--muted);font-size:11px}
+[id="04-lab-1"] .a4l1-uno{fill:var(--accent);font-weight:700}
+[id="04-lab-1"] .a4l1-q{fill:var(--warm);font-weight:700}
+[id="04-lab-1"] .a4l1-mono{font-family:var(--f-mono)}
+[id="04-lab-1"] .a4l1-w{stroke:var(--muted);stroke-width:1.6;fill:none}
+[id="04-lab-1"] .a4l1-w.uno{stroke:var(--accent);stroke-width:3.2}
+[id="04-lab-1"] .a4l1-w.q{stroke:var(--warm);stroke-dasharray:4 3}
+[id="04-lab-1"] .a4l1-barra{fill:var(--accent)}
+[id="04-lab-1"] .a4l1-fondo{fill:var(--paper);stroke:var(--line)}
+</style>
+<div class="a4l1-in">
+  <label>a (0 a 255)<input id="a4l1-a" type="number" min="0" max="255" value="20" inputmode="numeric"></label>
+  <label>b (0 a 255)<input id="a4l1-b" type="number" min="0" max="255" value="5" inputmode="numeric"></label>
+  <button type="button" class="primary" id="a4l1-sumar">Sumar</button>
+  <label>Ejemplo<select id="a4l1-ej">
+    <option value="20,5">20 + 5 (el programa de la lista)</option>
+    <option value="255,1">255 + 1 (el peor caso)</option>
+    <option value="127,1">127 + 1</option>
+    <option value="85,170">85 + 170 (todos propagan)</option>
+    <option value="0,0">0 + 0</option>
+  </select></label>
+</div>
+<div class="btns" role="group" aria-label="Controles del tiempo">
+  <button type="button" id="a4l1-ini">⏮ Inicio</button><button type="button" id="a4l1-atras">◀ Atrás</button><button type="button" class="primary" id="a4l1-paso">Paso ▶</button><button type="button" id="a4l1-play" aria-pressed="false">▶ Reproducir</button><button type="button" id="a4l1-fin">Fin ⏭</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Velocidad <output id="a4l1-velo">3</output><input type="range" id="a4l1-vel" min="1" max="5" step="1" value="3"></label>
+  <label class="ctl">Retardo de una compuerta <output id="a4l1-pso">20 ps</output><input type="range" id="a4l1-ps" min="5" max="50" step="5" value="20"></label>
+</div>
+<div class="a4l1-lienzo"><svg id="a4l1-svg" viewBox="0 0 880 300" role="img" aria-label="Ocho sumadores completos en fila, el bit 0 a la derecha; los bits de suma muestran un signo de pregunta hasta que se asientan y los acarreos se encienden al llegar"></svg></div>
+<div class="readout texto" id="a4l1-out" aria-live="polite"></div></div></section>
+<section><h2>Acarreo anticipado: sumar más rápido con más compuertas</h2><div class="prose"><p>La idea para no esperar el viaje es calcular los acarreos <b>directamente</b> de las entradas, sin pasar por las columnas anteriores. Escribiendo la regla <span class="math">c_{i+1} = g_i + p_i c_i</span> una y otra vez y reemplazando:</p><div class="math-display">c_1 = g_0 + p_0 c_0</div><div class="math-display">c_2 = g_1 + p_1 g_0 + p_1 p_0 c_0</div><div class="math-display">c_3 = g_2 + p_2 g_1 + p_2 p_1 g_0 + p_2 p_1 p_0 c_0</div><div class="math-display">c_4 = g_3 + p_3 g_2 + p_3 p_2 g_1 + p_3 p_2 p_1 g_0 + p_3 p_2 p_1 p_0 c_0</div><p>Cada fórmula se lee igual: «hay acarreo hacia la columna 4 si la columna 3 lo genera, o si la 2 lo genera y la 3 lo propaga, o si la 1 lo genera y las dos siguientes lo propagan…». Lo importante es que cada acarreo es ya una suma de productos: una capa de AND y una OR, <b>dos niveles</b> de compuertas, sin importar cuántas columnas haya detrás. Esa técnica es el <b>acarreo anticipado</b> (<i>carry-lookahead</i>), descrita por Weinberger y Smith en 1958.</p><p>El precio se ve en las fórmulas: cada acarreo tiene más términos que el anterior, y los términos son más largos. Para 64 bits, la fórmula de <span class="math">c_{64}</span> tendría 65 términos con compuertas de hasta 65 entradas, algo que no se puede fabricar: una compuerta con muchas entradas es lenta y grande. Por eso el acarreo anticipado se usa de dos maneras:</p><ul><li><b>En bloques</b>: cada bloque de 4 bits calcula sus cuatro acarreos con las fórmulas de arriba, de una vez, y los bloques se encadenan en cascada. El acarreo ahora salta de bloque en bloque en lugar de bit en bit. Es el diseño que usan Patterson y Hennessy en su libro, que además agrega un segundo nivel de anticipación entre bloques.</li><li><b>En árbol</b>: se combinan las parejas <span class="math">(g, p)</span> de 1 bit en grupos de 2, los de 2 en grupos de 4, los de 4 en grupos de 8, y así. Con <span class="math">\log_2 n</span> niveles se tienen todos los acarreos. Contando retardos con el modelo del capítulo: 1 para calcular cada <span class="math">p</span> y cada <span class="math">g</span>, 2 por nivel del árbol y 1 para la suma final, en total <span class="math">2 + 2 \log_2 n</span>; con 64 bits, <span class="math">2 + 2 \cdot 6 = 14</span>. Es la familia de los <b>sumadores de prefijo paralelo</b> (<i>parallel prefix adders</i>), como el de Kogge y Stone (1973) o el de Brent y Kung (1982), y es la que se usa en los procesadores rápidos.</li></ul><p>Con el modelo de este capítulo, contando cuántas compuertas hacen falta y cuántos retardos tarda cada diseño, los números para 64 bits son:</p><div class="tbl"><table><thead><tr><th>Diseño</th><th>Compuertas</th><th>Retardo (retardos de compuerta)</th></tr></thead><tbody><tr><td>Cascada</td><td>320</td><td>128</td></tr><tr><td>Anticipado en bloques de 4</td><td>416</td><td>34</td></tr><tr><td>Árbol de prefijos</td><td>1.155</td><td>14</td></tr></tbody></table></div><p>El árbol es nueve veces más rápido que la cascada y usa más de tres veces y media sus compuertas. Las cifras dependen del modelo (los bloques usan compuertas de hasta 5 entradas; el árbol, solo de 2), pero la forma no: el retardo de la cascada crece como <span class="math">n</span>; el del árbol, como <span class="math">\log n</span>, y el número de compuertas del árbol crece como <span class="math">n \log n</span>.</p></div><figure class="fig fig-comparacion" id="04-diagrama-4"><div class="lienzo"><svg viewBox="0 0 920 440" style="min-width:720px" role="img" aria-label="Comparación de tres sumadores para 8, 16, 32 y 64 bits. A la izquierda, el retardo en retardos de compuerta: la cascada crece como 2n y llega a 128 con 64 bits; el acarreo anticipado por bloques de 4 llega a 34; el árbol de prefijos llega a 14. A la derecha, el número de compuertas: la cascada usa 320 con 64 bits, los bloques 416 y el árbol 1.155. El más rápido es el más grande">
+<text x="20" y="26" class="t t-xs t-b k-red">RETARDO (RETARDOS DE COMPUERTA)</text>
+<path d="M60 330L450 330" class="ln" style="stroke:var(--ink)"/>
+<rect x="80" y="296.769" width="22" height="33.2308" rx="2" class="c-red"/>
+<text x="91" y="290.769" class="t t-s t-b" text-anchor="middle">16</text>
+<rect x="106" y="317.538" width="22" height="12.4615" rx="2" class="c-tra"/>
+<text x="117" y="311.538" class="t t-s t-b" text-anchor="middle">6</text>
+<rect x="132" y="313.385" width="22" height="16.6154" rx="2" class="c-enl"/>
+<text x="143" y="307.385" class="t t-s t-b" text-anchor="middle">8</text>
+<text x="117" y="350" class="t t-s t-b" text-anchor="middle">8 bits</text>
+<rect x="174" y="263.538" width="22" height="66.4615" rx="2" class="c-red"/>
+<text x="185" y="257.538" class="t t-s t-b" text-anchor="middle">32</text>
+<rect x="200" y="309.231" width="22" height="20.7692" rx="2" class="c-tra"/>
+<text x="211" y="303.231" class="t t-s t-b" text-anchor="middle">10</text>
+<rect x="226" y="309.231" width="22" height="20.7692" rx="2" class="c-enl"/>
+<text x="237" y="303.231" class="t t-s t-b" text-anchor="middle">10</text>
+<text x="211" y="350" class="t t-s t-b" text-anchor="middle">16 bits</text>
+<rect x="268" y="197.077" width="22" height="132.923" rx="2" class="c-red"/>
+<text x="279" y="191.077" class="t t-s t-b" text-anchor="middle">64</text>
+<rect x="294" y="292.615" width="22" height="37.3846" rx="2" class="c-tra"/>
+<text x="305" y="286.615" class="t t-s t-b" text-anchor="middle">18</text>
+<rect x="320" y="305.077" width="22" height="24.9231" rx="2" class="c-enl"/>
+<text x="331" y="299.077" class="t t-s t-b" text-anchor="middle">12</text>
+<text x="305" y="350" class="t t-s t-b" text-anchor="middle">32 bits</text>
+<rect x="362" y="64.1538" width="22" height="265.846" rx="2" class="c-red"/>
+<text x="373" y="58.1538" class="t t-s t-b" text-anchor="middle">128</text>
+<rect x="388" y="259.385" width="22" height="70.6154" rx="2" class="c-tra"/>
+<text x="399" y="253.385" class="t t-s t-b" text-anchor="middle">34</text>
+<rect x="414" y="300.923" width="22" height="29.0769" rx="2" class="c-enl"/>
+<text x="425" y="294.923" class="t t-s t-b" text-anchor="middle">14</text>
+<text x="399" y="350" class="t t-s t-b" text-anchor="middle">64 bits</text>
+<text x="470" y="26" class="t t-xs t-b k-red">COMPUERTAS (DE 2 ENTRADAS SALVO EN BLOQUES)</text>
+<path d="M510 330L900 330" class="ln" style="stroke:var(--ink)"/>
+<rect x="530" y="321" width="22" height="9" rx="2" class="c-red"/>
+<text x="541" y="315" class="t t-s t-b" text-anchor="middle">40</text>
+<rect x="556" y="318.3" width="22" height="11.7" rx="2" class="c-tra"/>
+<text x="567" y="312.3" class="t t-s t-b" text-anchor="middle">52</text>
+<rect x="582" y="313.125" width="22" height="16.875" rx="2" class="c-enl"/>
+<text x="593" y="307.125" class="t t-s t-b" text-anchor="middle">75</text>
+<text x="567" y="350" class="t t-s t-b" text-anchor="middle">8 bits</text>
+<rect x="624" y="312" width="22" height="18" rx="2" class="c-red"/>
+<text x="635" y="306" class="t t-s t-b" text-anchor="middle">80</text>
+<rect x="650" y="306.6" width="22" height="23.4" rx="2" class="c-tra"/>
+<text x="661" y="300.6" class="t t-s t-b" text-anchor="middle">104</text>
+<rect x="676" y="286.125" width="22" height="43.875" rx="2" class="c-enl"/>
+<text x="687" y="280.125" class="t t-s t-b" text-anchor="middle">195</text>
+<text x="661" y="350" class="t t-s t-b" text-anchor="middle">16 bits</text>
+<rect x="718" y="294" width="22" height="36" rx="2" class="c-red"/>
+<text x="729" y="288" class="t t-s t-b" text-anchor="middle">160</text>
+<rect x="744" y="283.2" width="22" height="46.8" rx="2" class="c-tra"/>
+<text x="755" y="277.2" class="t t-s t-b" text-anchor="middle">208</text>
+<rect x="770" y="221.325" width="22" height="108.675" rx="2" class="c-enl"/>
+<text x="781" y="215.325" class="t t-s t-b" text-anchor="middle">483</text>
+<text x="755" y="350" class="t t-s t-b" text-anchor="middle">32 bits</text>
+<rect x="812" y="258" width="22" height="72" rx="2" class="c-red"/>
+<text x="823" y="252" class="t t-s t-b" text-anchor="middle">320</text>
+<rect x="838" y="236.4" width="22" height="93.6" rx="2" class="c-tra"/>
+<text x="849" y="230.4" class="t t-s t-b" text-anchor="middle">416</text>
+<rect x="864" y="70.125" width="22" height="259.875" rx="2" class="c-enl"/>
+<text x="875" y="64.125" class="t t-s t-b" text-anchor="middle">1.155</text>
+<text x="849" y="350" class="t t-s t-b" text-anchor="middle">64 bits</text>
+<rect x="20" y="370" width="16" height="16" rx="3" class="c-red"/>
+<text x="44" y="383" class="t t-s t-b">cascada</text>
+<rect x="250" y="370" width="16" height="16" rx="3" class="c-tra"/>
+<text x="274" y="383" class="t t-s t-b">bloques de 4</text>
+<rect x="480" y="370" width="16" height="16" rx="3" class="c-enl"/>
+<text x="504" y="383" class="t t-s t-b">árbol de prefijos</text>
+<text x="20" y="412" class="t t-s t-m">Cascada: 5 compuertas por bit, 2n retardos. Bloques de 4: cada bloque calcula sus 4 acarreos de una vez, con compuertas de hasta 5 entradas.</text>
+<text x="20" y="430" class="t t-s t-m">Árbol de prefijos (Kogge y Stone, 1973): combina grupos de 1, 2, 4, 8… bits; el retardo crece como log₂ n.</text>
+</svg></div><figcaption><b>Tres sumadores para 8, 16, 32 y 64 bits.</b> A la izquierda, el retardo: la cascada (azul) crece en línea recta, <span class="math">2n</span>, hasta 128; los bloques de 4 (morado) llegan a 34 y el árbol de prefijos (verde), a 14. A la derecha, las compuertas: con 64 bits, 320 en cascada, 416 en bloques y 1.155 en árbol. El diseño más rápido es también el más grande.</figcaption></figure><div class="lab" id="04-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cascada frente a acarreo anticipado: mueve el ancho de 4 a 64 bits y compara retardo y número de compuertas</h3></div><p class="hint">Mueve el ancho del sumador y mira cómo cambian el retardo y el número de compuertas de los tres diseños, en las gráficas y en la tabla. Mueve también el retardo de una compuerta: el laboratorio convierte el retardo en picosegundos y en la frecuencia máxima a la que podría funcionar un procesador cuyo camino más lento fuera ese sumador.</p><style>
+[id="04-lab-2"] .a4l2-lienzo{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="04-lab-2"] .a4l2-lienzo svg{display:block;width:100%;min-width:600px;height:auto;font-family:var(--f-display)}
+[id="04-lab-2"] .a4l2-eje{stroke:var(--ink);stroke-width:1.2}
+[id="04-lab-2"] .a4l2-rej{stroke:var(--grid);stroke-width:1}
+[id="04-lab-2"] .a4l2-t{fill:var(--ink);font-size:12px}
+[id="04-lab-2"] .a4l2-m{fill:var(--muted);font-size:11px}
+[id="04-lab-2"] .a4l2-b{font-weight:700}
+[id="04-lab-2"] .a4l2-cur{stroke:var(--warm);stroke-width:1.5;stroke-dasharray:4 3}
+[id="04-lab-2"] table{border-collapse:collapse;font:500 .86rem var(--f-display);width:100%;margin:0}
+[id="04-lab-2"] th,[id="04-lab-2"] td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:right;white-space:nowrap}
+[id="04-lab-2"] th:first-child,[id="04-lab-2"] td:first-child{text-align:left}
+[id="04-lab-2"] .a4l2-tab{overflow-x:auto}
+[id="04-lab-2"] i.a4l2-pt{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<div class="ctls">
+  <label class="ctl">Ancho del sumador <output id="a4l2-no">32 bits</output><input type="range" id="a4l2-n" min="4" max="64" step="4" value="32"></label>
+  <label class="ctl">Retardo de una compuerta <output id="a4l2-pso">20 ps</output><input type="range" id="a4l2-ps" min="5" max="50" step="5" value="20"></label>
+</div>
+<div class="a4l2-lienzo"><svg id="a4l2-svg" viewBox="0 0 900 300" role="img" aria-label="Dos gráficas en función del ancho del sumador, de 4 a 64 bits: a la izquierda el retardo de los tres diseños y a la derecha su número de compuertas; una línea punteada marca el ancho elegido"></svg></div>
+<div class="a4l2-tab"><table><thead><tr><th>Diseño</th><th>compuertas</th><th>retardo</th><th>tiempo</th><th>frecuencia máxima</th></tr></thead><tbody id="a4l2-tabla"></tbody></table></div>
+<div class="readout texto" id="a4l2-out" aria-live="polite"></div></div><div class="prose"><p>Este es el intercambio que define el diseño de hardware: <b>área</b> (<i>area</i>), es decir, cuántas compuertas y cuánto silicio, contra <b>velocidad</b>. Más compuertas trabajando en paralelo compran menos tiempo. Un procesador de un teléfono barato y uno de un servidor pueden ejecutar las mismas instrucciones con sumadores muy distintos.</p></div></section>
+<section><h2>Restar con el mismo sumador gracias al complemento a dos</h2><div class="prose"><p>El capítulo 2 explicó el <b>complemento a dos</b> (<i>two's complement</i>): para negar un número se invierten todos sus bits y se suma 1. Así, <span class="math">-5</span> en 8 bits es la inversión de <span class="math">00000101</span>, que es <span class="math">11111010</span>, más 1: <span class="math">11111011</span>. La consecuencia es que restar es sumar el negativo:</p><div class="math-display">a - b = a + \overline{b} + 1.</div><p>Y eso se hace con el sumador que ya existe, agregando dos cosas: una XOR en cada bit de <span class="math">b</span>, que lo invierte cuando una señal de control vale 1 (recuerda que <span class="math">x \oplus 1 = x'</span> y <span class="math">x \oplus 0 = x</span>), y esa misma señal conectada al acarreo de entrada del bit 0, que aporta el <span class="math">+1</span>. No hace falta un circuito restador aparte.</p><p>Con <span class="math">20 - 5</span>: <span class="math">00010100 + 11111010 + 1 = 1\,00001111</span>. Los 8 bits de abajo son <span class="math">00001111</span>, 15, y sobra un acarreo de salida en 1. Ese acarreo no es un error: en la resta, un acarreo final de 1 significa que <span class="math">a \ge b</span> como números sin signo, es decir, que no hizo falta «pedir prestado».</p><p>La resta deja una pregunta que el sumador solo no responde: ¿cuándo el resultado es incorrecto? Con 8 bits con signo se representan los números de <span class="math">-128</span> a <span class="math">127</span>. Si se suma <span class="math">127 + 1</span>, el sumador da <span class="math">10000000</span>, que con signo es <span class="math">-128</span>: el resultado no cabe. Eso es un <b>desbordamiento</b> (<i>overflow</i>), y se reconoce con una regla simple: ocurre cuando los dos operandos que entran al sumador tienen el mismo signo y el resultado tiene el signo contrario. En el circuito equivale a mirar si el acarreo que <b>entra</b> al bit 7 es distinto del que <b>sale</b> de él: <span class="math">V = c_7 \oplus c_8</span>.</p></div></section>
+<section><h2>La ALU: suma, resta, AND, OR, comparaciones y las banderas cero, signo y desbordamiento</h2><div class="prose"><p>La <b>ALU</b> (<i>arithmetic logic unit</i>, unidad aritmético-lógica) es el circuito que hace las cuentas del procesador. Recibe dos operandos, <span class="math">a</span> y <span class="math">b</span>, y unas <b>líneas de control</b> que dicen qué operación hacer, y entrega el resultado y unas <b>banderas</b> (<i>flags</i>) que describen ese resultado. La ALU del computador del curso es la de Patterson y Hennessy, la misma que usará el procesador RISC-V del capítulo 8, aquí con 8 bits.</p><p>Por dentro se arma con piezas de este capítulo, repetidas en cada bit como <b>rebanadas</b> (<i>bit slices</i>) iguales:</p><ol class="steps"><li><span>Un multiplexor que puede invertir <span class="math">a</span> (señal <b>Ainvert</b>).</span></li><li><span>Un multiplexor que puede invertir <span class="math">b</span> (señal <b>Bnegate</b>). Bnegate también entra como acarreo del bit 0, para que la resta tenga su <span class="math">+1</span>.</span></li><li><span>Una AND, una OR y un sumador completo, que calculan en paralelo sobre los valores que salen de los multiplexores. El hardware no elige qué calcular: calcula todo, siempre.</span></li><li><span>Un multiplexor de 4 a 1 que elige cuál de esos resultados sale, según la señal <b>Operation</b> de 2 bits. Su cuarta entrada, <b>Less</b>, sirve para comparar.</span></li></ol><p>Los 4 bits de control son, literalmente, esos cables: Ainvert, Bnegate y los dos de Operation. Esta es la tabla de control:</p><div class="tbl"><table><thead><tr><th>Control</th><th>Ainvert</th><th>Bnegate</th><th>Operation</th><th>Operación</th></tr></thead><tbody><tr><td>0000</td><td>0</td><td>0</td><td>00</td><td>AND</td></tr><tr><td>0001</td><td>0</td><td>0</td><td>01</td><td>OR</td></tr><tr><td>0010</td><td>0</td><td>0</td><td>10</td><td>suma</td></tr><tr><td>0110</td><td>0</td><td>1</td><td>10</td><td>resta</td></tr><tr><td>0111</td><td>0</td><td>1</td><td>11</td><td>menor que (slt)</td></tr><tr><td>1100</td><td>1</td><td>1</td><td>00</td><td>NOR</td></tr></tbody></table></div><p>La fila de la NOR es De Morgan hecho circuito: con <span class="math">a</span> y <span class="math">b</span> invertidos, la AND calcula <span class="math">a' b' = (a + b)'</span>. Y la de <b>menor que</b> (<i>set on less than</i>, <b>slt</b>) usa la resta: si <span class="math">a &lt; b</span>, entonces <span class="math">a - b</span> es negativo. La ALU resta, mira el signo del resultado corregido por el desbordamiento (<span class="math">N \oplus V</span>) y lo manda a la entrada Less del bit 0; los demás bits reciben 0. El resultado es 1 si <span class="math">a &lt; b</span> y 0 si no.</p></div><figure class="fig fig-esquema" id="04-diagrama-5"><div class="lienzo"><svg viewBox="0 0 940 470" style="min-width:740px" role="img" aria-label="La ALU del curso, un bit por rebanada. La entrada a pasa por un multiplexor que puede invertirla (Ainvert) y la entrada b por otro que puede invertirla (Bnegate), que además pone en 1 el acarreo de entrada del bit 0. Con esos valores trabajan en paralelo una AND, una OR y un sumador completo, y un multiplexor de 4 a 1 controlado por Operation elige el resultado; la cuarta entrada, Less, sirve para slt. A la derecha, la tabla de control de 4 bits: 0000 AND, 0001 OR, 0010 suma, 0110 resta, 0111 menor que, 1100 NOR. Abajo, las ocho rebanadas y las banderas Z, N, C y V">
+<defs><marker id="m045-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="26" class="t t-xs t-b k-red">UNA REBANADA DE LA ALU (BIT i)</text>
+<rect x="20" y="36" width="520" height="330" rx="10" class="caja"/>
+<path d="M110 70L134 80L134 120L110 130z" class="c-tra" style="stroke-width:1.5"/>
+<text x="115" y="90" class="t t-s t-b">0</text>
+<text x="115" y="118" class="t t-s t-b">1</text>
+<path d="M110 190L134 200L134 240L110 250z" class="c-tra" style="stroke-width:1.5"/>
+<text x="115" y="210" class="t t-s t-b">0</text>
+<text x="115" y="238" class="t t-s t-b">1</text>
+<path d="M40 86L110 86" class="ln" style="stroke-width:1.6"/>
+<circle cx="64" cy="86" r="3" class="" style="fill:var(--ink)"/>
+<path d="M64 86L64 114L76 114" class="ln" style="stroke-width:1.6"/>
+<path d="M76 106.8L90.4 114L76 121.2z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="92.2" cy="114" r="1.8" class="c-red" style="stroke-width:1.5"/>
+<text x="34" y="90" class="t t-mono t-b" text-anchor="end">a</text>
+<path d="M40 206L110 206" class="ln" style="stroke-width:1.6"/>
+<circle cx="64" cy="206" r="3" class="" style="fill:var(--ink)"/>
+<path d="M64 206L64 234L76 234" class="ln" style="stroke-width:1.6"/>
+<path d="M76 226.8L90.4 234L76 241.2z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="92.2" cy="234" r="1.8" class="c-red" style="stroke-width:1.5"/>
+<text x="34" y="210" class="t t-mono t-b" text-anchor="end">b</text>
+<path d="M122 146L122 125" class="ln" style="stroke-width:1.6"/>
+<text x="122" y="158" class="t t-mono t-s t-b k-tra" text-anchor="middle">Ainvert</text>
+<path d="M122 266L122 245" class="ln" style="stroke-width:1.6"/>
+<text x="122" y="278" class="t t-mono t-s t-b k-tra" text-anchor="middle">Bnegate</text>
+<path d="M220 60h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M220 130q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<rect x="220" y="210" width="70" height="70" rx="6" class="c-red"/>
+<text x="255" y="242" class="t t-s t-b" text-anchor="middle">sumador</text>
+<text x="255" y="258" class="t t-s t-b" text-anchor="middle">completo</text>
+<path d="M134 100L170 100L170 70L220 70" class="ln" style="stroke-width:1.6"/>
+<circle cx="170" cy="100" r="3" class="" style="fill:var(--ink)"/>
+<path d="M170 100L170 140L226 140" class="ln" style="stroke-width:1.6"/>
+<circle cx="170" cy="140" r="3" class="" style="fill:var(--ink)"/>
+<path d="M170 140L170 230L220 230" class="ln" style="stroke-width:1.6"/>
+<path d="M134 220L190 220L190 90L220 90" class="ln" style="stroke-width:1.6"/>
+<circle cx="190" cy="220" r="3" class="" style="fill:var(--ink)"/>
+<path d="M190 160L190 160L226 160" class="ln" style="stroke-width:1.6"/>
+<path d="M190 220L190 260L220 260" class="ln" style="stroke-width:1.6"/>
+<path d="M255 190L255 210" class="ln" style="stroke-width:1.6"/>
+<text x="262" y="200" class="t t-mono t-s">CarryIn</text>
+<path d="M255 280L255 310" class="ln" style="stroke-width:1.6"/>
+<text x="262" y="310" class="t t-mono t-s">CarryOut</text>
+<path d="M390 70L424 90L424 290L390 310z" class="c-tra" style="stroke-width:1.5"/>
+<text x="396" y="104" class="t t-s t-b">0</text>
+<text x="396" y="164" class="t t-s t-b">1</text>
+<text x="396" y="224" class="t t-s t-b">2</text>
+<text x="396" y="284" class="t t-s t-b">3</text>
+<path d="M262 80L330 80L330 100L390 100" class="ln" style="stroke-width:1.6"/>
+<path d="M268.4 150L340 150L340 160L390 160" class="ln" style="stroke-width:1.6"/>
+<path d="M290 245L350 245L350 220L390 220" class="ln" style="stroke-width:1.6"/>
+<path d="M356 280L390 280" class="ln" style="stroke-width:1.6"/>
+<text x="358" y="274" class="t t-mono t-s t-b">Less</text>
+<path d="M424 190L470 190" class="ln" style="stroke-width:1.6"/>
+<text x="474" y="194" class="t t-mono t-b">Result</text>
+<path d="M407 340L407 300" class="ln" style="stroke-width:1.6"/>
+<text x="407" y="354" class="t t-mono t-s t-b k-tra" text-anchor="middle">Operation (2 bits)</text>
+<text x="250" y="64" class="t t-s"></text>
+<text x="560" y="26" class="t t-xs t-b k-red">TABLA DE CONTROL (4 BITS)</text>
+<rect x="560" y="36" width="360" height="250" rx="10" class="caja"/>
+<text x="574" y="62" class="t t-s t-b">Control</text>
+<text x="652" y="62" class="t t-s t-b">Ainv</text>
+<text x="700" y="62" class="t t-s t-b">Bneg</text>
+<text x="748" y="62" class="t t-s t-b">Op</text>
+<text x="788" y="62" class="t t-s t-b">Operación</text>
+<text x="574" y="92" class="t t-mono t-b k-red">0000</text>
+<text x="662" y="92" class="t t-mono" text-anchor="middle">0</text>
+<text x="710" y="92" class="t t-mono" text-anchor="middle">0</text>
+<text x="754" y="92" class="t t-mono" text-anchor="middle">00</text>
+<text x="788" y="92" class="t t-s">AND</text>
+<text x="574" y="122" class="t t-mono t-b k-red">0001</text>
+<text x="662" y="122" class="t t-mono" text-anchor="middle">0</text>
+<text x="710" y="122" class="t t-mono" text-anchor="middle">0</text>
+<text x="754" y="122" class="t t-mono" text-anchor="middle">01</text>
+<text x="788" y="122" class="t t-s">OR</text>
+<text x="574" y="152" class="t t-mono t-b k-red">0010</text>
+<text x="662" y="152" class="t t-mono" text-anchor="middle">0</text>
+<text x="710" y="152" class="t t-mono" text-anchor="middle">0</text>
+<text x="754" y="152" class="t t-mono" text-anchor="middle">10</text>
+<text x="788" y="152" class="t t-s">suma</text>
+<text x="574" y="182" class="t t-mono t-b k-red">0110</text>
+<text x="662" y="182" class="t t-mono" text-anchor="middle">0</text>
+<text x="710" y="182" class="t t-mono" text-anchor="middle">1</text>
+<text x="754" y="182" class="t t-mono" text-anchor="middle">10</text>
+<text x="788" y="182" class="t t-s">resta</text>
+<text x="574" y="212" class="t t-mono t-b k-red">0111</text>
+<text x="662" y="212" class="t t-mono" text-anchor="middle">0</text>
+<text x="710" y="212" class="t t-mono" text-anchor="middle">1</text>
+<text x="754" y="212" class="t t-mono" text-anchor="middle">11</text>
+<text x="788" y="212" class="t t-s">menor que (slt)</text>
+<text x="574" y="242" class="t t-mono t-b k-red">1100</text>
+<text x="662" y="242" class="t t-mono" text-anchor="middle">1</text>
+<text x="710" y="242" class="t t-mono" text-anchor="middle">1</text>
+<text x="754" y="242" class="t t-mono" text-anchor="middle">00</text>
+<text x="788" y="242" class="t t-s">NOR</text>
+<text x="574" y="276" class="t t-s t-m">NOR = AND de a&#x27; y b&#x27; (De Morgan)</text>
+<text x="560" y="316" class="t t-xs t-b k-red">BANDERAS (FLAGS)</text>
+<rect x="560" y="326" width="360" height="130" rx="10" class="caja"/>
+<text x="574" y="352" class="t t-mono t-b k-red">Z</text>
+<text x="596" y="352" class="t t-s t-b">cero</text>
+<text x="700" y="352" class="t t-s">el resultado es 0 (NOR de los 8 bits)</text>
+<text x="574" y="380" class="t t-mono t-b k-red">N</text>
+<text x="596" y="380" class="t t-s t-b">negativo</text>
+<text x="700" y="380" class="t t-s">el bit 7 del resultado</text>
+<text x="574" y="408" class="t t-mono t-b k-red">C</text>
+<text x="596" y="408" class="t t-s t-b">acarreo</text>
+<text x="700" y="408" class="t t-s">el CarryOut del bit 7</text>
+<text x="574" y="436" class="t t-mono t-b k-red">V</text>
+<text x="596" y="436" class="t t-s t-b">desbordamiento</text>
+<text x="700" y="436" class="t t-s">CarryIn ⊕ CarryOut del bit 7</text>
+<text x="20" y="394" class="t t-xs t-b k-red">LA ALU DE 8 BITS: OCHO REBANADAS IGUALES</text>
+<rect x="20" y="404" width="56" height="40" rx="6" class="c-red"/>
+<text x="48" y="428" class="t t-s t-b" text-anchor="middle">bit 7</text>
+<path d="M86 424L76 424" class="ln" style="stroke-width:1.4" marker-end="url(#m045-a)"/>
+<rect x="86" y="404" width="56" height="40" rx="6" class="c-red"/>
+<text x="114" y="428" class="t t-s t-b" text-anchor="middle">bit 6</text>
+<path d="M152 424L142 424" class="ln" style="stroke-width:1.4" marker-end="url(#m045-a)"/>
+<rect x="152" y="404" width="56" height="40" rx="6" class="c-red"/>
+<text x="180" y="428" class="t t-s t-b" text-anchor="middle">bit 5</text>
+<path d="M218 424L208 424" class="ln" style="stroke-width:1.4" marker-end="url(#m045-a)"/>
+<rect x="218" y="404" width="56" height="40" rx="6" class="c-red"/>
+<text x="246" y="428" class="t t-s t-b" text-anchor="middle">bit 4</text>
+<path d="M284 424L274 424" class="ln" style="stroke-width:1.4" marker-end="url(#m045-a)"/>
+<rect x="284" y="404" width="56" height="40" rx="6" class="c-red"/>
+<text x="312" y="428" class="t t-s t-b" text-anchor="middle">bit 3</text>
+<path d="M350 424L340 424" class="ln" style="stroke-width:1.4" marker-end="url(#m045-a)"/>
+<rect x="350" y="404" width="56" height="40" rx="6" class="c-red"/>
+<text x="378" y="428" class="t t-s t-b" text-anchor="middle">bit 2</text>
+<path d="M416 424L406 424" class="ln" style="stroke-width:1.4" marker-end="url(#m045-a)"/>
+<rect x="416" y="404" width="56" height="40" rx="6" class="c-red"/>
+<text x="444" y="428" class="t t-s t-b" text-anchor="middle">bit 1</text>
+<path d="M482 424L472 424" class="ln" style="stroke-width:1.4" marker-end="url(#m045-a)"/>
+<rect x="482" y="404" width="56" height="40" rx="6" class="c-red"/>
+<text x="510" y="428" class="t t-s t-b" text-anchor="middle">bit 0</text>
+<text x="20" y="462" class="t t-s t-m">El acarreo viaja de derecha a izquierda; Bnegate entra como CarryIn del bit 0; Less del bit 0 = N ⊕ V de la resta.</text>
+</svg></div><figcaption><b>La ALU del curso.</b> Arriba a la izquierda, una rebanada: los multiplexores de Ainvert y Bnegate, la AND, la OR y el sumador completo trabajando en paralelo, y el multiplexor de 4 a 1 que elige el resultado según Operation. A la derecha, la tabla de control de 4 bits y las cuatro banderas: Z si el resultado es 0, N si su bit 7 es 1, C si el sumador saca un acarreo y V si hubo desbordamiento. Abajo, la ALU de 8 bits: ocho rebanadas iguales, con el acarreo viajando de derecha a izquierda.</figcaption></figure><div class="prose"><p>Las <b>banderas</b> de la ALU del curso son cuatro:</p><ul><li><b>Z</b>, cero (<i>zero</i>): el resultado es 0. Se calcula con una NOR de los 8 bits del resultado.</li><li><b>N</b>, negativo (<i>negative</i>): el bit 7 del resultado, que en complemento a dos es el signo.</li><li><b>C</b>, acarreo (<i>carry</i>): el acarreo que sale del bit 7. En la suma indica que el resultado sin signo no cupo; en la resta, que <span class="math">a \ge b</span> sin signo.</li><li><b>V</b>, desbordamiento (<i>overflow</i>): el resultado con signo no cupo. <span class="math">V = c_7 \oplus c_8</span>.</li></ul><p>En la ALU del curso, C y V solo tienen sentido en las operaciones que usan el sumador (suma, resta y slt); en AND, OR y NOR valen 0.</p><p>Las banderas son la forma en que el procesador toma decisiones. La instrucción <code>beq a1, x0, fin</code> del programa de la lista, «si no quedan números, terminar», se ejecuta restando los dos registros y mirando si Z vale 1. Las arquitecturas x86 y ARM, dos de las ISA (los conjuntos de instrucciones) del capítulo 1, guardan las banderas en un registro especial para que las use la instrucción siguiente; RISC-V, la ISA del computador del curso, no tiene ese registro, y sus instrucciones de salto hacen la comparación y la decisión en un solo paso, pero por dentro la ALU calcula lo mismo.</p></div><figure class="fig fig-flujo" id="04-diagrama-6"><div class="lienzo"><svg viewBox="0 0 940 470" style="min-width:740px" role="img" aria-label="Flujo de la resta 20 menos 5 en la ALU del curso. Participantes: la unidad de control, el inversor de b, el sumador, el multiplexor de resultado y las banderas. Uno: el control pone 0110. Dos: Bnegate invierte b, 00000101 pasa a 11111010, y pone el acarreo de entrada en 1. Tres: el sumador calcula 00010100 más 11111010 más 1 y da 00001111 con acarreo 1, en 10 retardos. Cuatro: Operation 10 elige la suma. Cinco: las banderas quedan Z 0, N 0, C 1 y V 0. Seis: el resultado, 15, sale de la ALU">
+<defs><marker id="m046-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker><marker id="m046-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="m046-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker></defs>
+<rect x="20" y="30" width="140" height="40" rx="8" class="caja"/>
+<text x="90" y="55" class="t t-s t-b" text-anchor="middle">Unidad de control</text>
+<path d="M90 70L90 430" class="vida"/>
+<rect x="190" y="30" width="140" height="40" rx="8" class="caja"/>
+<text x="260" y="55" class="t t-s t-b" text-anchor="middle">Inversor de b</text>
+<path d="M260 70L260 430" class="vida"/>
+<rect x="360" y="30" width="140" height="40" rx="8" class="caja"/>
+<text x="430" y="55" class="t t-s t-b" text-anchor="middle">Sumador</text>
+<path d="M430 70L430 430" class="vida"/>
+<rect x="530" y="30" width="140" height="40" rx="8" class="caja"/>
+<text x="600" y="55" class="t t-s t-b" text-anchor="middle">Multiplexor</text>
+<path d="M600 70L600 430" class="vida"/>
+<rect x="690" y="30" width="140" height="40" rx="8" class="caja"/>
+<text x="760" y="55" class="t t-s t-b" text-anchor="middle">Banderas</text>
+<path d="M760 70L760 430" class="vida"/>
+<path d="M90 105L256 105" class="ln s-tra" style="stroke-width:2" marker-end="url(#m046-tra)"/>
+<text x="175" y="97" class="t t-s t-b k-tra" text-anchor="middle">① control 0110: Bnegate = 1</text>
+<path d="M260 160L426 160" class="ln s-red" style="stroke-width:2" marker-end="url(#m046-red)"/>
+<text x="345" y="152" class="t t-s t-b k-red" text-anchor="middle">② b&#x27; = 11111010 y CarryIn = 1</text>
+<path d="M430 225L596 225" class="ln s-red" style="stroke-width:2" marker-end="url(#m046-red)"/>
+<text x="515" y="217" class="t t-s t-b k-red" text-anchor="middle">③ 00010100 + 11111010 + 1 = 1 00001111</text>
+<path d="M90 290L596 290" class="ln s-tra" style="stroke-width:2" marker-end="url(#m046-tra)"/>
+<text x="345" y="282" class="t t-s t-b k-tra" text-anchor="middle">④ Operation = 10: elige la suma</text>
+<path d="M430 345L756 345" class="ln s-apl" style="stroke-width:2" marker-end="url(#m046-apl)"/>
+<text x="595" y="337" class="t t-s t-b k-apl" text-anchor="middle">⑤ Z = 0, N = 0, C = 1, V = 0</text>
+<path d="M600 400L700 400" class="ln s-red" style="stroke-width:2.4" marker-end="url(#m046-red)"/>
+<text x="706" y="396" class="t t-s t-b k-red">⑥ resultado 00001111</text>
+<text x="706" y="412" class="t t-s t-b k-red">= 15</text>
+<text x="860" y="96" class="t t-xs t-b t-m" text-anchor="middle">RETARDOS</text>
+<rect x="842" y="109" width="36" height="47" rx="4" class="c-fis"/>
+<text x="860" y="136.5" class="t t-s t-b" text-anchor="middle">1</text>
+<rect x="842" y="164" width="36" height="57" rx="4" class="c-fis"/>
+<text x="860" y="196.5" class="t t-s t-b" text-anchor="middle">10</text>
+<rect x="842" y="229" width="36" height="57" rx="4" class="c-fis"/>
+<text x="860" y="261.5" class="t t-s t-b" text-anchor="middle">2</text>
+<rect x="842" y="294" width="36" height="47" rx="4" class="c-fis"/>
+<text x="860" y="321.5" class="t t-s t-b" text-anchor="middle">4</text>
+<text x="20" y="452" class="t t-s t-m">La resta es una suma: a − b = a + b&#x27; + 1. El mismo sumador de 8 bits hace las dos operaciones; solo cambian dos cables de control.</text>
+</svg></div><figcaption><b>Una resta en la ALU, paso a paso: <span class="math">20 - 5</span>.</b> Participantes arriba: la unidad de control, el inversor de <span class="math">b</span>, el sumador, el multiplexor de resultado y las banderas. ① El control pone 0110, que significa Bnegate = 1 y Operation = 10. ② <span class="math">b = 00000101</span> se invierte a <span class="math">11111010</span> y el acarreo de entrada se pone en 1. ③ El sumador calcula <span class="math">00010100 + 11111010 + 1 = 1\,00001111</span>. ④ El multiplexor elige la salida del sumador. ⑤ Las banderas quedan Z = 0, N = 0, C = 1 y V = 0. ⑥ Sale el resultado, 15. A la derecha, cuántos retardos de compuerta cuesta cada fase en el modelo del capítulo: la suma, 10.</figcaption></figure><div class="lab" id="04-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La ALU del curso: elige la operación con las líneas de control y mira el resultado y las banderas</h3></div><p class="hint">Escribe <span class="math">a</span> y <span class="math">b</span> (de 0 a 255; el laboratorio los muestra también con signo) y elige la operación en la lista, o activa tú mismo los cuatro bits de control. La rebanada muestra qué caminos están activos, y abajo aparecen el resultado y las banderas Z, N, C y V. Prueba <span class="math">20 - 5</span>, <span class="math">5 - 20</span>, <span class="math">127 + 1</span> y <span class="math">255 + 1</span>, y después una combinación de control que no está en la tabla, como 1101, para ver qué hace el hardware con ella.</p><style>
+[id="04-lab-3"] .a4l3-in{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:4px 0 8px}
+[id="04-lab-3"] .a4l3-in label{display:grid;gap:3px;font:600 .82rem var(--f-display);color:var(--muted)}
+[id="04-lab-3"] .a4l3-in input{width:6.5em;font:600 1rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+[id="04-lab-3"] .a4l3-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+[id="04-lab-3"] .a4l3-ctl button{font-family:var(--f-mono)}
+[id="04-lab-3"] .a4l3-ctl button[aria-pressed="true"]{background:var(--c-tra);border-color:var(--c-tra);color:var(--card)}
+[id="04-lab-3"] .a4l3-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="04-lab-3"] .a4l3-lienzo{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="04-lab-3"] .a4l3-lienzo svg{display:block;width:100%;min-width:600px;height:auto;font-family:var(--f-display)}
+[id="04-lab-3"] .a4l3-blk{fill:var(--paper);stroke:var(--line);stroke-width:1.4}
+[id="04-lab-3"] .a4l3-blk.act{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.4}
+[id="04-lab-3"] .a4l3-mux{fill:var(--paper);stroke:var(--c-tra);stroke-width:1.6}
+[id="04-lab-3"] .a4l3-w{stroke:var(--line);stroke-width:1.6;fill:none}
+[id="04-lab-3"] .a4l3-w.act{stroke:var(--accent);stroke-width:3}
+[id="04-lab-3"] .a4l3-t{fill:var(--ink);font-size:13px}
+[id="04-lab-3"] .a4l3-s{font-size:11px}
+[id="04-lab-3"] .a4l3-b{font-weight:700}
+[id="04-lab-3"] .a4l3-m{fill:var(--muted)}
+[id="04-lab-3"] .a4l3-mono{font-family:var(--f-mono)}
+[id="04-lab-3"] .a4l3-v{fill:var(--c-tra);font-weight:700}
+[id="04-lab-3"] .a4l3-flag{fill:var(--paper);stroke:var(--line);stroke-width:1.4}
+[id="04-lab-3"] .a4l3-flag.on{fill:var(--warm-soft);stroke:var(--warm);stroke-width:2.6}
+[id="04-lab-3"] .a4l3-bit{fill:var(--accent);font-weight:700}
+</style>
+<div class="a4l3-in">
+  <label>a (0 a 255)<input id="a4l3-a" type="number" min="0" max="255" value="20" inputmode="numeric"></label>
+  <label>b (0 a 255)<input id="a4l3-b" type="number" min="0" max="255" value="5" inputmode="numeric"></label>
+  <label>Operación<select id="a4l3-op">
+    <option value="0">0000 · AND</option><option value="1">0001 · OR</option><option value="2">0010 · suma</option>
+    <option value="6" selected>0110 · resta</option><option value="7">0111 · menor que (slt)</option><option value="12">1100 · NOR</option>
+    <option value="-1">otra (elige los bits abajo)</option>
+  </select></label>
+  <label>Ejemplo<select id="a4l3-ej">
+    <option value="20,5,6">20 − 5</option><option value="5,20,6">5 − 20</option><option value="5,20,7">¿5 &lt; 20? (slt)</option>
+    <option value="127,1,2">127 + 1 (desborda con signo)</option><option value="255,1,2">255 + 1 (desborda sin signo)</option>
+    <option value="20,20,6">20 − 20 (como hace beq)</option><option value="12,10,12">12 NOR 10</option>
+  </select></label>
+</div>
+<div class="a4l3-ctl" role="group" aria-label="Los cuatro bits de control">
+  <span class="a4l3-rot">Control:</span>
+  <button type="button" id="a4l3-c3" aria-pressed="false">Ainvert 0</button>
+  <button type="button" id="a4l3-c2" aria-pressed="false">Bnegate 0</button>
+  <button type="button" id="a4l3-c1" aria-pressed="false">Op1 0</button>
+  <button type="button" id="a4l3-c0" aria-pressed="false">Op0 0</button>
+</div>
+<div class="a4l3-lienzo"><svg id="a4l3-svg" viewBox="0 0 900 400" role="img" aria-label="La ALU del curso: los multiplexores de Ainvert y Bnegate, la AND, la OR y el sumador, el multiplexor de resultado con el camino elegido resaltado, los bits de las entradas y del resultado y las cuatro banderas"></svg></div>
+<div class="readout texto" id="a4l3-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>El sumador y la ALU del curso en Python, con operaciones de bits</h3></div><p>Vas a escribir el sumador completo con <code>&amp;</code>, <code>|</code> y <code>^</code>, encadenarlo en un sumador de 8 bits, comprobarlo con las 65.536 parejas de bytes posibles y armar encima la ALU del curso con su tabla de control. Solo necesitas Python 3.</p><ol class="steps"><li><span>Guarda este programa como <code>sumador.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""El sumador de 8 bits y la ALU del curso, hechos solo con operaciones de bits (&amp;, |, ^).</span>
+<span class="ln"></span>
+<span class="ln">Comprueba el sumador con las 65.536 parejas de bytes y muestra la ALU con su tabla de control.</span>
+<span class="ln">Uso: python sumador.py</span>
+<span class="ln">"""</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def sumador_completo(a, b, cin):</span>
+<span class="ln">    p, g = a ^ b, a &amp; b            # propaga y genera</span>
+<span class="ln">    return p ^ cin, g | (p &amp; cin)  # suma y acarreo de salida</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def sumar8(a, b, cin=0):</span>
+<span class="ln">    """Sumador en cascada: devuelve (resultado, acarreo final, acarreo que entró al bit 7)."""</span>
+<span class="ln">    r, c, c7 = 0, cin, 0</span>
+<span class="ln">    for i in range(8):</span>
+<span class="ln">        if i == 7:</span>
+<span class="ln">            c7 = c</span>
+<span class="ln">        s, c = sumador_completo(a &gt;&gt; i &amp; 1, b &gt;&gt; i &amp; 1, c)</span>
+<span class="ln">        r |= s &lt;&lt; i</span>
+<span class="ln">    return r, c, c7</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 1. El sumador coincide con + en las 65.536 parejas (módulo 256)</span>
+<span class="ln">errores = sum(sumar8(a, b)[0] != (a + b) % 256 for a in range(256) for b in range(256))</span>
+<span class="ln">print("Parejas probadas: 65536, errores:", errores)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln"># 2. La ALU del curso: control de 4 bits = Ainvert, Bnegate, Operation (2 bits)</span>
+<span class="ln">def alu(a, b, control):</span>
+<span class="ln">    ainv, bneg, op = control &gt;&gt; 3 &amp; 1, control &gt;&gt; 2 &amp; 1, control &amp; 3</span>
+<span class="ln">    a2 = a ^ 0xFF if ainv else a</span>
+<span class="ln">    b2 = b ^ 0xFF if bneg else b</span>
+<span class="ln">    suma, c, c7 = sumar8(a2, b2, bneg)        # Bnegate también pone el acarreo de entrada en 1</span>
+<span class="ln">    v = c7 ^ c                                 # desbordamiento: acarreo que entra y que sale del bit 7</span>
+<span class="ln">    menor = (suma &gt;&gt; 7) ^ v                    # slt: el signo correcto de a - b</span>
+<span class="ln">    r = [a2 &amp; b2, a2 | b2, suma, menor][op]</span>
+<span class="ln">    arit = op &gt;= 2</span>
+<span class="ln">    return r, {"Z": int(r == 0), "N": r &gt;&gt; 7, "C": c if arit else 0, "V": v if arit else 0}</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">con_signo = lambda x: x - 256 if x &gt; 127 else x</span>
+<span class="ln">for a, b, ctl, nombre in [(20, 5, 0b0010, "suma"), (20, 5, 0b0110, "resta"), (5, 20, 0b0110, "resta"),</span>
+<span class="ln">                          (5, 20, 0b0111, "slt"), (127, 1, 0b0010, "suma"), (255, 1, 0b0010, "suma"),</span>
+<span class="ln">                          (12, 10, 0b0000, "AND"), (12, 10, 0b0001, "OR"), (12, 10, 0b1100, "NOR")]:</span>
+<span class="ln">    r, f = alu(a, b, ctl)</span>
+<span class="ln">    print(f"{ctl:04b} {nombre:5} a={a:3} b={b:3} -&gt; {r:08b} = {r:3} (con signo {con_signo(r):4})  {f}")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 47 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python sumador.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 sumador.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> la primera línea dice <code>errores: 0</code>: el circuito de 5 compuertas por bit, encadenado, suma bien las 65.536 parejas. En la ALU, <span class="math">20 - 5</span> da 15 con C = 1, y <span class="math">5 - 20</span> da <span class="math">11110001</span>, que sin signo es 241 y con signo es <span class="math">-15</span>, con N = 1 y C = 0. La comparación <code>slt</code> de 5 con 20 da 1. <span class="math">127 + 1</span> da <span class="math">-128</span> con V = 1: el desbordamiento con signo. <span class="math">255 + 1</span> da 0 con Z = 1 y C = 1: el desbordamiento sin signo. Y la NOR de 12 y 10 da 241, que es <span class="math">(00001100 \,|\, 00001010)</span> invertido.</p></div><div class="prose"><p>El computador del curso ya sabe hacer cuentas. Le falta algo esencial: no puede guardar el resultado. Si el total de la lista vale 20 y llega el 5, la ALU sabe calcular 25, pero el 20 tiene que estar guardado en algún lugar, y el 25 tiene que quedar guardado para la vuelta siguiente. Eso es memoria, y es el capítulo 5.</p></div><div class="caso"><b>Un caso real</b><p><b>El error de división del Pentium.</b> En 1994, el profesor de matemáticas Thomas Nicely, del Lynchburg College, notó que su computadora con un procesador Intel Pentium daba resultados equivocados en algunas divisiones de punto flotante: la división de 4.195.835 entre 3.145.727 salía mal desde la quinta cifra significativa. La causa era un circuito combinacional: la unidad de división usaba una tabla de consulta con 1.066 entradas, y a cinco de ellas les faltaba el valor correcto. El error ocurría muy rara vez, pero se hizo público, e Intel terminó ofreciendo cambiar los procesadores afectados y reservó 475 millones de dólares para cubrir el costo. Desde entonces la industria invierte mucho más en verificar formalmente sus unidades aritméticas, con las técnicas que se ven en <a href="https://aaramirez.github.io/logica-simbolica/12-verificacion-de-modelos.html" target="_blank" rel="noopener">Lógica simbólica</a>.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde vive cada pieza de este capítulo.</b> En un procesador actual, el sumador de enteros de cada núcleo es un sumador de prefijo paralelo de 64 bits, diseñado para terminar en una fracción de ciclo de reloj; los procesadores modernos tienen varias ALU por núcleo para ejecutar varias sumas a la vez (capítulo 10). Los multiplexores están por todas partes, eligiendo operandos y direcciones. Los decodificadores están en cada memoria, eligiendo filas. Y la misma ALU, con otro ancho, vive en los microcontroladores de los electrodomésticos y en las unidades vectoriales que suman muchos números de una sola vez para el aprendizaje automático (en <a href="https://aaramirez.github.io/computacion-paralela/temario.html" target="_blank" rel="noopener">Computación paralela</a>).</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un circuito combinacional no tiene memoria: su salida depende solo de las entradas de ahora. El multiplexor elige una entrada, el decodificador activa una salida, y el sumador completo, con 5 compuertas, suma tres bits. Ocho sumadores en cascada suman dos bytes, pero el acarreo tiene que viajar de bit en bit: el retardo crece como <span class="math">2n</span>. El acarreo anticipado calcula los acarreos directamente, en bloques o en árbol, y baja el retardo de 128 a 14 con 64 bits a cambio de más de tres veces las compuertas. Restar es sumar el complemento a dos, y la ALU del curso junta todo: con 4 bits de control hace AND, OR, suma, resta, slt y NOR, y entrega las banderas Z, N, C y V. Más compuertas pueden comprar menos tiempo: el diseño de hardware es un intercambio entre área y velocidad.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué tiene que pasar en las líneas de selección de un multiplexor de 4 a 1 para que la salida sea la entrada número 2?</summary><p>Las dos líneas deben formar el número 2 en binario: <span class="math">s_1 s_0 = 10</span>.</p></details><details><summary>¿Por qué el acarreo de salida de un sumador completo es la función mayoría?</summary><p>Porque <span class="math">a + b + c_{in}</span> es 2 o 3, y por lo tanto produce acarreo, exactamente cuando al menos dos de los tres bits valen 1.</p></details><details><summary>¿Cuántos retardos de compuerta tarda un sumador en cascada de 16 bits en el peor caso, con el modelo del capítulo? ¿Y uno de prefijo paralelo?</summary><p><span class="math">2 \cdot 16 = 32</span> la cascada; <span class="math">2 + 2 \log_2 16 = 10</span> el árbol.</p></details><details><summary>Calcula <span class="math">9 - 7</span> en 8 bits como suma con complemento a dos. ¿Qué vale el acarreo final?</summary><p><span class="math">00001001 + 11111000 + 1 = 1\,00000010</span>: el resultado es 2 y el acarreo final es 1, porque <span class="math">9 \ge 7</span>.</p></details><details><summary>¿Qué código de control da la NOR en la ALU del curso y por qué funciona?</summary><p>1100: Ainvert y Bnegate invierten las dos entradas y Operation = 00 elige la AND, que da <span class="math">a'b' = (a + b)'</span> por De Morgan.</p></details><details><summary><span class="math">100 + 50</span> en 8 bits con signo, ¿activa la bandera V? ¿Y la C?</summary><p>V sí: los dos son positivos y 150 no cabe en <span class="math">[-128, 127]</span>; el resultado <span class="math">10010110</span> se lee como <span class="math">-106</span>. C no: <span class="math">150 &lt; 256</span>, no sale acarreo del bit 7.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un sumador de selección de acarreo (<i>carry-select adder</i>) y qué intercambio de área por tiempo hace?<small>Pista: busca «carry-select adder duplicate adders mux».</small></li><li>¿Qué es un sumador con acarreo guardado (<i>carry-save adder</i>) y por qué los multiplicadores lo usan para sumar muchos números a la vez?<small>Pista: busca «carry-save adder Wallace tree multiplier».</small></li><li>¿Cómo multiplica un procesador dos enteros de 64 bits en tres o cuatro ciclos de reloj?<small>Pista: busca «hardware multiplier Booth encoding Wallace tree latency».</small></li><li>¿Qué hace una unidad de desplazamiento de barril (<i>barrel shifter</i>) y cómo usa multiplexores?</li><li>¿Cómo sabe una instrucción de salto de x86 que tiene que saltar? ¿Qué banderas lee <code>jl</code> y cuáles <code>jb</code>?<small>Pista: busca «x86 jl jb flags SF OF CF».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.falstad.com/circuit/e-fulladd.html" target="_blank" rel="noopener">Simulador de circuitos de Falstad: sumador completo <small>el sumador completo en vivo en el navegador, en inglés</small></a><a class="vid" href="https://www.nand2tetris.org/" target="_blank" rel="noopener">Nand2Tetris <small>el proyecto 2 del curso construye un sumador y una ALU desde la NAND, en inglés</small></a><a class="vid" href="https://eater.net/8bit" target="_blank" rel="noopener">Build an 8-bit computer from scratch, de Ben Eater <small>la construcción en protoboard de un computador de 8 bits con su ALU, en videos, en inglés</small></a><a class="vid" href="https://github.com/logisim-evolution/logisim-evolution" target="_blank" rel="noopener">Logisim Evolution <small>simulador libre para dibujar y probar circuitos digitales, en inglés</small></a><a class="vid" href="https://circuitverse.org/simulator" target="_blank" rel="noopener">CircuitVerse <small>simulador de circuitos digitales en línea, sin instalar nada, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="04-lab-1"]');
+  const $=id=>raiz.querySelector('#a4l1-'+id);
+  function reproductor(raiz,pref,dibujar){
+    const b=id=>raiz.querySelector('#'+pref+'-'+id);
+    let F=[],i=0,t=null;
+    const ms=()=>{const v=b('vel');return v?[1000,600,320,150,50][+v.value-1]:400;};
+    function ir(k){if(!F.length)return;i=Math.max(0,Math.min(F.length-1,k));dibujar(F[i],i,F.length);
+      b('atras').disabled=b('ini').disabled=i<=0;b('paso').disabled=b('fin').disabled=i>=F.length-1;}
+    function parar(){if(t){clearInterval(t);t=null;}b('play').textContent='▶ Reproducir';b('play').setAttribute('aria-pressed','false');}
+    function arrancar(){if(t)clearInterval(t);t=setInterval(()=>{if(i>=F.length-1){parar();return;}ir(i+1);},ms());}
+    b('play').addEventListener('click',()=>{if(t){parar();return;}if(i>=F.length-1)ir(0);b('play').textContent='⏸ Pausa';b('play').setAttribute('aria-pressed','true');arrancar();});
+    b('paso').addEventListener('click',()=>{parar();ir(i+1);});
+    b('atras').addEventListener('click',()=>{parar();ir(i-1);});
+    b('ini').addEventListener('click',()=>{parar();ir(0);});
+    b('fin').addEventListener('click',()=>{parar();ir(F.length-1);});
+    if(b('vel'))b('vel').addEventListener('input',()=>{if(t)arrancar();});
+    return {cargar(fr,k){parar();F=fr;ir(k||0);},ir,parar,indice:()=>i};
+  }
+  /* Simulación con retardo 1 por compuerta: cada señal es [valor, instante en que queda fija].
+     Una AND queda en 0 en cuanto una entrada es 0; una OR, en 1 en cuanto una entrada es 1. */
+  const AND=(x,y)=>x[0]&y[0]?[1,Math.max(x[1],y[1])+1]:[0,Math.min(...[x,y].filter(s=>!s[0]).map(s=>s[1]))+1];
+  const OR=(x,y)=>x[0]|y[0]?[1,Math.min(...[x,y].filter(s=>s[0]).map(s=>s[1]))+1]:[0,Math.max(x[1],y[1])+1];
+  const XOR=(x,y)=>[x[0]^y[0],Math.max(x[1],y[1])+1];
+  let A=20,B=5,S=[],C=[],T=0;
+  function simular(){S=[];C=[[0,0]];let c=[0,0];
+    for(let i=0;i<8;i++){const ai=[A>>i&1,0],bi=[B>>i&1,0];const p=XOR(ai,bi),g=AND(ai,bi);S.push(XOR(p,c));c=OR(g,AND(p,c));C.push(c);}
+    T=Math.max(...S.map(s=>s[1]),C[8][1]);}
+  /* La cadena de acarreo más larga: nace en un bit que genera y sigue mientras los bits propagan. */
+  function cadena(){let mejor=0,ini=-1;for(let i=0;i<8;i++){const g=(A>>i&1)&(B>>i&1);if(g){let k=i+1;while(k<8&&((A>>k&1)^(B>>k&1)))k++;if(k-i>mejor){mejor=k-i;ini=i;}}}return [mejor,ini];}
+  const W=84,G=18,X0=44;
+  const bx=bit=>X0+(7-bit)*(W+G);
+  function pintar(t){
+    let s='';
+    for(let bit=0;bit<8;bit++){const x=bx(bit),ai=A>>bit&1,bi=B>>bit&1,si=S[bit],listo=t>=si[1];
+      s+=`<text x="${x+W/2-16}" y="26" text-anchor="middle" class="a4l1-t a4l1-mono ${ai?'a4l1-uno':''}">a${bit}=${ai}</text>`;
+      s+=`<text x="${x+W/2+18}" y="26" text-anchor="middle" class="a4l1-t a4l1-mono ${bi?'a4l1-uno':''}">b${bit}=${bi}</text>`;
+      s+=`<path class="a4l1-w${ai?' uno':''}" d="M${x+W/2-16} 32V60"/><path class="a4l1-w${bi?' uno':''}" d="M${x+W/2+18} 32V60"/>`;
+      s+=`<rect x="${x}" y="60" width="${W}" height="64" rx="8" class="a4l1-fa${listo?' listo':''}"/>`;
+      s+=`<text x="${x+W/2}" y="88" text-anchor="middle" class="a4l1-t a4l1-b">bit ${bit}</text><text x="${x+W/2}" y="108" text-anchor="middle" class="a4l1-m">sumador</text>`;
+      s+=`<path class="a4l1-w${listo&&si[0]?' uno':''}${listo?'':' q'}" d="M${x+W/2} 124V152"/>`;
+      s+=`<text x="${x+W/2}" y="172" text-anchor="middle" class="a4l1-t a4l1-mono a4l1-b ${listo?(si[0]?'a4l1-uno':''):'a4l1-q'}">s${bit}=${listo?si[0]:'?'}</text>`;
+      s+=`<text x="${x+W/2}" y="190" text-anchor="middle" class="a4l1-m">fija en t=${si[1]}</text>`;
+      /* acarreo que entra a este bit desde la derecha */
+      const c=C[bit],cl=t>=c[1];const xr=x+W;
+      if(bit>0){s+=`<path class="a4l1-w${cl&&c[0]?' uno':''}${cl?'':' q'}" d="M${xr+G} 92H${xr}"/><text x="${xr+G/2}" y="84" text-anchor="middle" class="a4l1-t a4l1-mono a4l1-b ${cl?(c[0]?'a4l1-uno':''):'a4l1-q'}">${cl?c[0]:'?'}</text>`;}
+    }
+    s+=`<path class="a4l1-w" d="M${bx(0)+W+22} 92H${bx(0)+W}"/><text x="${bx(0)+W+12}" y="84" text-anchor="middle" class="a4l1-m">0</text>`;
+    const cf=C[8],cfl=t>=cf[1];
+    s+=`<path class="a4l1-w${cfl&&cf[0]?' uno':''}${cfl?'':' q'}" d="M${X0} 92H${X0-26}"/><text x="${X0-20}" y="84" text-anchor="middle" class="a4l1-t a4l1-mono a4l1-b ${cfl?(cf[0]?'a4l1-uno':''):'a4l1-q'}">C=${cfl?cf[0]:'?'}</text>`;
+    /* barra de tiempo */
+    const TM=17;s+=`<rect x="${X0}" y="222" width="${8*(W+G)-G}" height="16" rx="4" class="a4l1-fondo"/>`;
+    s+=`<rect x="${X0}" y="222" width="${(8*(W+G)-G)*Math.min(t,TM)/TM}" height="16" rx="4" class="a4l1-barra"/>`;
+    for(let k=0;k<=TM;k+=2)s+=`<text x="${X0+(8*(W+G)-G)*k/TM}" y="256" text-anchor="middle" class="a4l1-m">${k}</text>`;
+    s+=`<text x="${X0}" y="282" class="a4l1-t">tiempo, en retardos de compuerta (el peor caso de 8 bits es 16)</text>`;
+    $('svg').innerHTML=s;
+    const ps=+$('ps').value,suma=(A+B)&255,[ln,ini]=cadena();
+    const pend=S.filter(x=>x[1]>t).length+(cf[1]>t?1:0);
+    $('out').innerHTML='<span>t = '+t+' retardos ('+(t*ps)+' ps). '+(pend?'Todavía faltan '+pend+' señales por asentarse (las marcadas con «?»). ':'<b>La suma está lista:</b> ')+
+      A+' + '+B+' = '+suma+(A+B>255?' con acarreo final C = 1 (el resultado verdadero, '+(A+B)+', no cabe en 8 bits)':'')+'. En total tarda '+T+' retardos, '+(T*ps)+' ps. '+
+      (ln?'El acarreo más largo nace en el bit '+ini+' y recorre '+ln+' bit'+(ln>1?'s':'')+'. ':'Ninguna columna genera acarreo. ')+
+      'El procesador no conoce los datos de antemano y siempre espera el peor caso: 16 retardos, '+(16*ps)+' ps.</span>';
+  }
+  const R=reproductor(raiz,'a4l1',f=>pintar(f));
+  function cargar(){A=Math.max(0,Math.min(255,Math.round(+$('a').value)||0));B=Math.max(0,Math.min(255,Math.round(+$('b').value)||0));$('a').value=A;$('b').value=B;simular();
+    R.cargar(Array.from({length:Math.max(T,1)+1},(_,k)=>k),0);}
+  $('sumar').addEventListener('click',cargar);
+  ['a','b'].forEach(k=>{$(k).addEventListener('keydown',e=>{if(e.key==='Enter')cargar();});$(k).addEventListener('change',cargar);});
+  $('ej').addEventListener('change',()=>{const [x,y]=$('ej').value.split(',');$('a').value=x;$('b').value=y;cargar();});
+  $('vel').addEventListener('input',()=>{$('velo').textContent=$('vel').value;});
+  $('ps').addEventListener('input',()=>{$('pso').textContent=$('ps').value+' ps';R.ir(R.indice());});
+  cargar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="04-lab-2"]');
+  const $=id=>raiz.querySelector('#a4l2-'+id);
+  /* Modelos de costo del capítulo (compuertas, retardos de compuerta):
+     cascada: 5 compuertas por bit, 2n retardos.
+     bloques de 4 con acarreo anticipado: 26 compuertas por bloque; el acarreo salta 2 retardos por bloque.
+     árbol de prefijos (Kogge-Stone): g y p, ceil(log2 n) niveles de 3 compuertas por nodo, XOR final. */
+  const D=[
+    {nom:'Cascada',col:'var(--c-red)',f:n=>[5*n,2*n]},
+    {nom:'Anticipado en bloques de 4',col:'var(--c-tra)',f:n=>[26*(n/4),2*(n/4)+2]},
+    {nom:'Árbol de prefijos',col:'var(--c-enl)',f:n=>{const L=Math.ceil(Math.log2(n));let s=0;for(let k=0;k<L;k++)s+=n-2**k;return [3*n+3*s,2+2*L];}}
+  ];
+  const nf=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  const NS=[];for(let n=4;n<=64;n+=4)NS.push(n);
+  function grafica(x0,titulo,idx,vmax,n){
+    const W=380,H=210,y0=250;let s=`<text x="${x0}" y="22" class="a4l2-t a4l2-b">${titulo}</text>`;
+    const X=v=>x0+30+(v-4)/60*(W-30),Y=v=>y0-v/vmax*H;
+    for(let k=0;k<=4;k++){const v=vmax*k/4;s+=`<line x1="${x0+30}" x2="${x0+W}" y1="${Y(v)}" y2="${Y(v)}" class="a4l2-rej"/><text x="${x0+24}" y="${Y(v)+4}" text-anchor="end" class="a4l2-m">${nf(v)}</text>`;}
+    s+=`<line x1="${x0+30}" x2="${x0+W}" y1="${y0}" y2="${y0}" class="a4l2-eje"/>`;
+    [4,16,32,48,64].forEach(v=>{s+=`<text x="${X(v)}" y="${y0+16}" text-anchor="middle" class="a4l2-m">${v}</text>`;});
+    s+=`<text x="${x0+W}" y="${y0+32}" text-anchor="end" class="a4l2-m">bits</text>`;
+    s+=`<line x1="${X(n)}" x2="${X(n)}" y1="${y0}" y2="${y0-H-6}" class="a4l2-cur"/>`;
+    D.forEach(d=>{const pts=NS.map(m=>X(m)+','+Y(d.f(m)[idx])).join(' ');s+=`<polyline points="${pts}" style="fill:none;stroke:${d.col};stroke-width:2.4"/>`;
+      const v=d.f(n)[idx];s+=`<circle cx="${X(n)}" cy="${Y(v)}" r="5" style="fill:${d.col}"/><text x="${X(n)+8}" y="${Y(v)-6}" class="a4l2-t a4l2-b" style="fill:${d.col}">${nf(v)}</text>`;});
+    return s;
+  }
+  function dibujar(){
+    const n=+$('n').value,ps=+$('ps').value;
+    $('no').textContent=n+' bits';$('pso').textContent=ps+' ps';
+    $('svg').innerHTML=grafica(20,'Retardo (retardos de compuerta)',1,130,n)+grafica(480,'Compuertas',0,1200,n);
+    const filas=D.map(d=>{const [g,r]=d.f(n);const t=r*ps;const f=1e6/t;return {d,g,r,t,f};});
+    $('tabla').innerHTML=filas.map(o=>`<tr><td><i class="a4l2-pt" style="background:${o.d.col}"></i>${o.d.nom}</td><td>${nf(o.g)}</td><td>${o.r}</td><td>${nf(o.t)} ps</td><td>${o.f>=1000?(o.f/1000).toFixed(2).replace('.',',')+' GHz':nf(o.f)+' MHz'}</td></tr>`).join('');
+    const [c,b,p]=filas;
+    $('out').innerHTML='<span>Con '+n+' bits, el árbol de prefijos es '+(c.r/p.r).toFixed(1).replace('.',',')+' veces más rápido que la cascada ('+p.r+' frente a '+c.r+' retardos) y usa '+(p.g/c.g).toFixed(1).replace('.',',')+' veces sus compuertas ('+nf(p.g)+' frente a '+nf(c.g)+'). '+
+      'Si este sumador fuera el camino más lento del procesador, con '+ps+' ps por compuerta el reloj no podría pasar de '+(c.f>=1000?(c.f/1000).toFixed(2).replace('.',',')+' GHz':nf(c.f)+' MHz')+' con la cascada ni de '+(p.f>=1000?(p.f/1000).toFixed(2).replace('.',',')+' GHz':nf(p.f)+' MHz')+' con el árbol. '+
+      (n<=8?'Con pocos bits la diferencia es chica y los bloques de 4, con compuertas de hasta 5 entradas, incluso ganan: el árbol paga su complejidad.':'Mientras más ancho el sumador, más paga el árbol: la cascada crece como n y el árbol como log n.')+'</span>';
+  }
+  $('n').addEventListener('input',dibujar);$('ps').addEventListener('input',dibujar);
+  dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="04-lab-3"]');
+  const $=id=>raiz.querySelector('#a4l3-'+id);
+  let ctl=6;
+  const NOMBRE={0:'AND',1:'OR',2:'suma',6:'resta',7:'menor que (slt)',12:'NOR'};
+  const bin=x=>x.toString(2).padStart(8,'0');
+  const cs=x=>x>127?x-256:x;
+  /* La ALU de 8 bits: Ainvert, Bnegate (que también es el acarreo de entrada) y Operation elige AND, OR, suma o Less. */
+  function alu(a,b,c){const ai=c>>3&1,bn=c>>2&1,op=c&3;const A2=ai?a^255:a,B2=bn?b^255:b;
+    let r=0,carry=bn,c7=0;for(let i=0;i<8;i++){if(i===7)c7=carry;const x=A2>>i&1,y=B2>>i&1,p=x^y;r|=(p^carry)<<i;carry=(x&y)|(p&carry);}
+    const v=c7^carry,less=(r>>7&1)^v;const res=[A2&B2,A2|B2,r,less][op];const arit=op>=2;
+    return {A2,B2,suma:r,res,ai,bn,op,Z:+(res===0),N:res>>7&1,C:arit?carry:0,V:arit?v:0,carry,v,less};}
+  function dibujar(){
+    const a=Math.max(0,Math.min(255,Math.round(+$('a').value)||0)),b=Math.max(0,Math.min(255,Math.round(+$('b').value)||0));
+    const o=alu(a,b,ctl);
+    [3,2,1,0].forEach(k=>{const v=ctl>>k&1,btn=$('c'+k);btn.setAttribute('aria-pressed',v?'true':'false');btn.textContent=['Op0','Op1','Bnegate','Ainvert'][k]+' '+v;});
+    $('op').value=NOMBRE[ctl]!==undefined?String(ctl):'-1';
+    let s='';
+    /* entradas y multiplexores de inversión */
+    const mux=(x,y,sel,et)=>`<path d="M${x} ${y-30}L${x+28} ${y-18}L${x+28} ${y+18}L${x} ${y+30}z" class="a4l3-mux"/><text x="${x+6}" y="${y-10}" class="a4l3-t a4l3-s ${sel?'a4l3-m':'a4l3-b'}">0</text><text x="${x+6}" y="${y+20}" class="a4l3-t a4l3-s ${sel?'a4l3-b':'a4l3-m'}">1</text><text x="${x+14}" y="${y+48}" text-anchor="middle" class="a4l3-t a4l3-s a4l3-v">${et} = ${sel}</text>`;
+    s+=`<text x="16" y="66" class="a4l3-t a4l3-b">a</text><text x="16" y="186" class="a4l3-t a4l3-b">b</text>`;
+    s+=`<path class="a4l3-w act" d="M30 62H${o.ai?60:110}"/>`+(o.ai?`<path class="a4l3-w act" d="M60 62V86H110"/>`:'');
+    s+=`<path class="a4l3-w act" d="M30 182H${o.bn?60:110}"/>`+(o.bn?`<path class="a4l3-w act" d="M60 182V206H110"/>`:'');
+    s+=mux(110,74,o.ai,'Ainvert')+mux(110,194,o.bn,'Bnegate');
+    /* bloques AND, OR, sumador */
+    const blk=[['AND',60,0],['OR',130,1],['sumador',200,2]];
+    blk.forEach(([n,y,k])=>{const act=o.op===k||(k===2&&o.op===3);s+=`<path class="a4l3-w${act?' act':''}" d="M138 74H170V${y+14}H200M138 194H180V${y+34}H200"/>`;
+      s+=`<rect x="200" y="${y}" width="96" height="48" rx="8" class="a4l3-blk${act?' act':''}"/><text x="248" y="${y+29}" text-anchor="middle" class="a4l3-t a4l3-b">${n}</text>`;
+      s+=`<path class="a4l3-w${o.op===k?' act':''}" d="M296 ${y+24}H${360} V${100+k*50}H400"/>`;});
+    s+=`<text x="248" y="300" text-anchor="middle" class="a4l3-t a4l3-s a4l3-m">acarreo de entrada = Bnegate = ${o.bn}</text>`;
+    s+=`<path class="a4l3-w${o.op===3?' act':''}" d="M296 236H330V250H360V${100+3*50}H400"/><text x="300" y="268" class="a4l3-t a4l3-s ${o.op===3?'a4l3-b':'a4l3-m'}">Less = N ⊕ V = ${o.less}</text>`;
+    /* multiplexor de resultado */
+    s+=`<path d="M400 70L440 94L440 256L400 280z" class="a4l3-mux"/>`;
+    for(let k=0;k<4;k++)s+=`<text x="408" y="${104+k*50}" class="a4l3-t a4l3-s ${o.op===k?'a4l3-b':'a4l3-m'}">${k}</text>`;
+    s+=`<text x="420" y="300" text-anchor="middle" class="a4l3-t a4l3-s a4l3-v">Operation = ${o.op>>1}${o.op&1}</text>`;
+    s+=`<path class="a4l3-w act" d="M440 175H480"/><text x="486" y="180" class="a4l3-t a4l3-b">resultado</text>`;
+    /* bits */
+    const fil=[['a',a],['b',b],['a tras Ainvert',o.A2],['b tras Bnegate',o.B2],['resultado',o.res]];
+    fil.forEach(([n,v],k)=>{const y=40+k*28;s+=`<text x="590" y="${y}" class="a4l3-t a4l3-s ${k===4?'a4l3-b':'a4l3-m'}">${n}</text>`;
+      for(let i=7;i>=0;i--){const bit=v>>i&1;s+=`<text x="${710+(7-i)*16}" y="${y}" text-anchor="middle" class="a4l3-t a4l3-mono ${bit?'a4l3-bit':'a4l3-m'}">${bit}</text>`;}
+      s+=`<text x="842" y="${y}" class="a4l3-t a4l3-s a4l3-mono">${v}</text>`;});
+    s+=`<text x="590" y="196" class="a4l3-t a4l3-s a4l3-m">con signo, el resultado vale ${cs(o.res)}</text>`;
+    /* banderas */
+    [['Z','cero'],['N','negativo'],['C','acarreo'],['V','desbordamiento']].forEach(([f,n],k)=>{const x=576+k*80,on=o[f];
+      s+=`<rect x="${x}" y="222" width="76" height="56" rx="8" class="a4l3-flag${on?' on':''}"/><text x="${x+38}" y="248" text-anchor="middle" class="a4l3-t a4l3-b">${f} = ${on}</text><text x="${x+38}" y="266" text-anchor="middle" class="a4l3-t a4l3-s a4l3-m">${n}</text>`;});
+    s+=`<text x="590" y="300" class="a4l3-t a4l3-s a4l3-m">C y V solo cuentan en suma, resta y slt.</text>`;
+    s+=`<text x="16" y="350" class="a4l3-t a4l3-s a4l3-m">El hardware calcula AND, OR y la suma siempre, en paralelo; el multiplexor solo elige cuál sale.</text>`;
+    s+=`<text x="16" y="372" class="a4l3-t a4l3-s a4l3-m">Control ${bin(ctl).slice(4)} = Ainvert ${o.ai}, Bnegate ${o.bn}, Operation ${o.op>>1}${o.op&1}.</text>`;
+    $('svg').innerHTML=s;
+    const nom=NOMBRE[ctl];let msg;
+    const rs=cs(o.res);
+    if(nom==='suma')msg=a+' + '+b+' = '+o.res+(a+b>255?', pero el resultado verdadero es '+(a+b)+': no cabe en 8 bits sin signo y C = 1':'')+(o.V?'. Con signo, '+cs(a)+' + '+cs(b)+' daría '+(cs(a)+cs(b))+', que no cabe en [−128, 127]: V = 1 avisa que el '+rs+' es un desbordamiento':'')+'.';
+    else if(nom==='resta')msg=a+' − '+b+': el sumador hace '+bin(a)+' + '+bin(o.B2)+' + 1 y da '+bin(o.res)+' = '+o.res+(o.res>127?', que con signo es '+rs:'')+'. '+(o.Z?'Z = 1: los dos números son iguales, que es lo que mira beq. ':'')+(o.C?'C = 1: a ≥ b sin signo.':'C = 0: a < b sin signo, hubo que «pedir prestado».')+(o.V?' V = 1: la resta con signo se desbordó.':'');
+    else if(nom==='menor que (slt)')msg='slt resta '+cs(a)+' − '+cs(b)+' y mira el signo corregido, N ⊕ V = '+o.less+': '+(o.less?cs(a)+' < '+cs(b)+' con signo, y el resultado es 1.':cs(a)+' no es menor que '+cs(b)+' con signo, y el resultado es 0.');
+    else if(nom)msg=nom+' bit a bit de '+bin(a)+' y '+bin(b)+' da '+bin(o.res)+' = '+o.res+'.'+(nom==='NOR'?' Es la AND de las entradas invertidas: De Morgan hecho circuito.':'');
+    else msg='El control '+bin(ctl).slice(4)+' no está en la tabla, pero el hardware igual hace algo: invierte '+(o.ai?'a':'nada de a')+(o.bn?', invierte b y suma 1':'')+' y elige '+['la AND','la OR','la suma','Less'][o.op]+'. Da '+o.res+'. La unidad de control del capítulo 8 nunca pide estas combinaciones.';
+    $('out').innerHTML='<span>'+msg+' Banderas: Z = '+o.Z+', N = '+o.N+', C = '+o.C+', V = '+o.V+'.</span>';
+  }
+  [3,2,1,0].forEach(k=>$('c'+k).addEventListener('click',()=>{ctl^=1<<k;dibujar();}));
+  $('op').addEventListener('change',()=>{const v=+$('op').value;if(v>=0)ctl=v;dibujar();});
+  ['a','b'].forEach(k=>{$(k).addEventListener('input',dibujar);$(k).addEventListener('change',dibujar);});
+  $('ej').addEventListener('change',()=>{const [x,y,c]=$('ej').value.split(',');$('a').value=x;$('b').value=y;ctl=+c;dibujar();});
+  dibujar();
+})();
+</script>
+</body>
+</html>

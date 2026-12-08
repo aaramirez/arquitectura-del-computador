@@ -39,7 +39,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <section>
   <h2>Cómo usar este curso</h2>
   <div class="prose">
-    <p><b>Estado.</b> El curso está en preparación. La <a href="temario.html">tabla de contenido</a> ya tiene los 14 capítulos con sus secciones y sus laboratorios, y está en revisión.</p>
+    <p><b>Estado.</b> Curso completo: los 14 capítulos tienen sus laboratorios, diagramas y prácticas. Empieza por la <a href="temario.html">tabla de contenido</a> o por el primer capítulo.</p>
     <p><b>Para quién es.</b> Para cualquier profesional curioso que quiera saber qué hay dentro de la máquina con la que trabaja, y para estudiantes de computación que necesitan la base del procesador para Sistemas operativos y Compiladores. Los primeros capítulos no piden nada más que sumar; los últimos llegan a la profundidad de un curso universitario. Ayuda haber escrito algún programa (Programación en Python basta); el álgebra de Boole como estructura está en Matemáticas discretas.</p>
     <p><b>Cómo está hecho.</b> Un mismo computador de juguete se arma a lo largo del curso: empieza con una compuerta NAND, gana un sumador, una ALU, registros y memoria, y termina como un procesador que ejecuta un subconjunto real de RISC-V (RV32I), primero en un ciclo, después segmentado y con caché. Un programa pequeño, sumar una lista de números, lo recorre todo y se mira bajar del código al ensamblador y a las señales del circuito. Cada concepto empieza con una analogía y luego se nombra con su sigla. Las prácticas, de solo lectura, miran el procesador de tu propio equipo en Linux, macOS y Windows, con una pestaña por sistema.</p>
   </div>
@@ -53,35 +53,35 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 <details class="stage" id="parte-1" open><summary><h2><span class="pn">Parte 1</span> Del bit a la compuerta</h2><span class="cuenta" data-etapa-cuenta="1"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="que-hay-dentro"><span class="n">01</span><b>Qué hay dentro de un computador</b><p>Procesador, memoria, almacenamiento y buses, la máquina de von Neumann y las capas que separan una app del transistor.</p></div>
-    <div class="mod soon" data-id="representar-informacion"><span class="n">02</span><b>Representar información con bits</b><p>Binario y hexadecimal, enteros con y sin signo, complemento a dos, punto flotante IEEE 754 y texto en UTF-8.</p></div>
-    <div class="mod soon" data-id="compuertas-logicas"><span class="n">03</span><b>Compuertas lógicas y álgebra de Boole</b><p>Del transistor como interruptor a las compuertas, la NAND universal y la simplificación de circuitos.</p></div>
-    <div class="mod soon" data-id="circuitos-combinacionales"><span class="n">04</span><b>Circuitos combinacionales: sumar y elegir</b><p>Multiplexores, decodificadores, sumadores y la ALU que hace las cuentas del procesador.</p></div>
-    <div class="mod soon" data-id="circuitos-secuenciales"><span class="n">05</span><b>Circuitos secuenciales: el reloj y la memoria</b><p>Cerrojos, flip-flops, registros, contadores, máquinas de estados y las celdas de SRAM y DRAM.</p></div>
+    <a class="mod" data-id="que-hay-dentro" href="01-que-hay-dentro.html"><span class="n">01</span><b>Qué hay dentro de un computador</b><p>Procesador, memoria, almacenamiento y buses, la máquina de von Neumann y las capas que separan una app del transistor.</p></a>
+    <a class="mod" data-id="representar-informacion" href="02-representar-informacion.html"><span class="n">02</span><b>Representar información con bits</b><p>Binario y hexadecimal, enteros con y sin signo, complemento a dos, punto flotante IEEE 754 y texto en UTF-8.</p></a>
+    <a class="mod" data-id="compuertas-logicas" href="03-compuertas-logicas.html"><span class="n">03</span><b>Compuertas lógicas y álgebra de Boole</b><p>Del transistor como interruptor a las compuertas, la NAND universal y la simplificación de circuitos.</p></a>
+    <a class="mod" data-id="circuitos-combinacionales" href="04-circuitos-combinacionales.html"><span class="n">04</span><b>Circuitos combinacionales: sumar y elegir</b><p>Multiplexores, decodificadores, sumadores y la ALU que hace las cuentas del procesador.</p></a>
+    <a class="mod" data-id="circuitos-secuenciales" href="05-circuitos-secuenciales.html"><span class="n">05</span><b>Circuitos secuenciales: el reloj y la memoria</b><p>Cerrojos, flip-flops, registros, contadores, máquinas de estados y las celdas de SRAM y DRAM.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-2" open><summary><h2><span class="pn">Parte 2</span> El procesador</h2><span class="cuenta" data-etapa-cuenta="2"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="conjunto-de-instrucciones"><span class="n">06</span><b>El conjunto de instrucciones</b><p>El idioma del procesador: registros, formatos, modos de direccionamiento y el ensamblador de RISC-V.</p></div>
-    <div class="mod soon" data-id="funciones-y-pila"><span class="n">07</span><b>Funciones, la pila y el montículo</b><p>Cómo se llama a una función en lenguaje de máquina: convención de llamada, marco de pila y el mapa de memoria de un programa.</p></div>
-    <div class="mod soon" data-id="ruta-de-datos"><span class="n">08</span><b>La ruta de datos y la unidad de control</b><p>Buscar, decodificar y ejecutar: el procesador del curso ejecuta una instrucción por ciclo.</p></div>
-    <div class="mod soon" data-id="segmentacion"><span class="n">09</span><b>Segmentación: el *pipeline*</b><p>Una línea de montaje de instrucciones, sus riesgos y las técnicas que los resuelven.</p></div>
-    <div class="mod soon" data-id="paralelismo-de-instrucciones"><span class="n">10</span><b>Paralelismo a nivel de instrucción</b><p>Superescalares, ejecución fuera de orden, el algoritmo de Tomasulo, renombrado de registros y especulación.</p></div>
+    <a class="mod" data-id="conjunto-de-instrucciones" href="06-conjunto-de-instrucciones.html"><span class="n">06</span><b>El conjunto de instrucciones</b><p>El idioma del procesador: registros, formatos, modos de direccionamiento y el ensamblador de RISC-V.</p></a>
+    <a class="mod" data-id="funciones-y-pila" href="07-funciones-y-pila.html"><span class="n">07</span><b>Funciones, la pila y el montículo</b><p>Cómo se llama a una función en lenguaje de máquina: convención de llamada, marco de pila y el mapa de memoria de un programa.</p></a>
+    <a class="mod" data-id="ruta-de-datos" href="08-ruta-de-datos.html"><span class="n">08</span><b>La ruta de datos y la unidad de control</b><p>Buscar, decodificar y ejecutar: el procesador del curso ejecuta una instrucción por ciclo.</p></a>
+    <a class="mod" data-id="segmentacion" href="09-segmentacion.html"><span class="n">09</span><b>Segmentación: el *pipeline*</b><p>Una línea de montaje de instrucciones, sus riesgos y las técnicas que los resuelven.</p></a>
+    <a class="mod" data-id="paralelismo-de-instrucciones" href="10-paralelismo-de-instrucciones.html"><span class="n">10</span><b>Paralelismo a nivel de instrucción</b><p>Superescalares, ejecución fuera de orden, el algoritmo de Tomasulo, renombrado de registros y especulación.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-3" open><summary><h2><span class="pn">Parte 3</span> La memoria</h2><span class="cuenta" data-etapa-cuenta="3"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="jerarquia-de-memoria"><span class="n">11</span><b>La jerarquía de memoria</b><p>Registros, cachés, RAM, SSD y disco: localidad, latencias y por qué la memoria es el cuello de botella.</p></div>
-    <div class="mod soon" data-id="la-cache"><span class="n">12</span><b>La caché por dentro</b><p>Líneas, etiquetas, correspondencia directa y asociativa, reemplazo, escritura y el tiempo medio de acceso.</p></div>
+    <a class="mod" data-id="jerarquia-de-memoria" href="11-jerarquia-de-memoria.html"><span class="n">11</span><b>La jerarquía de memoria</b><p>Registros, cachés, RAM, SSD y disco: localidad, latencias y por qué la memoria es el cuello de botella.</p></a>
+    <a class="mod" data-id="la-cache" href="12-la-cache.html"><span class="n">12</span><b>La caché por dentro</b><p>Líneas, etiquetas, correspondencia directa y asociativa, reemplazo, escritura y el tiempo medio de acceso.</p></a>
   </div>
 </details>
 
 <details class="stage" id="parte-4" open><summary><h2><span class="pn">Parte 4</span> La frontera y el chip de hoy</h2><span class="cuenta" data-etapa-cuenta="4"></span></summary>
   <div class="mods">
-    <div class="mod soon" data-id="interrupciones-y-privilegios"><span class="n">13</span><b>Entrada y salida, interrupciones y privilegios</b><p>Lo que el hardware pone para que exista un sistema operativo: E/S mapeada en memoria, interrupciones, DMA, modos de privilegio, la MMU y el arranque.</p></div>
-    <div class="mod soon" data-id="multinucleo-y-energia"><span class="n">14</span><b>Muchos núcleos, aceleradores y energía</b><p>El fin de la escala de Dennard, los multinúcleos, los SoC, las GPU y el presupuesto de energía que manda en el diseño actual.</p></div>
+    <a class="mod" data-id="interrupciones-y-privilegios" href="13-interrupciones-y-privilegios.html"><span class="n">13</span><b>Entrada y salida, interrupciones y privilegios</b><p>Lo que el hardware pone para que exista un sistema operativo: E/S mapeada en memoria, interrupciones, DMA, modos de privilegio, la MMU y el arranque.</p></a>
+    <a class="mod" data-id="multinucleo-y-energia" href="14-multinucleo-y-energia.html"><span class="n">14</span><b>Muchos núcleos, aceleradores y energía</b><p>El fin de la escala de Dennard, los multinúcleos, los sistemas en un chip, los procesadores gráficos y el presupuesto de energía que manda en el diseño actual.</p></a>
   </div>
 </details>
 

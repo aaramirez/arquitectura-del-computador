@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Representar información · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="representar-informacion">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 02 DE 14</span><h1>Representar información con bits</h1><p class="lede">En la memoria del computador del curso, la palabra de la dirección 0x0C guarda 00560633 y la de 0x10C guarda un 9. Son números, y también pueden ser una instrucción, un precio, una letra o un color: depende de cómo se lean. Este capítulo enseña las lecturas que se usan en todos los computadores de hoy: binario y hexadecimal, enteros con y sin signo, el complemento a dos, el punto flotante IEEE 754, el texto en UTF-8 y el orden de los bytes.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Un bit, un byte y por qué dos estados bastan</h2><div class="analogia"><b>Imagínalo así</b><p>Imagina que tienes que mandar mensajes a un barco lejano con una linterna. Podrías acordar diez intensidades de luz, una para cada dígito, pero con niebla y a dos kilómetros nadie distingue la intensidad 6 de la 7. En cambio, «prendida» o «apagada» se distingue siempre. Si el mensaje es largo, mandas más destellos, pero cada destello llega bien.</p></div><div class="prose"><p>Los computadores hacen lo mismo. Dentro del chip, un valor es un voltaje en un cable, y los voltajes tiemblan: hay ruido, interferencia de los cables vecinos, variaciones de temperatura. Si cada cable tuviera que distinguir diez niveles, un pequeño temblor cambiaría un 6 por un 7. Con dos niveles, alto y bajo, el margen es enorme. En la lógica de 3,3 V que se usa en muchos circuitos, cualquier voltaje por debajo de 0,8 V se lee como 0 y cualquiera por encima de 2,0 V se lee como 1. Entre los dos hay una zona prohibida que el circuito atraviesa rápido y nunca usa para leer.</p></div><figure class="fig fig-esquema" id="02-diagrama-1"><div class="lienzo"><svg viewBox="0 0 880 372" style="min-width:680px" role="img" aria-label="Una señal de voltaje con ruido durante ocho intervalos. Por debajo de 0,8 V se lee 0 y por encima de 2,0 V se lee 1; entre los dos hay una zona prohibida. Aunque la señal tiembla, cada intervalo cae en una franja y la lectura es 0 0 0 1 1 0 0 1, que en binario es 25.">
+<rect x="70.0" y="237.0" width="570.0" height="63.0" rx="0" class="c-enl"/>
+<rect x="70.0" y="40.0" width="570.0" height="102.4" rx="0" class="c-red"/>
+<rect x="70.0" y="142.4" width="570.0" height="94.5" rx="0" class="caja"/>
+<text x="654.0" y="264.5" class="t t-b k-enl">se lee 0</text>
+<text x="654.0" y="282.5" class="t t-s t-m">de 0 a 0,8 V</text>
+<text x="654.0" y="87.2" class="t t-b k-red">se lee 1</text>
+<text x="654.0" y="105.2" class="t t-s t-m">de 2,0 a 3,3 V</text>
+<text x="654.0" y="185.7" class="t t-s">zona prohibida:</text>
+<text x="654.0" y="201.7" class="t t-s t-m">nunca se lee aquí</text>
+<text x="62.0" y="304.0" class="t t-s t-m" text-anchor="end">0,0 V</text>
+<text x="62.0" y="241.0" class="t t-s t-m" text-anchor="end">0,8 V</text>
+<text x="62.0" y="146.4" class="t t-s t-m" text-anchor="end">2,0 V</text>
+<text x="62.0" y="44.0" class="t t-s t-m" text-anchor="end">3,3 V</text>
+<polyline points="70.0,268.4 71.4,252.6 72.8,272.1 74.3,283.9 75.7,270.1 77.1,268.5 78.5,295.8 80.0,293.0 81.4,274.1 82.8,273.4 84.2,292.1 85.7,271.1 87.1,256.5 88.5,265.6 90.0,285.2 91.4,263.7 92.8,267.8 94.2,286.3 95.7,298.9 97.1,270.9 98.5,280.7 99.9,289.0 101.3,284.0 102.8,252.4 104.2,271.8 105.6,276.3 107.0,270.6 108.5,254.4 109.9,289.2 111.3,288.7 112.8,280.9 114.2,271.2 115.6,300.9 117.0,280.4 118.5,266.7 119.9,262.1 121.3,287.1 122.7,260.6 124.2,260.9 125.6,272.4 127.0,296.5 128.4,269.4 129.8,280.1 131.3,290.8 132.7,296.5 134.1,261.1 135.6,274.5 137.0,278.5 138.4,273.4 139.8,248.2 141.2,277.1 142.7,282.9 144.1,277.6 145.5,266.8 146.9,299.0 148.4,290.9 149.8,275.2 151.2,267.8 152.7,290.3 154.1,269.0 155.5,256.3 156.9,264.7 158.3,287.2 159.8,268.0 161.2,269.3 162.6,288.7 164.1,298.9 165.5,273.0 166.9,275.4 168.3,288.5 169.8,279.2 171.2,254.0 172.6,266.0 174.0,281.3 175.4,269.3 176.9,261.7 178.3,285.7 179.7,296.8 181.2,276.6 182.6,275.6 184.0,291.8 185.4,285.3 186.8,257.5 188.3,266.2 189.7,279.0 191.1,270.4 192.6,255.1 194.0,282.2 195.4,291.5 196.8,280.6 198.2,271.3 199.7,297.6 201.1,286.4 202.5,267.7 203.9,261.8 205.4,285.6 206.8,265.1 208.2,258.5 209.7,269.0 211.1,295.4 212.5,272.0 213.9,277.1 215.3,289.0 216.8,299.6 218.2,264.3 219.6,272.9 221.1,278.3 222.5,277.4 223.9,247.7 225.3,273.5 226.8,281.4 228.2,280.3 229.6,263.3 231.0,297.0 232.4,292.0 233.9,279.8 235.3,264.8 236.7,291.9 238.2,271.1 239.6,259.4 241.0,258.9 242.4,288.7 243.8,267.5 245.3,269.5 246.7,282.2 248.1,303.1 249.6,273.1 251.0,277.0 252.4,284.9 253.8,286.5 255.2,252.9 256.7,266.4 258.1,277.2 259.5,274.9 260.9,256.4 262.4,284.8 263.8,293.6 265.2,282.8 266.6,270.4 268.1,294.2 269.5,285.6 270.9,264.1 272.4,260.3 273.8,282.1 275.2,269.3 276.6,257.6 278.1,273.9 279.5,294.7 280.9,279.3 282.3,273.1 283.8,292.0 285.2,240.1 286.6,161.3 288.0,104.0 289.4,69.0 290.9,58.8 292.3,42.5 293.7,54.9 295.1,78.6 296.6,64.2 298.0,59.7 299.4,76.1 300.9,86.9 302.3,57.7 303.7,56.7 305.1,67.3 306.6,66.1 308.0,37.8 309.4,54.9 310.8,69.1 312.2,67.9 313.7,50.2 315.1,79.3 316.5,82.0 317.9,69.6 319.4,52.0 320.8,77.7 322.2,62.8 323.6,48.2 325.1,43.2 326.5,74.4 327.9,56.7 329.4,55.4 330.8,64.8 332.2,91.5 333.6,62.9 335.1,64.2 336.5,70.0 337.9,78.7 339.3,41.8 340.8,52.6 342.2,61.5 343.6,66.2 345.0,40.8 346.4,69.5 347.9,78.4 349.3,75.1 350.7,54.3 352.1,82.2 353.6,73.7 355.0,57.6 356.4,43.1 357.9,71.1 359.3,56.3 360.7,47.7 362.1,53.4 363.6,84.0 365.0,65.5 366.4,62.6 367.8,73.3 369.2,86.8 370.7,55.3 372.1,53.4 373.5,64.3 374.9,65.5 376.4,39.5 377.8,54.4 379.2,73.1 380.6,69.9 382.1,54.7 383.5,76.5 384.9,85.0 386.4,65.3 387.8,52.4 389.2,69.9 390.6,66.0 392.1,43.1 393.5,47.9 394.9,70.5 396.3,66.4 397.8,52.3 399.2,72.1 400.6,85.8 402.0,70.2 403.4,54.5 404.9,73.6 406.3,69.0 407.7,48.3 409.1,42.9 410.6,70.0 412.0,61.0 413.4,52.4 414.9,62.4 416.3,89.2 417.7,67.9 419.1,62.1 420.6,69.8 422.0,80.6 423.4,46.6 424.8,49.7 426.2,60.6 427.7,120.8 429.1,147.5 430.5,223.9 431.9,290.1 433.4,290.3 434.8,266.5 436.2,292.8 437.6,288.8 439.1,274.9 440.5,254.2 441.9,282.9 443.4,270.6 444.8,262.1 446.2,260.6 447.6,296.1 449.1,278.9 450.5,276.3 451.9,281.3 453.3,303.3 454.8,270.2 456.2,267.8 457.6,273.3 459.0,283.5 460.4,251.3 461.9,265.9 463.3,280.7 464.7,287.3 466.1,263.8 467.6,288.6 469.0,295.5 470.4,285.3 471.9,261.9 473.3,284.5 474.7,278.3 476.1,261.9 477.6,254.1 479.0,284.2 480.4,277.2 481.8,268.1 483.2,277.0 484.7,302.0 486.1,282.9 487.5,271.1 488.9,281.0 490.4,288.4 491.8,260.8 493.2,257.3 494.6,276.6 496.1,279.1 497.5,261.4 498.9,274.2 500.4,297.1 501.8,287.1 503.2,271.6 504.6,283.8 506.1,292.6 507.5,266.6 508.9,258.2 510.3,274.1 511.8,279.4 513.2,257.3 514.6,270.0 516.0,290.6 517.5,290.3 518.9,268.9 520.3,287.9 521.7,292.9 523.1,277.3 524.6,255.7 526.0,279.2 527.4,274.5 528.9,262.1 530.3,257.9 531.7,292.2 533.1,281.9 534.5,275.3 536.0,278.8 537.4,303.8 538.8,275.1 540.2,267.9 541.7,271.6 543.1,286.0 544.5,253.5 546.0,263.1 547.4,277.1 548.8,289.5 550.2,262.9 551.6,285.8 553.1,294.2 554.5,290.6 555.9,261.1 557.4,284.3 558.8,279.1 560.2,267.0 561.6,249.8 563.0,283.3 564.5,276.4 565.9,270.6 567.3,270.4 568.8,303.4 570.2,230.5 571.6,168.3 573.0,116.6 574.5,81.0 575.9,49.0 577.3,46.4 578.7,57.8 580.1,71.1 581.6,45.9 583.0,60.7 584.4,78.7 585.9,80.8 587.3,55.9 588.7,72.4 590.1,78.1 591.5,62.0 593.0,41.4 594.4,62.6 595.8,64.5 597.2,49.5 598.7,49.6 600.1,78.6 601.5,76.0 603.0,60.4 604.4,68.7 605.8,84.8 607.2,65.6 608.6,46.9 610.1,60.9 611.5,66.9 612.9,48.2 614.4,45.1 615.8,72.9 617.2,73.7 618.6,60.1 620.0,65.6 621.5,88.3 622.9,69.4 624.3,53.6 625.8,59.4 627.2,73.0 628.6,45.9 630.0,45.8 631.5,62.8 632.9,76.2 634.3,52.3 635.7,67.8 637.1,81.9 638.6,80.5 640.0,50.8" class="ln" style="stroke:var(--ink);stroke-width:2"/>
+<line x1="70.0" y1="40" x2="70.0" y2="300" class="ln ln-d" style="stroke:var(--line)"/>
+<text x="105.6" y="330.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<line x1="141.2" y1="40" x2="141.2" y2="300" class="ln ln-d" style="stroke:var(--line)"/>
+<text x="176.9" y="330.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<line x1="212.5" y1="40" x2="212.5" y2="300" class="ln ln-d" style="stroke:var(--line)"/>
+<text x="248.1" y="330.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<line x1="283.8" y1="40" x2="283.8" y2="300" class="ln ln-d" style="stroke:var(--line)"/>
+<text x="319.4" y="330.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<line x1="355.0" y1="40" x2="355.0" y2="300" class="ln ln-d" style="stroke:var(--line)"/>
+<text x="390.6" y="330.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<line x1="426.2" y1="40" x2="426.2" y2="300" class="ln ln-d" style="stroke:var(--line)"/>
+<text x="461.9" y="330.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<line x1="497.5" y1="40" x2="497.5" y2="300" class="ln ln-d" style="stroke:var(--line)"/>
+<text x="533.1" y="330.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<line x1="568.8" y1="40" x2="568.8" y2="300" class="ln ln-d" style="stroke:var(--line)"/>
+<text x="604.4" y="330.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<text x="62.0" y="330.0" class="t t-s t-m" text-anchor="end">lectura</text>
+<text x="355.0" y="358.0" class="t t-b" text-anchor="middle">0001 1001 en binario = 16 + 8 + 1 = 25</text>
+<text x="20.0" y="24.0" class="t t-xs t-b t-m">VOLTAJE EN UN CABLE DURANTE OCHO INTERVALOS (LÓGICA DE 3,3 V)</text>
+</svg></div><figcaption><b>Dos estados resisten el ruido.</b> Una señal real en un cable durante ocho intervalos de tiempo, con su temblor. Abajo, la franja de 0 a 0,8 V, donde el circuito lee 0; arriba, la franja de 2,0 a 3,3 V, donde lee 1; en el medio, la zona prohibida. Aunque la señal nunca está quieta, cada intervalo cae con holgura en una de las dos franjas, y la lectura es 0 0 0 1 1 0 0 1. Debajo, la misma secuencia leída como número: 25.</figcaption></figure><div class="prose"><p>Cada uno de esos valores es un <b>bit</b> (<i>binary digit</i>, dígito binario): la unidad mínima de información, un 0 o un 1. La palabra la inventó el estadístico John Tukey en 1947 y la publicó Claude Shannon en 1948, en el artículo que fundó la teoría de la información. Con un bit hay dos posibilidades; con dos bits, cuatro (00, 01, 10, 11), y con <span class="math">n</span> bits, <span class="math">2^n</span>. Con 8 bits hay 256 combinaciones; con 32, más de 4.000 millones.</p><p>Los bits se agrupan. Un <b>byte</b> (<i>byte</i>) son 8 bits, la unidad con que se miden la memoria y los archivos; la palabra es de Werner Buchholz, de IBM, en 1956, y el tamaño de 8 bits lo fijó el IBM System/360 en 1964. Medio byte, 4 bits, es un <b>nibble</b>. Y una <b>palabra</b> (<i>word</i>) es el tamaño con que el procesador trabaja de una vez: en el computador del curso, que usa RV32I, la ISA (el conjunto de instrucciones) que presentó el capítulo 1, una palabra son 32 bits, 4 bytes. Por eso el programa de la lista avanza de 4 en 4: cada instrucción y cada número de la lista ocupan una palabra.</p><p>Lo importante de este capítulo cabe en una frase: <b>los bits no traen etiqueta</b>. La palabra <code>00560633</code> de la dirección 0x0C es una instrucción porque el procesador la busca como instrucción; si un programa la leyera como número, sería el 5.637.683. El resto del capítulo son las lecturas que se han acordado.</p></div></section>
+<section><h2>Contar en binario y en hexadecimal</h2><div class="prose"><p>Contamos en <b>base 10</b>: en 25, el 2 vale dos decenas y el 5, cinco unidades. Cada posición vale diez veces la de su derecha. El <b>binario</b> (<i>binary</i>) es lo mismo con base 2: cada posición vale el doble de la de su derecha, y solo hay dos cifras, 0 y 1. De derecha a izquierda, las posiciones de un byte valen 1, 2, 4, 8, 16, 32, 64 y 128.</p><p>El total del programa de la lista, 25, en binario es <code>11001</code>: <span class="math">16 + 8 + 1 = 25</span>. En un byte se completa con ceros a la izquierda: <code>00011001</code>. Para pasar de decimal a binario se divide por 2 una y otra vez, anotando los restos; los restos leídos de abajo arriba son el número en binario.</p></div><figure class="fig fig-esquema" id="02-diagrama-2"><div class="lienzo"><svg viewBox="0 0 880 346" style="min-width:700px" role="img" aria-label="El 25 en binario y en hexadecimal: a la izquierda, 25 dividido por 2 sucesivamente deja los restos 1, 0, 0, 1 y 1, que leídos de abajo arriba dan 11001. A la derecha, el byte 00011001 con los pesos 128 a 1: los unos en 16, 8 y 1 suman 25. Abajo, los grupos de 4 bits 0001 y 1001 son las cifras hexadecimales 1 y 9: 0x19.">
+<defs><marker id="r02d2-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--warm)"/></marker></defs>
+<text x="20.0" y="26.0" class="t t-xs t-b t-m">DE DECIMAL A BINARIO: DIVIDIR POR 2</text>
+<text x="30.0" y="60.0" class="t t-mono">25 ÷ 2 = 12</text>
+<text x="190.0" y="60.0" class="t t-s t-m">resto</text>
+<rect x="232.0" y="43.0" width="26.0" height="24.0" rx="4" class="c-red"/>
+<text x="245.0" y="60.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<text x="30.0" y="94.0" class="t t-mono">12 ÷ 2 = 6</text>
+<text x="190.0" y="94.0" class="t t-s t-m">resto</text>
+<rect x="232.0" y="77.0" width="26.0" height="24.0" rx="4" class="c-red"/>
+<text x="245.0" y="94.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<text x="30.0" y="128.0" class="t t-mono">6 ÷ 2 = 3</text>
+<text x="190.0" y="128.0" class="t t-s t-m">resto</text>
+<rect x="232.0" y="111.0" width="26.0" height="24.0" rx="4" class="c-red"/>
+<text x="245.0" y="128.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<text x="30.0" y="162.0" class="t t-mono">3 ÷ 2 = 1</text>
+<text x="190.0" y="162.0" class="t t-s t-m">resto</text>
+<rect x="232.0" y="145.0" width="26.0" height="24.0" rx="4" class="c-red"/>
+<text x="245.0" y="162.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<text x="30.0" y="196.0" class="t t-mono">1 ÷ 2 = 0</text>
+<text x="190.0" y="196.0" class="t t-s t-m">resto</text>
+<rect x="232.0" y="179.0" width="26.0" height="24.0" rx="4" class="c-red"/>
+<text x="245.0" y="196.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<line x1="276" y1="196" x2="276" y2="48" class="ln s-warm" style="stroke-width:2" marker-end="url(#r02d2-fl)"/>
+<text x="286.0" y="112.0" class="t t-s k-warm">se leen</text>
+<text x="286.0" y="128.0" class="t t-s k-warm">de abajo</text>
+<text x="286.0" y="144.0" class="t t-s k-warm">arriba:</text>
+<text x="286.0" y="166.0" class="t t-b t-mono k-warm">11001</text>
+<text x="400.0" y="26.0" class="t t-xs t-b t-m">EL BYTE 0001 1001 Y EL PESO DE CADA POSICIÓN</text>
+<text x="425.0" y="52.0" class="t t-s t-mono t-m" text-anchor="middle">128</text>
+<rect x="400.0" y="60.0" width="50.0" height="44.0" rx="6" class="caja"/>
+<text x="425.0" y="89.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<text x="483.0" y="52.0" class="t t-s t-mono t-m" text-anchor="middle">64</text>
+<rect x="458.0" y="60.0" width="50.0" height="44.0" rx="6" class="caja"/>
+<text x="483.0" y="89.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<text x="541.0" y="52.0" class="t t-s t-mono t-m" text-anchor="middle">32</text>
+<rect x="516.0" y="60.0" width="50.0" height="44.0" rx="6" class="caja"/>
+<text x="541.0" y="89.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<text x="599.0" y="52.0" class="t t-s t-mono t-m" text-anchor="middle">16</text>
+<rect x="574.0" y="60.0" width="50.0" height="44.0" rx="6" class="c-red"/>
+<text x="599.0" y="89.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<text x="599.0" y="122.0" class="t t-s t-b k-red" text-anchor="middle">+16</text>
+<text x="657.0" y="52.0" class="t t-s t-mono t-m" text-anchor="middle">8</text>
+<rect x="632.0" y="60.0" width="50.0" height="44.0" rx="6" class="c-red"/>
+<text x="657.0" y="89.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<text x="657.0" y="122.0" class="t t-s t-b k-red" text-anchor="middle">+8</text>
+<text x="715.0" y="52.0" class="t t-s t-mono t-m" text-anchor="middle">4</text>
+<rect x="690.0" y="60.0" width="50.0" height="44.0" rx="6" class="caja"/>
+<text x="715.0" y="89.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<text x="773.0" y="52.0" class="t t-s t-mono t-m" text-anchor="middle">2</text>
+<rect x="748.0" y="60.0" width="50.0" height="44.0" rx="6" class="caja"/>
+<text x="773.0" y="89.0" class="t t-b t-mono" text-anchor="middle">0</text>
+<text x="831.0" y="52.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="806.0" y="60.0" width="50.0" height="44.0" rx="6" class="c-red"/>
+<text x="831.0" y="89.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<text x="831.0" y="122.0" class="t t-s t-b k-red" text-anchor="middle">+1</text>
+<text x="632.0" y="148.0" class="t t-b" text-anchor="middle">16 + 8 + 1 = 25</text>
+<text x="400.0" y="186.0" class="t t-xs t-b t-m">EN HEXADECIMAL: GRUPOS DE 4 BITS</text>
+<rect x="400.0" y="196.0" width="224.0" height="40.0" rx="6" class="c-tra"/>
+<text x="512.0" y="222.0" class="t t-b t-mono" text-anchor="middle">0001</text>
+<line x1="512" y1="236" x2="512" y2="256" class="ln"/>
+<rect x="482.0" y="258.0" width="60.0" height="36.0" rx="6" class="caja"/>
+<text x="512.0" y="282.0" class="t t-b t-mono" text-anchor="middle">1</text>
+<rect x="632.0" y="196.0" width="224.0" height="40.0" rx="6" class="c-tra"/>
+<text x="744.0" y="222.0" class="t t-b t-mono" text-anchor="middle">1001</text>
+<line x1="744" y1="236" x2="744" y2="256" class="ln"/>
+<rect x="714.0" y="258.0" width="60.0" height="36.0" rx="6" class="caja"/>
+<text x="744.0" y="282.0" class="t t-b t-mono" text-anchor="middle">9</text>
+<text x="636.0" y="322.0" class="t t-b" text-anchor="middle">0001 1001 = 0x19 = 25</text>
+<text x="20.0" y="250.0" class="t t-s">Cada cifra hexadecimal</text>
+<text x="20.0" y="268.0" class="t t-s">son exactamente 4 bits:</text>
+<text x="20.0" y="286.0" class="t t-s">0 a 9 y luego A (10) a F (15).</text>
+<text x="20.0" y="316.0" class="t t-s t-mono t-m">00560633 = 0000 0000 0101 0110</text>
+<text x="20.0" y="334.0" class="t t-s t-mono t-m">           0000 0110 0011 0011</text>
+</svg></div><figcaption><b>El 25 en binario y en hexadecimal.</b> A la izquierda, el método de las divisiones: 25 entre 2 da 12 y resto 1; 12 entre 2, 6 y resto 0; luego 3 y resto 0, 1 y resto 1, 0 y resto 1. Los restos, leídos de abajo arriba, dan 11001. A la derecha, el byte 00011001 con el peso de cada posición, de 128 a 1: los unos están en 16, 8 y 1, y suman 25. Abajo, el byte partido en dos grupos de 4 bits: 0001 es 1 y 1001 es 9, así que en hexadecimal es 0x19.</figcaption></figure><div class="prose"><p>Escribir 32 ceros y unos es incómodo y fácil de equivocar. Por eso se usa el <b>hexadecimal</b> (<i>hexadecimal</i>), base 16: las cifras van de 0 a 9 y siguen con A (10), B (11), C (12), D (13), E (14) y F (15). Su ventaja es que <b>cada cifra hexadecimal son exactamente 4 bits</b>: para traducir, se parte el binario en grupos de 4 desde la derecha y se reemplaza cada grupo. <code>0001 1001</code> es <code>19</code>, y la instrucción <code>0000 0000 0101 0110 0000 0110 0011 0011</code> es <code>00560633</code>. Para no confundir el hexadecimal con el decimal, se le pone el prefijo <code>0x</code>: 0x19 es 25, y 19 es diecinueve.</p><p>Las direcciones de memoria, los colores de una página web (<code>#FF0000</code> es rojo puro: 255 de rojo, 0 de verde y 0 de azul), las direcciones físicas de las tarjetas de red y los códigos de error de muchos sistemas se escriben en hexadecimal por la misma razón: es binario abreviado.</p></div></section>
+<section><h2>Enteros sin signo, desbordamiento y aritmética modular</h2><div class="prose"><p>La lectura más simple de un grupo de bits es como <b>entero sin signo</b> (<i>unsigned integer</i>): la suma de los pesos de las posiciones que tienen un 1. Con <span class="math">n</span> bits se representan los números de 0 a <span class="math">2^n - 1</span>: con 8 bits, de 0 a 255; con 32 bits, de 0 a 4.294.967.295. Las direcciones IPv4 (las de la versión 4 del protocolo de Internet, <i>Internet Protocol</i>) son eso, enteros sin signo de 32 bits, y por eso hay unos 4.300 millones.</p><p>¿Qué pasa si una suma no cabe? En 8 bits, 200 + 100 debería dar 300, pero 300 necesita 9 bits (<code>1 0010 1100</code>). El sumador calcula los 8 bits de abajo, <code>0010 1100</code>, que valen 44, y el noveno bit, el <b>acarreo</b> (<i>carry</i>), queda afuera. Eso es un <b>desbordamiento</b> (<i>overflow</i>): el resultado guardado no es el resultado verdadero.</p></div><div class="analogia"><b>Imagínalo así</b><p>El cuentakilómetros de un auto viejo tiene cinco ruedas. Después de 99.999 kilómetros no marca 100.000: vuelve a 00000. No está roto; solo tiene cinco cifras. Un registro de 8 bits es un cuentakilómetros binario de ocho ruedas.</p></div><div class="prose"><p>El desbordamiento sin signo no es un error del sumador: es <b>aritmética modular</b> (<i>modular arithmetic</i>). Un registro de <span class="math">n</span> bits guarda el resultado módulo <span class="math">2^n</span>, el resto de dividir por <span class="math">2^n</span>: <span class="math">300 \bmod 256 = 44</span>. Es la misma aritmética de las congruencias de <a href="https://aaramirez.github.io/matematicas-discretas/13-congruencias.html" target="_blank" rel="noopener">Matemáticas discretas</a>, y muchos programas la usan a propósito: las sumas de verificación, los generadores de números pseudoaleatorios y los relojes que dan la vuelta. El problema es cuando nadie la esperaba. La <b>ALU</b> (<i>Arithmetic Logic Unit</i>, unidad aritmético-lógica), el circuito del procesador que hace las cuentas, avisa con una <b>bandera</b> (<i>flag</i>): la de acarreo, <b>C</b> (<i>carry</i>), se enciende cuando una suma sin signo se desborda. El <a href="04-circuitos-combinacionales.html">capítulo 4</a> la construye.</p></div></section>
+<section><h2>Enteros con signo: magnitud y signo, complemento a uno y complemento a dos</h2><div class="prose"><p>Los bits no tienen un signo menos. Para escribir números negativos hay que acordar una lectura, y en la historia se probaron tres.</p><p><b>Magnitud y signo</b> (<i>sign and magnitude</i>). La más obvia: el bit de la izquierda es el signo (0 positivo, 1 negativo) y el resto, el valor. En 8 bits, +5 es <code>0000 0101</code> y −5 es <code>1000 0101</code>. Tiene dos defectos: hay dos ceros, <code>0000 0000</code> (+0) y <code>1000 0000</code> (−0), y el sumador tiene que mirar los signos, comparar magnitudes y decidir si suma o resta.</p><p><b>Complemento a uno</b> (<i>ones' complement</i>). Un negativo se escribe invirtiendo todos los bits del positivo: −5 es <code>1111 1010</code>. Restar se vuelve casi sumar, pero sigue habiendo dos ceros (<code>0000 0000</code> y <code>1111 1111</code>) y la suma necesita un arreglo: si sale un acarreo por la izquierda, hay que sumarlo de vuelta por la derecha. Computadoras como la CDC 6600, de 1964, lo usaban. Sobrevive en un lugar: la suma de verificación de los encabezados de IP, TCP y UDP (<i>Transmission Control Protocol</i> y <i>User Datagram Protocol</i>, los dos protocolos de transporte de Internet) se calcula en complemento a uno, según el <a href="https://www.rfc-editor.org/rfc/rfc1071" target="_blank" rel="noopener">RFC 1071</a> (<i>Request for Comments</i>, las normas públicas de Internet).</p><p><b>Complemento a dos</b> (<i>two's complement</i>). Es la que ganó: la usan todos los procesadores de hoy. La regla es que el bit de la izquierda <b>pesa negativo</b>: en 8 bits, en lugar de valer +128, vale −128. Así, <code>1111 1011</code> es <span class="math">-128 + 64 + 32 + 16 + 8 + 2 + 1 = -5</span>. Para cambiarle el signo a un número se invierten todos los bits y se suma 1: 5 es <code>0000 0101</code>; invertido, <code>1111 1010</code>; más 1, <code>1111 1011</code>, que es −5.</p></div><figure class="fig fig-comparacion" id="02-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 450" style="min-width:700px" role="img" aria-label="Tabla de las 16 combinaciones de 4 bits, de 0000 a 1111, leídas sin signo (0 a 15), en magnitud y signo (0 a 7 y −0 a −7), en complemento a uno (0 a 7 y −7 a −0) y en complemento a dos (0 a 7 y −8 a −1). Magnitud y signo y complemento a uno tienen dos ceros; el complemento a dos tiene uno solo y llega hasta −8.">
+<text x="100.0" y="26.0" class="t t-xs t-b t-m" text-anchor="middle">BITS</text>
+<text x="250.0" y="26.0" class="t t-xs t-b t-m" text-anchor="middle">SIN SIGNO</text>
+<text x="410.0" y="26.0" class="t t-xs t-b t-m" text-anchor="middle">MAGNITUD Y SIGNO</text>
+<text x="590.0" y="26.0" class="t t-xs t-b t-m" text-anchor="middle">COMPLEMENTO A UNO</text>
+<text x="770.0" y="26.0" class="t t-xs t-b t-m" text-anchor="middle">COMPLEMENTO A DOS</text>
+<rect x="30.0" y="36.0" width="840.0" height="21.0" rx="3" class="caja"/>
+<text x="100.0" y="51.0" class="t t-mono t-b" text-anchor="middle">0000</text>
+<text x="250.0" y="51.0" class="t t-mono" text-anchor="middle">0</text>
+<text x="410.0" y="51.0" class="t t-mono t-b k-warm" text-anchor="middle">0</text>
+<text x="590.0" y="51.0" class="t t-mono t-b k-warm" text-anchor="middle">0</text>
+<text x="770.0" y="51.0" class="t t-mono" text-anchor="middle">0</text>
+<rect x="30.0" y="60.0" width="840.0" height="21.0" rx="3" class="caja"/>
+<text x="100.0" y="75.0" class="t t-mono t-b" text-anchor="middle">0001</text>
+<text x="250.0" y="75.0" class="t t-mono" text-anchor="middle">1</text>
+<text x="410.0" y="75.0" class="t t-mono" text-anchor="middle">1</text>
+<text x="590.0" y="75.0" class="t t-mono" text-anchor="middle">1</text>
+<text x="770.0" y="75.0" class="t t-mono" text-anchor="middle">1</text>
+<rect x="30.0" y="84.0" width="840.0" height="21.0" rx="3" class="caja"/>
+<text x="100.0" y="99.0" class="t t-mono t-b" text-anchor="middle">0010</text>
+<text x="250.0" y="99.0" class="t t-mono" text-anchor="middle">2</text>
+<text x="410.0" y="99.0" class="t t-mono" text-anchor="middle">2</text>
+<text x="590.0" y="99.0" class="t t-mono" text-anchor="middle">2</text>
+<text x="770.0" y="99.0" class="t t-mono" text-anchor="middle">2</text>
+<rect x="30.0" y="108.0" width="840.0" height="21.0" rx="3" class="caja"/>
+<text x="100.0" y="123.0" class="t t-mono t-b" text-anchor="middle">0011</text>
+<text x="250.0" y="123.0" class="t t-mono" text-anchor="middle">3</text>
+<text x="410.0" y="123.0" class="t t-mono" text-anchor="middle">3</text>
+<text x="590.0" y="123.0" class="t t-mono" text-anchor="middle">3</text>
+<text x="770.0" y="123.0" class="t t-mono" text-anchor="middle">3</text>
+<rect x="30.0" y="132.0" width="840.0" height="21.0" rx="3" class="caja"/>
+<text x="100.0" y="147.0" class="t t-mono t-b" text-anchor="middle">0100</text>
+<text x="250.0" y="147.0" class="t t-mono" text-anchor="middle">4</text>
+<text x="410.0" y="147.0" class="t t-mono" text-anchor="middle">4</text>
+<text x="590.0" y="147.0" class="t t-mono" text-anchor="middle">4</text>
+<text x="770.0" y="147.0" class="t t-mono" text-anchor="middle">4</text>
+<rect x="30.0" y="156.0" width="840.0" height="21.0" rx="3" class="caja"/>
+<text x="100.0" y="171.0" class="t t-mono t-b" text-anchor="middle">0101</text>
+<text x="250.0" y="171.0" class="t t-mono" text-anchor="middle">5</text>
+<text x="410.0" y="171.0" class="t t-mono" text-anchor="middle">5</text>
+<text x="590.0" y="171.0" class="t t-mono" text-anchor="middle">5</text>
+<text x="770.0" y="171.0" class="t t-mono" text-anchor="middle">5</text>
+<rect x="30.0" y="180.0" width="840.0" height="21.0" rx="3" class="caja"/>
+<text x="100.0" y="195.0" class="t t-mono t-b" text-anchor="middle">0110</text>
+<text x="250.0" y="195.0" class="t t-mono" text-anchor="middle">6</text>
+<text x="410.0" y="195.0" class="t t-mono" text-anchor="middle">6</text>
+<text x="590.0" y="195.0" class="t t-mono" text-anchor="middle">6</text>
+<text x="770.0" y="195.0" class="t t-mono" text-anchor="middle">6</text>
+<rect x="30.0" y="204.0" width="840.0" height="21.0" rx="3" class="caja"/>
+<text x="100.0" y="219.0" class="t t-mono t-b" text-anchor="middle">0111</text>
+<text x="250.0" y="219.0" class="t t-mono" text-anchor="middle">7</text>
+<text x="410.0" y="219.0" class="t t-mono" text-anchor="middle">7</text>
+<text x="590.0" y="219.0" class="t t-mono" text-anchor="middle">7</text>
+<text x="770.0" y="219.0" class="t t-mono" text-anchor="middle">7</text>
+<rect x="30.0" y="228.0" width="840.0" height="21.0" rx="3" class="c-red"/>
+<text x="100.0" y="243.0" class="t t-mono t-b" text-anchor="middle">1000</text>
+<text x="250.0" y="243.0" class="t t-mono" text-anchor="middle">8</text>
+<text x="410.0" y="243.0" class="t t-mono t-b k-warm" text-anchor="middle">−0</text>
+<text x="590.0" y="243.0" class="t t-mono" text-anchor="middle">−7</text>
+<text x="770.0" y="243.0" class="t t-mono" text-anchor="middle">−8</text>
+<rect x="30.0" y="252.0" width="840.0" height="21.0" rx="3" class="c-red"/>
+<text x="100.0" y="267.0" class="t t-mono t-b" text-anchor="middle">1001</text>
+<text x="250.0" y="267.0" class="t t-mono" text-anchor="middle">9</text>
+<text x="410.0" y="267.0" class="t t-mono" text-anchor="middle">−1</text>
+<text x="590.0" y="267.0" class="t t-mono" text-anchor="middle">−6</text>
+<text x="770.0" y="267.0" class="t t-mono" text-anchor="middle">−7</text>
+<rect x="30.0" y="276.0" width="840.0" height="21.0" rx="3" class="c-red"/>
+<text x="100.0" y="291.0" class="t t-mono t-b" text-anchor="middle">1010</text>
+<text x="250.0" y="291.0" class="t t-mono" text-anchor="middle">10</text>
+<text x="410.0" y="291.0" class="t t-mono" text-anchor="middle">−2</text>
+<text x="590.0" y="291.0" class="t t-mono" text-anchor="middle">−5</text>
+<text x="770.0" y="291.0" class="t t-mono" text-anchor="middle">−6</text>
+<rect x="30.0" y="300.0" width="840.0" height="21.0" rx="3" class="c-red"/>
+<text x="100.0" y="315.0" class="t t-mono t-b" text-anchor="middle">1011</text>
+<text x="250.0" y="315.0" class="t t-mono" text-anchor="middle">11</text>
+<text x="410.0" y="315.0" class="t t-mono" text-anchor="middle">−3</text>
+<text x="590.0" y="315.0" class="t t-mono" text-anchor="middle">−4</text>
+<text x="770.0" y="315.0" class="t t-mono" text-anchor="middle">−5</text>
+<rect x="30.0" y="324.0" width="840.0" height="21.0" rx="3" class="c-red"/>
+<text x="100.0" y="339.0" class="t t-mono t-b" text-anchor="middle">1100</text>
+<text x="250.0" y="339.0" class="t t-mono" text-anchor="middle">12</text>
+<text x="410.0" y="339.0" class="t t-mono" text-anchor="middle">−4</text>
+<text x="590.0" y="339.0" class="t t-mono" text-anchor="middle">−3</text>
+<text x="770.0" y="339.0" class="t t-mono" text-anchor="middle">−4</text>
+<rect x="30.0" y="348.0" width="840.0" height="21.0" rx="3" class="c-red"/>
+<text x="100.0" y="363.0" class="t t-mono t-b" text-anchor="middle">1101</text>
+<text x="250.0" y="363.0" class="t t-mono" text-anchor="middle">13</text>
+<text x="410.0" y="363.0" class="t t-mono" text-anchor="middle">−5</text>
+<text x="590.0" y="363.0" class="t t-mono" text-anchor="middle">−2</text>
+<text x="770.0" y="363.0" class="t t-mono" text-anchor="middle">−3</text>
+<rect x="30.0" y="372.0" width="840.0" height="21.0" rx="3" class="c-red"/>
+<text x="100.0" y="387.0" class="t t-mono t-b" text-anchor="middle">1110</text>
+<text x="250.0" y="387.0" class="t t-mono" text-anchor="middle">14</text>
+<text x="410.0" y="387.0" class="t t-mono" text-anchor="middle">−6</text>
+<text x="590.0" y="387.0" class="t t-mono" text-anchor="middle">−1</text>
+<text x="770.0" y="387.0" class="t t-mono" text-anchor="middle">−2</text>
+<rect x="30.0" y="396.0" width="840.0" height="21.0" rx="3" class="c-red"/>
+<text x="100.0" y="411.0" class="t t-mono t-b" text-anchor="middle">1111</text>
+<text x="250.0" y="411.0" class="t t-mono" text-anchor="middle">15</text>
+<text x="410.0" y="411.0" class="t t-mono" text-anchor="middle">−7</text>
+<text x="590.0" y="411.0" class="t t-mono t-b k-warm" text-anchor="middle">−0</text>
+<text x="770.0" y="411.0" class="t t-mono" text-anchor="middle">−1</text>
+<text x="30.0" y="438.0" class="t t-s t-m">Filas azules: el bit de la izquierda es 1 (negativos en las tres lecturas con signo). En naranja, los dos ceros.</text>
+</svg></div><figcaption><b>Las 16 combinaciones de 4 bits leídas de cuatro maneras.</b> Cada fila es un patrón de bits, de 0000 a 1111. Las columnas dan su valor sin signo (de 0 a 15), en magnitud y signo, en complemento a uno y en complemento a dos. En naranja, los ceros repetidos: magnitud y signo y complemento a uno tienen dos, +0 y −0. El complemento a dos tiene uno solo y aprovecha la combinación sobrante para un negativo más: va de −8 a 7. Las filas de 0000 a 0111 valen lo mismo en las cuatro lecturas.</figcaption></figure><div class="prose"><p>El complemento a dos ganó por tres razones. Tiene un solo cero. Su rango, con <span class="math">n</span> bits, va de <span class="math">-2^{n-1}</span> a <span class="math">2^{n-1} - 1</span>: de −128 a 127 con 8 bits y de −2.147.483.648 a 2.147.483.647 con 32. Y, sobre todo, <b>el mismo sumador sirve para números con y sin signo</b>: sumar <code>1111 1011</code> y <code>0000 0111</code> da <code>0000 0010</code> (con un acarreo que se descarta), que es 251 + 7 = 2 en módulo 256 y también −5 + 7 = 2. El circuito no sabe cuál de las dos lecturas tiene en mente el programa, y no necesita saberlo. La resta tampoco necesita un circuito propio: <span class="math">a - b</span> es <span class="math">a</span> más el complemento a dos de <span class="math">b</span>, y el capítulo 4 la arma así.</p><p>Los negativos aparecen en el programa de la lista. La instrucción <code>addi a1, a1, -1</code> lleva el −1 dentro de sus bits, en un campo de 12: <code>1111 1111 1111</code>, la cifra FFF del principio de <code>FFF58593</code>. Para sumarlo a un registro de 32 bits, el procesador <b>extiende el signo</b> (<i>sign extension</i>): copia el bit de la izquierda hacia arriba hasta completar 32 bits, <code>0xFFFFFFFF</code>, que sigue siendo −1. El salto <code>j bucle</code>, que vuelve 20 bytes atrás, guarda −20 de la misma manera.</p></div><div class="lab" id="02-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Conversor de bits: prende y apaga los 8 bits de un byte y mira el valor sin signo, con signo, en hexadecimal y como carácter</h3></div><p class="hint">Toca los bits para prenderlos y apagarlos, o usa los botones. Arriba de cada bit está su peso: mira cómo cambia el del bit de la izquierda entre la lectura sin signo (+128) y la con signo (−128). Prueba «Negar» varias veces con distintos números: ¿hay algún número que al negarlo quede igual? La última lectura es el carácter ASCII; la sección de texto la explica.</p><style>
+[id="02-lab-1"] .r02a-byte{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;max-width:560px}
+[id="02-lab-1"] .r02a-col{display:grid;gap:3px;text-align:center}
+[id="02-lab-1"] .r02a-col .p{font:600 .74rem var(--f-mono);color:var(--muted)}
+[id="02-lab-1"] .r02a-col .p.neg{color:var(--warm)}
+[id="02-lab-1"] .r02a-bit{font:800 1.5rem var(--f-mono);padding:10px 0;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;width:100%}
+[id="02-lab-1"] .r02a-bit[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+[id="02-lab-1"] .r02a-vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:10px 0}
+[id="02-lab-1"] .r02a-vals div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);min-width:0}
+[id="02-lab-1"] .r02a-vals b{display:block;font:800 1.45rem/1.15 var(--f-mono);color:var(--accent);overflow-wrap:anywhere}
+[id="02-lab-1"] .r02a-vals span{font:500 .76rem var(--f-display);color:var(--muted)}
+[id="02-lab-1"] .r02a-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:4px 0}
+</style>
+<span class="r02a-rot">Pesos: fila de arriba sin signo, fila de abajo en complemento a dos</span>
+<div class="r02a-byte" id="r02a-byte"></div>
+<div class="r02a-vals">
+  <div><b id="r02a-u">0</b><span>sin signo (0 a 255)</span></div>
+  <div><b id="r02a-s">0</b><span>con signo, complemento a dos (−128 a 127)</span></div>
+  <div><b id="r02a-h">0x00</b><span>hexadecimal</span></div>
+  <div><b id="r02a-c">NUL</b><span>como carácter</span></div>
+</div>
+<div class="btns" role="group" aria-label="Operaciones sobre el byte">
+  <button type="button" id="r02a-inv">Invertir todo</button><button type="button" id="r02a-mas">+1</button><button type="button" class="primary" id="r02a-neg">Negar (invertir y +1)</button><button type="button" id="r02a-cero">Todo en 0</button>
+</div>
+<div class="btns" role="group" aria-label="Ejemplos">
+  <button type="button" data-v="25">25, el total</button><button type="button" data-v="65">la letra A</button><button type="button" data-v="255">−1</button><button type="button" data-v="127">127</button><button type="button" data-v="128">−128</button><button type="button" data-v="241">ñ en Latin-1</button>
+</div>
+<div class="readout texto" id="r02a-out" aria-live="polite"></div></div><div class="prose"><p>Con signo también hay desbordamiento, pero en otro lugar. En 8 bits, 100 + 100 = 200 no cabe en el rango de −128 a 127: el sumador da <code>1100 1000</code>, que en complemento a dos es −56. Dos positivos sumaron un negativo. La regla para detectarlo es justamente esa: si los dos sumandos tienen el mismo signo y el resultado tiene el otro, hubo desbordamiento. La ALU del curso lo avisa con la bandera <b>V</b> (<i>overflow</i>, desbordamiento), distinta de C. En la suma 251 + 7 de arriba se encendía C y no V: sin signo hubo desbordamiento; con signo, −5 + 7 = 2 es correcto.</p></div><div class="lab" id="02-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El reloj del complemento a dos: suma hasta desbordar y mira dónde cae el número</h3></div><p class="hint">Los números de 4 u 8 bits están dispuestos en una rueda, como las horas de un reloj: afuera, su valor sin signo; adentro, con signo. Elige cuánto sumar y pulsa «Sumar»: la aguja avanza ese número de pasos. Cuando cruza la línea entre el máximo y el 0 se enciende C; cuando cruza la línea entre el mayor positivo y el menor negativo, se enciende V. Busca una suma que encienda las dos a la vez.</p><style>
+[id="02-lab-2"] .r02b-wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:14px;align-items:center}
+@media (max-width:640px){[id="02-lab-2"] .r02b-wrap{grid-template-columns:minmax(0,1fr)}}
+[id="02-lab-2"] svg{width:100%;max-width:340px;height:auto;display:block;margin:0 auto;font-family:var(--f-mono)}
+[id="02-lab-2"] .r02b-aro{fill:none;stroke:var(--line);stroke-width:1.5}
+[id="02-lab-2"] .r02b-tic{stroke:var(--muted);stroke-width:1}
+[id="02-lab-2"] .r02b-u{fill:var(--ink);font-size:12px}
+[id="02-lab-2"] .r02b-s{fill:var(--muted);font-size:11px}
+[id="02-lab-2"] .r02b-s.neg{fill:var(--warm)}
+[id="02-lab-2"] .r02b-c{stroke:var(--good);stroke-width:3}
+[id="02-lab-2"] .r02b-v{stroke:var(--warm);stroke-width:3;stroke-dasharray:6 4}
+[id="02-lab-2"] .r02b-arco{fill:none;stroke:var(--accent);stroke-width:7;opacity:.35;stroke-linecap:round}
+[id="02-lab-2"] .r02b-aguja{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+[id="02-lab-2"] .r02b-pt{fill:var(--accent)}
+[id="02-lab-2"] .r02b-cen{fill:var(--ink);font:700 15px var(--f-mono)}
+[id="02-lab-2"] .r02b-cen2{fill:var(--muted);font:500 11px var(--f-display)}
+[id="02-lab-2"] .r02b-lt{font:600 11px var(--f-display)}
+[id="02-lab-2"] .r02b-flags{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+[id="02-lab-2"] .r02b-flags span{font:700 .9rem var(--f-mono);padding:4px 10px;border-radius:6px;border:1.5px solid var(--line);color:var(--muted)}
+[id="02-lab-2"] .r02b-flags span.on{color:var(--card);border-color:transparent}
+[id="02-lab-2"] .r02b-flags span.on.c{background:var(--good)}
+[id="02-lab-2"] .r02b-flags span.on.v{background:var(--warm)}
+</style>
+<div class="opciones">
+  <label>Ancho del registro<select id="r02b-n"><option value="4">4 bits (16 números)</option><option value="8">8 bits (256 números)</option></select></label>
+  <label>Cuánto sumar: <output id="r02b-ko">5</output><input type="range" id="r02b-k" min="1" max="15" step="1" value="5"></label>
+</div>
+<div class="btns" role="group" aria-label="Operaciones">
+  <button type="button" class="primary" id="r02b-sumar">Sumar</button><button type="button" id="r02b-uno">+1</button><button type="button" id="r02b-cero">Volver a 0</button>
+</div>
+<div class="r02b-wrap">
+  <svg viewBox="0 0 340 340" id="r02b-svg" role="img" aria-label="Rueda de los números de un registro: afuera el valor sin signo, adentro con signo; la línea verde marca donde se desborda sin signo y la naranja donde se desborda con signo"></svg>
+  <div>
+    <div class="r02b-flags"><span class="c" id="r02b-fc">C = 0</span><span class="v" id="r02b-fv">V = 0</span></div>
+    <div class="readout texto" id="r02b-out" aria-live="polite"></div>
+  </div>
+</div></div><div class="prose"><p>Los desbordamientos con signo tienen historia. En diciembre de 2014, el contador de reproducciones de YouTube se quedó corto con el video <i>Gangnam Style</i>: había pasado de 2.147.483.647, el máximo de un entero con signo de 32 bits, y la empresa lo cambió a 64 bits. Y muchos sistemas cuentan el tiempo como segundos desde el 1 de enero de 1970 en un entero con signo de 32 bits: ese contador se desborda el 19 de enero de 2038, a las 03:14:07 UTC (<i>Coordinated Universal Time</i>, tiempo universal coordinado, la hora de referencia mundial), y salta a 1901. Es el <b>problema del año 2038</b>, y por eso los sistemas operativos actuales usan 64 bits para el tiempo. Python, en cambio, no tiene este problema con sus enteros: crecen todo lo que haga falta, a costa de no caber en un registro.</p></div></section>
+<section><h2>Punto flotante IEEE 754: signo, exponente y mantisa, y por qué 0,1 + 0,2 no da 0,3</h2><div class="prose"><p>Los enteros no sirven para todo: una temperatura de 21,5 grados, la masa de un electrón o un peso de una red neuronal necesitan decimales y tamaños muy distintos. La solución es la que ya usan las calculadoras científicas: la <b>notación científica</b> (<i>scientific notation</i>). El número de Avogadro se escribe <span class="math">6{,}022 \times 10^{23}</span>: unas pocas cifras significativas y un exponente que dice dónde va la coma. La coma «flota» según el exponente, y de ahí el nombre <b>punto flotante</b> (<i>floating point</i>).</p><p>Hasta los años ochenta, cada fabricante tenía su formato y el mismo programa daba resultados distintos en máquinas distintas. En 1985 se publicó la norma <b>IEEE 754</b>, del IEEE (<i>Institute of Electrical and Electronics Engineers</i>, Instituto de Ingenieros Eléctricos y Electrónicos), impulsada por William Kahan, de la Universidad de California en Berkeley, que recibió el premio Turing en 1989 por ese trabajo. Hoy la cumplen todos los procesadores y todos los lenguajes; tuvo revisiones en 2008 y 2019.</p><p>Un número de <b>precisión simple</b> (<i>single precision</i>, <code>float</code> en C) ocupa 32 bits, en tres campos:</p><ul><li><b>Signo</b> (<i>sign</i>), 1 bit: 0 positivo, 1 negativo.</li><li><b>Exponente</b> (<i>exponent</i>), 8 bits: un entero sin signo <span class="math">e</span> al que se le resta un <b>sesgo</b> (<i>bias</i>) de 127, para poder escribir exponentes negativos sin complemento a dos.</li><li><b>Mantisa</b> o fracción (<i>significand</i>, <i>fraction</i>), 23 bits: las cifras después de la coma. Como en binario la primera cifra significativa siempre es 1, no se guarda: es el <b>bit implícito</b> (<i>hidden bit</i>), y se ganan 24 bits de precisión con 23.</li></ul><p>El valor es <span class="math">(-1)^{s} \times 1{,}f \times 2^{e - 127}</span>. El 25 es <span class="math">1{,}5625 \times 2^4</span>, así que su exponente guardado es <span class="math">4 + 127 = 131</span> (<code>1000 0011</code>) y su mantisa, <code>1001</code> seguido de ceros: en hexadecimal, <code>0x41C80000</code>. La <b>precisión doble</b> (<i>double precision</i>, <code>double</code> en C, el <code>float</code> de Python) usa 64 bits: 1 de signo, 11 de exponente con sesgo 1.023 y 52 de mantisa.</p><p>Ahora el problema. En base 10, <span class="math">1/3</span> no tiene una cantidad finita de cifras: 0,3333… En base 2 le pasa lo mismo a 0,1: es <span class="math">0{,}0001100110011\ldots</span>, con el <code>0011</code> repitiéndose para siempre. Con 23 bits de mantisa hay que cortar y redondear, y lo que queda guardado no es 0,1 sino <b>0,100000001490116119384765625</b>. En precisión doble el error es más chico, pero existe: 0,1 se guarda como 0,1000000000000000055511151231257827…</p></div><figure class="fig fig-esquema" id="02-diagrama-4"><div class="lienzo"><svg viewBox="0 0 892 410" style="min-width:720px" role="img" aria-label="El número 0,1 en precisión simple, 0x3DCCCCCD: signo 0, exponente 01111011 que vale 123, menos el sesgo 127 da −4, y mantisa 10011001100110011001101, que con el 1 implícito vale 1,60000002384185791015625. El valor guardado es 0,100000001490116119384765625. Abajo, en precisión doble, 0,1 + 0,2 da 0,3000000000000000444 y 0,3 se guarda como 0,2999999999999999888: son dos números distintos.">
+<text x="20.0" y="26.0" class="t t-xs t-b t-m">0,1 EN PRECISIÓN SIMPLE: 0x3DCCCCCD</text>
+<rect x="34.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-apl"/>
+<text x="45.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="64.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-tra"/>
+<text x="75.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="88.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-tra"/>
+<text x="99.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="112.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-tra"/>
+<text x="123.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="136.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-tra"/>
+<text x="147.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="160.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-tra"/>
+<text x="171.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="184.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-tra"/>
+<text x="195.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="208.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-tra"/>
+<text x="219.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="232.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-tra"/>
+<text x="243.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="262.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="273.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="286.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="297.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="310.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="321.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="334.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="345.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="358.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="369.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="382.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="393.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="406.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="417.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="430.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="441.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="454.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="465.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="478.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="489.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="502.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="513.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="526.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="537.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="550.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="561.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="574.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="585.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="598.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="609.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="622.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="633.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="646.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="657.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="670.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="681.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="694.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="705.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="718.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="729.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="742.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="753.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<rect x="766.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="777.0" y="61.0" class="t t-mono t-b" text-anchor="middle">0</text>
+<rect x="790.0" y="40.0" width="22.0" height="30.0" rx="3" class="c-red"/>
+<text x="801.0" y="61.0" class="t t-mono t-b" text-anchor="middle">1</text>
+<text x="45.0" y="90.0" class="t t-s t-b k-apl" text-anchor="middle">signo</text>
+<text x="159.0" y="90.0" class="t t-s t-b k-tra" text-anchor="middle">exponente (8 bits)</text>
+<text x="538.0" y="90.0" class="t t-s t-b k-red" text-anchor="middle">mantisa o fracción (23 bits)</text>
+<rect x="20.0" y="108.0" width="260.0" height="92.0" rx="8" class="c-apl"/>
+<text x="32.0" y="132.0" class="t t-b t-mono">signo = 0</text>
+<text x="32.0" y="154.0" class="t t-s">positivo</text>
+<rect x="296.0" y="108.0" width="260.0" height="92.0" rx="8" class="c-tra"/>
+<text x="308.0" y="132.0" class="t t-b t-mono">exponente = 0111 1011 = 123</text>
+<text x="308.0" y="154.0" class="t t-s">123 − 127 (el sesgo) = −4</text>
+<text x="308.0" y="172.0" class="t t-s">multiplica por 2⁻⁴ = 1/16</text>
+<rect x="572.0" y="108.0" width="300.0" height="92.0" rx="8" class="c-red"/>
+<text x="584.0" y="132.0" class="t t-b t-mono">1,10011001100110011001101₂</text>
+<text x="584.0" y="154.0" class="t t-s">con el 1 implícito delante</text>
+<text x="584.0" y="172.0" class="t t-s t-mono">= 1,60000002384185791015625</text>
+<text x="20.0" y="234.0" class="t t-xs t-b t-m">VALOR GUARDADO</text>
+<text x="20.0" y="258.0" class="t t-b t-mono">+1,60000002384185791015625 × 2⁻⁴ = 0,100000001490116119384765625</text>
+<text x="20.0" y="280.0" class="t t-s">error: 0,000000001490116… (se redondeó hacia arriba el último bit)</text>
+<line x1="20" y1="302" x2="872" y2="302" class="ln ln-d"/>
+<text x="20.0" y="328.0" class="t t-xs t-b t-m">EN PRECISIÓN DOBLE (64 BITS), EL float DE PYTHON</text>
+<text x="20.0" y="352.0" class="t t-s t-mono">0,1 se guarda como   0,10000000000000000555…</text>
+<text x="20.0" y="374.0" class="t t-s t-mono">0,1 + 0,2 da         0,30000000000000004440…  → se muestra 0.30000000000000004</text>
+<text x="20.0" y="396.0" class="t t-s t-mono">0,3 se guarda como   0,29999999999999998889…  → son dos números distintos</text>
+</svg></div><figcaption><b>El 0,1 en precisión simple.</b> Arriba, los 32 bits de <code>0x3DCCCCCD</code>: el signo (0), el exponente (<code>0111 1011</code>, que vale 123) y la mantisa (<code>100 1100 1100 1100 1100 1101</code>), cada campo en su color. En el medio, cómo se leen: positivo; <span class="math">123 - 127 = -4</span>; <span class="math">1{,}6000000238\ldots</span> con el bit implícito. El valor guardado es <span class="math">1{,}6000000238 \times 2^{-4} = 0{,}100000001490116\ldots</span>, un poco más que 0,1, porque el último bit se redondeó hacia arriba. Abajo, lo mismo en precisión doble: 0,1 + 0,2 da 0,30000000000000004, y 0,3 se guarda como 0,29999999999999998890: son dos números distintos.</figcaption></figure><div class="prose"><p>Al sumar 0,1 y 0,2 en precisión doble, los dos errores se suman y el resultado se redondea al número representable más cercano, que no es el mismo al que se redondea 0,3. Por eso Python responde que <code>0.1 + 0.2 == 0.3</code> es falso y muestra <code>0.30000000000000004</code>. No es un error de Python ni del procesador: es lo que pide la norma, y pasa igual en JavaScript, Java o C. (En precisión simple, por casualidad, los redondeos coinciden y la igualdad da verdadera; el laboratorio lo deja comprobar.)</p><p>La consecuencia más importante es el espaciado. Los números de punto flotante no cubren la recta de forma pareja: entre 1 y 2 hay <span class="math">2^{23}</span> números de precisión simple, igual que entre 1.024 y 2.048. Justo después del 1 viene 1,00000011920928955078125; la distancia, <span class="math">2^{-23} \approx 1{,}19 \times 10^{-7}</span>, se llama <b>épsilon de máquina</b> (<i>machine epsilon</i>). Por eso la precisión simple da unas 7 cifras decimales confiables y la doble, unas 16. Y por eso 16.777.217 no existe en precisión simple: a esa altura los números representables van de 2 en 2, y se guarda 16.777.216.</p><p>La norma reserva además combinaciones especiales: el exponente lleno de unos codifica el <b>infinito</b> (<i>infinity</i>), que sale de dividir por cero, y <b>NaN</b> (<i>Not a Number</i>, «no es un número»), que sale de operaciones como <span class="math">0/0</span>. El exponente en cero codifica el cero (que tiene signo: +0 y −0) y los <b>subnormales</b> (<i>subnormal numbers</i>), números diminutos sin bit implícito.</p></div><div class="lab" id="02-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Disecciona un flotante: escribe un número y mira sus 32 bits, el error de redondeo y el siguiente número representable</h3></div><p class="hint">Escribe un número (con coma o con punto) o elige uno de los botones, y mira sus 32 bits partidos en signo, exponente y mantisa, el valor exacto que se guarda y el error. Toca cualquier bit para cambiarlo y mira qué número resulta. Prueba 16777217, 1e-45 y 1e39: ¿qué pasa en cada caso? Con «0,1 + 0,2» se suman los dos números guardados en precisión simple.</p><style>
+[id="02-lab-3"] .r02c-in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+[id="02-lab-3"] .r02c-in input{width:12em;max-width:100%;font:600 1rem var(--f-mono);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+[id="02-lab-3"] .r02c-bits{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px}
+[id="02-lab-3"] .r02c-g{display:grid;gap:3px;min-width:0}
+[id="02-lab-3"] .r02c-g>span{font:700 .66rem var(--f-display);letter-spacing:.08em;text-transform:uppercase}
+[id="02-lab-3"] .r02c-fila{display:flex;flex-wrap:wrap;gap:2px}
+[id="02-lab-3"] .r02c-b{font:700 .85rem var(--f-mono);width:1.45em;padding:5px 0;border-radius:4px;border:1.5px solid var(--cc);background:var(--cs);color:var(--ink);cursor:pointer}
+[id="02-lab-3"] .r02c-b[aria-pressed="true"]{background:var(--cc);color:var(--card)}
+[id="02-lab-3"] .r02c-dec{font:500 .78rem var(--f-display);color:var(--muted)}
+[id="02-lab-3"] .r02c-tab{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font:500 .86rem var(--f-display);margin:8px 0}
+[id="02-lab-3"] .r02c-tab b{font-weight:600;color:var(--muted)}
+[id="02-lab-3"] .r02c-tab code{font:500 .84rem var(--f-mono);overflow-wrap:anywhere;word-break:break-all}
+</style>
+<div class="r02c-in">
+  <label for="r02c-x">Número:</label><input id="r02c-x" type="text" value="0,1" inputmode="decimal" autocomplete="off">
+  <button type="button" class="primary" id="r02c-ir">Guardar en 32 bits</button>
+</div>
+<div class="btns" role="group" aria-label="Ejemplos">
+  <button type="button" data-x="0.1">0,1</button><button type="button" data-x="0.3">0,3</button><button type="button" data-x="suma">0,1 + 0,2</button><button type="button" data-x="25">25</button><button type="button" data-x="16777217">16777217</button><button type="button" data-x="1e-45">1e-45</button><button type="button" data-x="1e39">1e39</button><button type="button" data-x="-0">−0</button><button type="button" data-x="nan">0/0</button>
+</div>
+<div class="r02c-bits" id="r02c-bits"></div>
+<div class="r02c-tab" id="r02c-tab"></div>
+<div class="readout texto" id="r02c-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira los bits de un flotante con Python</h3></div><p>Vas a comprobar en tu equipo que 0,1 no se guarda exacto. Basta con Python 3, sin instalar nada.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python -c "print(0.1 + 0.2)"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "print(0.1 + 0.2 == 0.3)"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "print((0.1).hex())"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "import struct; print(struct.pack('&gt;f', 0.1).hex())"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "import math; print(math.nextafter(1.0, 2.0))"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 -c "print(0.1 + 0.2)"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "print(0.1 + 0.2 == 0.3)"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "print((0.1).hex())"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "import struct; print(struct.pack('&gt;f', 0.1).hex())"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "import math; print(math.nextafter(1.0, 2.0))"</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Compara la salida de las dos primeras líneas con lo que dice la sección.</span></li><li><span><code>float.hex</code> muestra el doble en notación científica hexadecimal: la mantisa después de <code>0x1.</code> y el exponente después de <code>p</code>.</span></li><li><span><code>struct.pack('&gt;f', …)</code> convierte el número a precisión simple y muestra sus 4 bytes.</span></li></ol><p><b>Qué observar:</b> la suma da <code>0.30000000000000004</code> y la comparación, <code>False</code>. <code>(0.1).hex()</code> da <code>0x1.999999999999ap-4</code>: la mantisa es 1,999… en hexadecimal, el patrón <code>1001</code> repetido, y la última cifra, <code>a</code>, está redondeada hacia arriba; <code>p-4</code> es <span class="math">2^{-4}</span>, el mismo exponente de la figura. En precisión simple los bytes son <code>3dcccccd</code>, los de la figura. La última línea da <code>1.0000000000000002</code>: el número que sigue al 1 en precisión doble, a <span class="math">2^{-52}</span> de distancia. (<code>math.nextafter</code> necesita Python 3.9 o más reciente.)</p></div><div class="prose"><p>En la práctica, dos reglas. Nunca se compara un flotante con <code>==</code>: se pregunta si la diferencia es menor que una tolerancia (en Python, <code>math.isclose</code>). Y nunca se guarda dinero en punto flotante: se usan enteros de centavos o tipos decimales exactos, como <code>Decimal</code> en Python o <code>DECIMAL</code> en SQL, el lenguaje de las bases de datos. En el otro extremo, la inteligencia artificial usa formatos <b>más chicos</b>: los pesos de una red neuronal toleran el error, y formatos de 16 bits como <code>float16</code> y <code>bfloat16</code> (el «flotante cerebral» de Google Brain, con el exponente de 8 bits del <code>float</code> y menos mantisa), o incluso de 8, duplican o cuadruplican cuántos números caben en la memoria de una <b>GPU</b> (<i>Graphics Processing Unit</i>, unidad de procesamiento gráfico).</p></div></section>
+<section><h2>Texto: ASCII, Unicode y UTF-8</h2><div class="prose"><p>Para guardar texto se acuerda una tabla: cada carácter, un número. La primera que se volvió universal fue <b>ASCII</b> (<i>American Standard Code for Information Interchange</i>, código estándar estadounidense para el intercambio de información), de 1963: 7 bits, 128 caracteres. La A mayúscula es el 65 (0x41), la a minúscula el 97 (0x61) y el dígito 0 el 48 (0x30). Las mayúsculas y las minúsculas difieren en un solo bit, el de peso 32. Los primeros 32 códigos son de control: el 10 es el salto de línea y el 9, el tabulador.</p><p>ASCII no tiene ñ, ni tildes, ni ninguna letra que no use el inglés. Durante décadas cada región llenó los 128 códigos que sobran en un byte a su manera: ISO 8859-1 (Latin-1) para Europa occidental, Windows-1252, otras para el ruso, el griego o el japonés. Un archivo escrito con una tabla y leído con otra mostraba basura.</p><p>La solución fue <b>Unicode</b> (1991): una sola tabla para todos los sistemas de escritura del mundo, donde cada carácter tiene un número llamado <b>punto de código</b> (<i>code point</i>), que se escribe <code>U+</code> y el número en hexadecimal. La ñ es U+00F1; el euro, U+20AC; la cara sonriente 😀, U+1F600. Los puntos de código van de U+0000 a U+10FFFF: hay lugar para 1.114.112, y hoy hay asignados más de 150.000.</p><p>Unicode dice qué número tiene cada carácter, pero no cómo guardarlo en bytes. Eso lo hace una <b>codificación</b> (<i>encoding</i>), y la que se impuso es <b>UTF-8</b> (<i>Unicode Transformation Format, 8 bits</i>, formato de transformación de Unicode de 8 bits), que diseñaron Ken Thompson y Rob Pike en septiembre de 1992. Usa de 1 a 4 bytes por carácter:</p><ul><li>Los puntos de código de 0 a 127 ocupan <b>1 byte</b>, igual que en ASCII: todo texto ASCII ya es UTF-8 válido.</li><li>Los demás ocupan 2, 3 o 4 bytes. El primer byte dice cuántos son por sus bits iniciales (<code>110</code>, <code>1110</code> o <code>11110</code>), y los siguientes empiezan siempre con <code>10</code>. Así, un programa que cae en medio de un texto sabe dónde empieza el próximo carácter.</li></ul></div><figure class="fig fig-esquema" id="02-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 374" style="min-width:760px" role="img" aria-label="Cuatro caracteres en UTF-8: A, U+0041, un byte, 41; ñ, U+00F1, dos bytes, C3 B1; euro, U+20AC, tres bytes, E2 82 AC; cara sonriente, U+1F600, cuatro bytes, F0 9F 98 80. Los bits iniciales de cada byte dicen cuántos bytes tiene el carácter y cuáles son de continuación, que empiezan con 10.">
+<text x="20.0" y="24.0" class="t t-xs t-b t-m">CARÁCTER</text>
+<text x="150.0" y="24.0" class="t t-xs t-b t-m">PUNTO DE CÓDIGO</text>
+<text x="300.0" y="24.0" class="t t-xs t-b t-m">BYTES EN UTF-8 (GRIS: BITS FIJOS; COLOR: BITS DEL NÚMERO)</text>
+<text x="880.0" y="24.0" class="t t-xs t-b t-m" text-anchor="end">HEX</text>
+<rect x="20.0" y="40.0" width="860.0" height="66.0" rx="8" class="caja"/>
+<text x="60.0" y="84.0" class="t t-b" style="font-size:26px" text-anchor="middle">A</text>
+<text x="150.0" y="70.0" class="t t-b t-mono">U+0041</text>
+<text x="150.0" y="90.0" class="t t-s t-m">= 65</text>
+<rect x="300.0" y="58.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="306.0" y="77.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="313.0" y="58.0" width="12.0" height="28.0" rx="2" class="c-enl"/>
+<text x="319.0" y="77.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="326.0" y="58.0" width="12.0" height="28.0" rx="2" class="c-enl"/>
+<text x="332.0" y="77.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="339.0" y="58.0" width="12.0" height="28.0" rx="2" class="c-enl"/>
+<text x="345.0" y="77.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="352.0" y="58.0" width="12.0" height="28.0" rx="2" class="c-enl"/>
+<text x="358.0" y="77.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="365.0" y="58.0" width="12.0" height="28.0" rx="2" class="c-enl"/>
+<text x="371.0" y="77.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="378.0" y="58.0" width="12.0" height="28.0" rx="2" class="c-enl"/>
+<text x="384.0" y="77.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="391.0" y="58.0" width="12.0" height="28.0" rx="2" class="c-enl"/>
+<text x="397.0" y="77.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<text x="870.0" y="78.0" class="t t-b t-mono" text-anchor="end">41</text>
+<rect x="20.0" y="118.0" width="860.0" height="66.0" rx="8" class="caja"/>
+<text x="60.0" y="162.0" class="t t-b" style="font-size:26px" text-anchor="middle">ñ</text>
+<text x="150.0" y="148.0" class="t t-b t-mono">U+00F1</text>
+<text x="150.0" y="168.0" class="t t-s t-m">= 241</text>
+<rect x="300.0" y="136.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="306.0" y="155.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="313.0" y="136.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="319.0" y="155.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="326.0" y="136.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="332.0" y="155.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="339.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="345.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="352.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="358.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="365.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="371.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="378.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="384.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="391.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="397.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="412.0" y="136.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="418.0" y="155.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="425.0" y="136.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="431.0" y="155.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="438.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="444.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="451.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="457.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="464.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="470.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="477.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="483.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="490.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="496.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="503.0" y="136.0" width="12.0" height="28.0" rx="2" class="c-red"/>
+<text x="509.0" y="155.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<text x="870.0" y="156.0" class="t t-b t-mono" text-anchor="end">C3 B1</text>
+<rect x="20.0" y="196.0" width="860.0" height="66.0" rx="8" class="caja"/>
+<text x="60.0" y="240.0" class="t t-b" style="font-size:26px" text-anchor="middle">€</text>
+<text x="150.0" y="226.0" class="t t-b t-mono">U+20AC</text>
+<text x="150.0" y="246.0" class="t t-s t-m">= 8.364</text>
+<rect x="300.0" y="214.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="306.0" y="233.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="313.0" y="214.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="319.0" y="233.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="326.0" y="214.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="332.0" y="233.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="339.0" y="214.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="345.0" y="233.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="352.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="358.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="365.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="371.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="378.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="384.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="391.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="397.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="412.0" y="214.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="418.0" y="233.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="425.0" y="214.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="431.0" y="233.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="438.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="444.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="451.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="457.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="464.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="470.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="477.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="483.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="490.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="496.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="503.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="509.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="524.0" y="214.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="530.0" y="233.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="537.0" y="214.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="543.0" y="233.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="550.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="556.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="563.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="569.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="576.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="582.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="589.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="595.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="602.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="608.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="615.0" y="214.0" width="12.0" height="28.0" rx="2" class="c-tra"/>
+<text x="621.0" y="233.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<text x="870.0" y="234.0" class="t t-b t-mono" text-anchor="end">E2 82 AC</text>
+<rect x="20.0" y="274.0" width="860.0" height="66.0" rx="8" class="caja"/>
+<text x="60.0" y="318.0" class="t t-b" style="font-size:26px" text-anchor="middle">😀</text>
+<text x="150.0" y="304.0" class="t t-b t-mono">U+1F600</text>
+<text x="150.0" y="324.0" class="t t-s t-m">= 128.512</text>
+<rect x="300.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="306.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="313.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="319.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="326.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="332.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="339.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="345.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="352.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="358.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="365.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="371.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="378.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="384.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="391.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="397.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="412.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="418.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="425.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="431.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="438.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="444.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="451.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="457.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="464.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="470.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="477.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="483.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="490.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="496.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="503.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="509.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="524.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="530.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="537.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="543.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="550.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="556.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="563.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="569.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="576.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="582.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">1</text>
+<rect x="589.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="595.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="602.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="608.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="615.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="621.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="636.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="642.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">1</text>
+<rect x="649.0" y="292.0" width="12.0" height="28.0" rx="2" class="caja"/>
+<text x="655.0" y="311.0" class="t t-s t-mono t-m" text-anchor="middle">0</text>
+<rect x="662.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="668.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="675.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="681.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="688.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="694.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="701.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="707.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="714.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="720.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<rect x="727.0" y="292.0" width="12.0" height="28.0" rx="2" class="c-apl"/>
+<text x="733.0" y="311.0" class="t t-s t-mono t-b" text-anchor="middle">0</text>
+<text x="870.0" y="312.0" class="t t-b t-mono" text-anchor="end">F0 9F 98 80</text>
+<text x="20.0" y="362.0" class="t t-s t-mono t-m">Plantillas: 0xxxxxxx · 110xxxxx 10xxxxxx · 1110xxxx 10xxxxxx 10xxxxxx · 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx</text>
+</svg></div><figcaption><b>Cuatro caracteres en UTF-8.</b> Cada fila es un carácter: A (U+0041), ñ (U+00F1), € (U+20AC) y 😀 (U+1F600). En el medio, los bits del punto de código repartidos en la plantilla de UTF-8: en gris, los bits fijos que dicen cuántos bytes son y cuáles son de continuación; en color, los bits del número. A la derecha, los bytes resultantes: 41; C3 B1; E2 82 AC; F0 9F 98 80. La A ocupa 1 byte, igual que en ASCII; el emoji ocupa 4.</figcaption></figure><div class="prose"><p>UTF-8 es hoy la codificación de casi toda la web, de Linux, de macOS y de los archivos de código fuente de Python. Tiene una consecuencia práctica: el número de caracteres y el de bytes no coinciden. «año» tiene 3 caracteres y 4 bytes. Y cuando un programa lee UTF-8 creyendo que es Windows-1252, cada ñ, cuyos bytes son C3 B1, aparece como «Ã±»: esa basura tiene nombre, <b>mojibake</b> (del japonés, «caracteres transformados»), y casi siempre es un problema de codificación, no de datos.</p></div></section>
+<section><h2>Orden de los bytes: <i>little endian</i> y <i>big endian</i></h2><div class="prose"><p>Una palabra de 32 bits ocupa 4 bytes, y la memoria se direcciona por bytes: la palabra de la dirección 0x0C ocupa las direcciones 0x0C, 0x0D, 0x0E y 0x0F. ¿En qué orden se ponen sus bytes? Hay dos respuestas, y las dos se usan.</p><ul><li><b>Little endian</b> («el extremo pequeño primero»): el byte menos significativo va en la dirección más baja. La instrucción <code>00560633</code> queda en memoria como <code>33 06 56 00</code>.</li><li><b>Big endian</b> («el extremo grande primero»): el byte más significativo va primero, en el mismo orden en que se escribe el número: <code>00 56 06 33</code>.</li></ul></div><figure class="fig fig-comparacion" id="02-diagrama-6"><div class="lienzo"><svg viewBox="0 0 880 364" style="min-width:680px" role="img" aria-label="La palabra 0x00560633 guardada en las direcciones 0x0C a 0x0F de dos maneras: en little endian los bytes quedan 33 06 56 00, con el menos significativo en la dirección más baja; en big endian, 00 56 06 33. Little endian es el de RISC-V, x86-64 y ARM en la práctica; big endian, el de los protocolos de red.">
+<defs><marker id="r02d6-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20.0" y="26.0" class="t t-xs t-b t-m">LA PALABRA 0x00560633 (add a2, a2, t0)</text>
+<rect x="300.0" y="38.0" width="66.0" height="40.0" rx="6" class="c-red"/>
+<text x="333.0" y="64.0" class="t t-b t-mono" text-anchor="middle">00</text>
+<rect x="374.0" y="38.0" width="66.0" height="40.0" rx="6" class="c-red"/>
+<text x="407.0" y="64.0" class="t t-b t-mono" text-anchor="middle">56</text>
+<rect x="448.0" y="38.0" width="66.0" height="40.0" rx="6" class="c-red"/>
+<text x="481.0" y="64.0" class="t t-b t-mono" text-anchor="middle">06</text>
+<rect x="522.0" y="38.0" width="66.0" height="40.0" rx="6" class="c-red"/>
+<text x="555.0" y="64.0" class="t t-b t-mono" text-anchor="middle">33</text>
+<text x="292.0" y="64.0" class="t t-s t-m" text-anchor="end">más significativo →</text>
+<text x="600.0" y="64.0" class="t t-s t-m">← menos significativo</text>
+<text x="20.0" y="124.0" class="t t-xs t-b k-red">LITTLE ENDIAN</text>
+<text x="20.0" y="142.0" class="t t-s t-m">RISC-V, x86-64, ARM en la práctica</text>
+<text x="333.0" y="116.0" class="t t-s t-mono t-m" text-anchor="middle">0x0C</text>
+<rect x="300.0" y="124.0" width="66.0" height="40.0" rx="6" class="c-enl"/>
+<text x="333.0" y="150.0" class="t t-b t-mono" text-anchor="middle">33</text>
+<text x="407.0" y="116.0" class="t t-s t-mono t-m" text-anchor="middle">0x0D</text>
+<rect x="374.0" y="124.0" width="66.0" height="40.0" rx="6" class="caja"/>
+<text x="407.0" y="150.0" class="t t-b t-mono" text-anchor="middle">06</text>
+<text x="481.0" y="116.0" class="t t-s t-mono t-m" text-anchor="middle">0x0E</text>
+<rect x="448.0" y="124.0" width="66.0" height="40.0" rx="6" class="caja"/>
+<text x="481.0" y="150.0" class="t t-b t-mono" text-anchor="middle">56</text>
+<text x="555.0" y="116.0" class="t t-s t-mono t-m" text-anchor="middle">0x0F</text>
+<rect x="522.0" y="124.0" width="66.0" height="40.0" rx="6" class="caja"/>
+<text x="555.0" y="150.0" class="t t-b t-mono" text-anchor="middle">00</text>
+<line x1="300" y1="178" x2="590" y2="178" class="ln" marker-end="url(#r02d6-fl)"/>
+<text x="600.0" y="182.0" class="t t-s t-m">direcciones crecientes</text>
+<text x="20.0" y="244.0" class="t t-xs t-b k-red">BIG ENDIAN</text>
+<text x="20.0" y="262.0" class="t t-s t-m">orden de red: IP, TCP; archivos PNG</text>
+<text x="333.0" y="236.0" class="t t-s t-mono t-m" text-anchor="middle">0x0C</text>
+<rect x="300.0" y="244.0" width="66.0" height="40.0" rx="6" class="caja"/>
+<text x="333.0" y="270.0" class="t t-b t-mono" text-anchor="middle">00</text>
+<text x="407.0" y="236.0" class="t t-s t-mono t-m" text-anchor="middle">0x0D</text>
+<rect x="374.0" y="244.0" width="66.0" height="40.0" rx="6" class="caja"/>
+<text x="407.0" y="270.0" class="t t-b t-mono" text-anchor="middle">56</text>
+<text x="481.0" y="236.0" class="t t-s t-mono t-m" text-anchor="middle">0x0E</text>
+<rect x="448.0" y="244.0" width="66.0" height="40.0" rx="6" class="caja"/>
+<text x="481.0" y="270.0" class="t t-b t-mono" text-anchor="middle">06</text>
+<text x="555.0" y="236.0" class="t t-s t-mono t-m" text-anchor="middle">0x0F</text>
+<rect x="522.0" y="244.0" width="66.0" height="40.0" rx="6" class="c-enl"/>
+<text x="555.0" y="270.0" class="t t-b t-mono" text-anchor="middle">33</text>
+<line x1="300" y1="298" x2="590" y2="298" class="ln" marker-end="url(#r02d6-fl)"/>
+<text x="600.0" y="302.0" class="t t-s t-m">direcciones crecientes</text>
+<text x="20.0" y="330.0" class="t t-s t-m">En verde, el byte menos significativo (33): en little endian va en la dirección más baja.</text>
+<text x="20.0" y="352.0" class="t t-s">Leída con el orden equivocado, la misma memoria da 0x33065600 en lugar de 0x00560633.</text>
+</svg></div><figcaption><b>La palabra 0x00560633 en la dirección 0x0C, de las dos maneras.</b> Arriba, la palabra con sus cuatro bytes, del más significativo (00) al menos significativo (33). Abajo, dos tiras de memoria con las direcciones 0x0C a 0x0F. En <i>little endian</i>, la que usan RISC-V, x86-64 y ARM en la práctica, el 33 queda en 0x0C y el 00 en 0x0F. En <i>big endian</i>, la de los protocolos de red, el 00 queda en 0x0C. Leída con el orden equivocado, la misma memoria daría la palabra 0x33065600.</figcaption></figure><div class="prose"><p>Los nombres vienen de <i>Los viajes de Gulliver</i> (1726), donde dos pueblos guerrean por cuál extremo de un huevo duro se rompe primero, y los llevó a la computación Danny Cohen en 1980, en un texto titulado «Sobre las guerras santas y un pedido de paz». La comparación es justa: ninguno de los dos órdenes es mejor. RV32I es <i>little endian</i>, como x86-64; ARM puede trabajar de las dos maneras, pero los sistemas operativos actuales lo usan en <i>little endian</i>.</p><p>El orden importa cuando los bytes salen de la máquina. Los protocolos de Internet mandan los números en <i>big endian</i>, el <b>orden de red</b> (<i>network byte order</i>), así que un equipo <i>little endian</i> tiene que dar vuelta los bytes de cada dirección y cada puerto antes de enviarlos. Los formatos de archivo también eligen: PNG, el formato de imágenes sin pérdida de la web, guarda sus números en <i>big endian</i>, y BMP, el mapa de bits de Windows, en <i>little endian</i>. Un programa que lee un archivo binario sin saberlo entrega números absurdos.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Pregunta el orden de bytes de tu equipo</h3></div><p>Vas a pedirle a Python el orden de bytes del procesador y a ver una instrucción del programa de la lista partida en bytes de las dos maneras. Al final, la ñ en UTF-8.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python -c "import sys; print(sys.byteorder)"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "print((0x00560633).to_bytes(4, 'little').hex(' '))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "print((0x00560633).to_bytes(4, 'big').hex(' '))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -c "print('año'.encode('utf-8'), len('año'), len('año'.encode('utf-8')))"</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 -c "import sys; print(sys.byteorder)"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "print((0x00560633).to_bytes(4, 'little').hex(' '))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "print((0x00560633).to_bytes(4, 'big').hex(' '))"</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -c "print('año'.encode('utf-8'), len('año'), len('año'.encode('utf-8')))"</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> que casi todos los equipos actuales responden <code>little</code>, sean x86-64 o ARM. La instrucción <code>add a2, a2, t0</code> sale como <code>33 06 56 00</code> en <i>little endian</i> y <code>00 56 06 33</code> en <i>big endian</i>, como en la figura. La última línea muestra <code>b'a\xc3\xb1o'</code>: la ñ son los dos bytes C3 B1, y la palabra tiene 3 caracteres pero 4 bytes.</p></div><div class="caso"><b>Un caso real</b><p>El 25 de febrero de 1991, en Dhahran, Arabia Saudita, una batería de misiles Patriot no interceptó un misil Scud, que cayó sobre un cuartel y mató a 28 soldados estadounidenses. La Oficina de Contabilidad del Gobierno de Estados Unidos (GAO) investigó y publicó la causa en 1992. El sistema contaba el tiempo en décimas de segundo con un entero y, para pasarlo a segundos, lo multiplicaba por 0,1 guardado en un registro de 24 bits en punto fijo. Como 0,1 no tiene una cantidad finita de cifras en binario, el valor estaba truncado con un error de unas 0,000000095 por décima. La batería llevaba unas 100 horas encendida: el error acumulado era de 0,34 segundos, y en ese tiempo un Scud recorre más de medio kilómetro. El radar buscó el misil en el lugar equivocado. Era el mismo 0,1 de la figura, en otro formato, multiplicado por más de tres millones de décimas.</p></div><div class="ml"><b>En la práctica</b><p><b>Datos que cruzan fronteras.</b> Las <b>API</b> (<i>Application Programming Interface</i>, interfaz de programación de aplicaciones, la puerta por la que un programa le pide algo a otro) de pagos más usadas expresan los montos como enteros en la unidad más chica de la moneda (1.099 centavos en lugar de 10,99 dólares) para que nadie sume flotantes. Las bases de datos guardan el dinero en columnas <code>DECIMAL</code>, y los formatos de intercambio de datos como JSON (<i>JavaScript Object Notation</i>, notación de objetos de JavaScript) transportan texto en UTF-8. Cuando dos sistemas no se entienden, las sospechas son siempre las mismas: una codificación de texto distinta (el «Ã±»), un orden de bytes distinto en un archivo binario o un entero que pasó por una columna demasiado chica. En los centros de datos de IA, la elección del formato numérico de los pesos, de 32, 16 u 8 bits, decide cuántas GPU hacen falta para un modelo.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un computador guarda todo con dos estados, porque dos estados resisten el ruido. Con <span class="math">n</span> bits hay <span class="math">2^n</span> combinaciones, que se escriben en binario o, abreviadas de a 4 bits, en hexadecimal. Como <b>entero sin signo</b>, <span class="math">n</span> bits van de 0 a <span class="math">2^n - 1</span> y las sumas que no caben se desbordan en aritmética módulo <span class="math">2^n</span> (bandera C). En <b>complemento a dos</b>, el bit de la izquierda pesa negativo, hay un solo cero, el rango va de <span class="math">-2^{n-1}</span> a <span class="math">2^{n-1} - 1</span> y el mismo sumador sirve para las dos lecturas (bandera V para el desbordamiento con signo). En <b>IEEE 754</b>, signo, exponente y mantisa dan números enormes y diminutos con unas 7 o 16 cifras exactas, y 0,1 no se guarda exacto. El texto es una tabla de números (Unicode) guardada en 1 a 4 bytes (UTF-8), y el orden de los bytes de una palabra es un acuerdo más. Los bits no significan nada por sí solos: el significado lo pone la interpretación que acordamos.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué los computadores usan dos estados y no diez?</summary><p>Porque dos niveles de voltaje dejan un margen enorme contra el ruido: cualquier valor por debajo de un umbral es 0 y cualquiera por encima de otro es 1. Con diez niveles, un temblor pequeño cambiaría un dígito por otro.</p></details><details><summary>¿Cuánto es 0xFF en decimal, y cuánto es 1010 1100 en hexadecimal?</summary><p>0xFF es 15 × 16 + 15 = 255. 1010 1100 se parte en 1010 = A y 1100 = C: 0xAC.</p></details><details><summary>En 8 bits sin signo, ¿cuánto da 250 + 10, y qué bandera se enciende?</summary><p>260 módulo 256 = 4. Se enciende la de acarreo, C.</p></details><details><summary>¿Cuánto vale 1111 0110 en complemento a dos de 8 bits?</summary><p>−128 + 64 + 32 + 16 + 4 + 2 = −10. También se puede negar: invertido es 0000 1001, más 1 da 0000 1010 = 10, así que el número es −10.</p></details><details><summary>¿Por qué el complemento a dos tiene un negativo más que positivos?</summary><p>Porque tiene un solo cero: de las <span class="math">2^n</span> combinaciones, una es el cero, <span class="math">2^{n-1}</span> empiezan con 1 y son negativas, y quedan <span class="math">2^{n-1} - 1</span> positivas. En 8 bits, −128 no tiene un +128 que le corresponda.</p></details><details><summary>¿Cuántos bytes ocupa «€» en UTF-8, y cómo se reconoce un byte de continuación?</summary><p>Tres: E2 82 AC. Los bytes de continuación empiezan siempre con los bits 10.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué diferencia hay entre un kilobyte (KB) y un kibibyte (KiB), y por qué un disco de 1 TB aparece con menos espacio en el sistema operativo?<small>Pista: busca «prefijos binarios IEC 1998».</small></li><li>¿Qué es la codificación BCD (decimal codificado en binario) y por qué la usaban las calculadoras y los sistemas bancarios?</li><li>¿Qué es la normalización Unicode (NFC y NFD) y por qué la «ñ» se puede guardar de dos maneras distintas?<small>Pista: busca «Unicode normalization combining tilde».</small></li><li>¿Qué es la marca de orden de bytes (BOM, <i>byte order mark</i>) y por qué algunos archivos UTF-8 empiezan con los bytes EF BB BF?</li><li>¿Qué formatos de 8 bits (FP8, como E4M3 y E5M2) se usan para entrenar modelos de IA, y qué sacrifican?<small>Pista: busca «FP8 formats for deep learning».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://docs.python.org/es/3/tutorial/floatingpoint.html" target="_blank" rel="noopener">Aritmética de punto flotante: problemas y limitaciones <small>el capítulo del tutorial oficial de Python, en español</small></a><a class="vid" href="https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html" target="_blank" rel="noopener">What Every Computer Scientist Should Know About Floating-Point Arithmetic <small>el artículo clásico de David Goldberg (1991), en inglés</small></a><a class="vid" href="https://float.exposed/" target="_blank" rel="noopener">Float Exposed <small>un explorador interactivo de los bits de los flotantes de 16, 32 y 64 bits, en inglés</small></a><a class="vid" href="https://www.cl.cam.ac.uk/~mgk25/ucs/utf-8-history.txt" target="_blank" rel="noopener">La historia de UTF-8, contada por Rob Pike <small>el correo de 2003 sobre la noche en que se diseñó UTF-8, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="02-lab-1"]');
+  const $=id=>raiz.querySelector('#r02a-'+id);
+  let v=25,ultimo='';
+  const CTRL={0:'NUL (nulo)',7:'BEL (campana)',8:'BS (retroceso)',9:'TAB (tabulador)',10:'LF (salto de línea)',13:'CR (retorno de carro)',27:'ESC (escape)',32:'espacio',127:'DEL (borrar)'};
+  const botones=[];
+  for(let i=7;i>=0;i--){
+    const c=document.createElement('div');c.className='r02a-col';
+    c.innerHTML='<span class="p">'+(1<<i)+'</span><span class="p'+(i===7?' neg':'')+'">'+(i===7?'−128':(1<<i))+'</span>';
+    const b=document.createElement('button');b.type='button';b.className='r02a-bit';b.setAttribute('aria-label','bit '+i+', peso '+(1<<i));
+    b.addEventListener('click',()=>{v^=(1<<i);ultimo='Cambiaste el bit de peso '+(1<<i)+'.';pintar();});
+    c.appendChild(b);$('byte').appendChild(c);botones[i]=b;
+  }
+  const s8=x=>x>127?x-256:x;
+  const num=n=>(n<0?'−':'')+Math.abs(n);
+  function caracter(x){
+    if(x<32||x===127)return {c:CTRL[x]||('control '+x),d:'un código de control de ASCII: no se dibuja, da una orden'};
+    if(x<127)return {c:x===32?'espacio':String.fromCharCode(x),d:'un carácter ASCII (7 bits): en UTF-8 se guarda igual, en 1 byte'};
+    const l1=x>=160?String.fromCharCode(x):'(control)';
+    let u;
+    if(x<0xC0)u='en UTF-8 es un byte de continuación (empieza con 10): solo, no es un carácter';
+    else if(x<0xC2)u='en UTF-8 nunca aparece: sería una forma demasiado larga, prohibida';
+    else if(x<0xE0)u='en UTF-8 es el primer byte de un carácter de 2 bytes (empieza con 110)';
+    else if(x<0xF0)u='en UTF-8 es el primer byte de un carácter de 3 bytes (empieza con 1110)';
+    else if(x<0xF5)u='en UTF-8 es el primer byte de un carácter de 4 bytes (empieza con 11110)';
+    else u='en UTF-8 nunca aparece';
+    return {c:l1,d:'fuera de ASCII: en Latin-1 sería «'+l1+'», y '+u};
+  }
+  function pintar(){
+    v&=255;
+    for(let i=0;i<8;i++){const on=!!(v>>i&1);botones[i].textContent=on?'1':'0';botones[i].setAttribute('aria-pressed',String(on));}
+    const s=s8(v),ch=caracter(v);
+    $('u').textContent=v;$('s').textContent=num(s);
+    $('h').textContent='0x'+v.toString(16).toUpperCase().padStart(2,'0');$('c').textContent=ch.c;
+    const unos=[];for(let i=7;i>=0;i--)if(v>>i&1)unos.push(1<<i);
+    let t=(ultimo?ultimo+' ':'')+'Bits '+v.toString(2).padStart(8,'0').replace(/(....)(....)/,'$1 $2')+'. ';
+    t+='Sin signo: '+(unos.length?unos.join(' + ')+' = '+v:'ninguno prendido = 0')+'. ';
+    if(v>127)t+='Con signo el bit de la izquierda pesa −128: −128 + '+(v-128)+' = '+num(s)+'. ';
+    else t+='Con signo vale lo mismo, porque el bit de la izquierda está apagado. ';
+    t+='En hexadecimal, '+v.toString(2).padStart(8,'0').slice(0,4)+' = '+(v>>4).toString(16).toUpperCase()+' y '+v.toString(2).padStart(8,'0').slice(4)+' = '+(v&15).toString(16).toUpperCase()+'. Como carácter: '+ch.d+'.';
+    $('out').innerHTML='<span>'+t+'</span>';
+  }
+  $('inv').addEventListener('click',()=>{v=~v&255;ultimo='Invertiste los 8 bits: es el complemento a uno.';pintar();});
+  $('mas').addEventListener('click',()=>{const a=v;v=(v+1)&255;ultimo=a===255?'255 + 1 = 256 no cabe en 8 bits: el registro da la vuelta a 0 (acarreo C).':(a===127?'127 + 1 en complemento a dos da −128: desbordamiento con signo (bandera V).':'Sumaste 1.');pintar();});
+  $('neg').addEventListener('click',()=>{const a=s8(v);v=(-v)&255;ultimo=(a===-128?'Negaste −128 y quedó −128: +128 no cabe en 8 bits con signo.':(a===0?'Negaste 0 y quedó 0: solo hay un cero.':'Negaste '+num(a)+': invertir y sumar 1 da '+num(s8(v))+'.'));pintar();});
+  $('cero').addEventListener('click',()=>{v=0;ultimo='';pintar();});
+  raiz.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{v=+b.dataset.v;ultimo='Ejemplo: '+b.textContent+'.';pintar();}));
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="02-lab-2"]');
+  const $=id=>raiz.querySelector('#r02b-'+id);
+  const NS='http://www.w3.org/2000/svg';
+  let n=4,v=0,ant=null,kUlt=0;
+  const N=()=>1<<n,sg=x=>x>=N()/2?x-N():x,num=x=>(x<0?'−':'')+Math.abs(x);
+  const C0=170,R=128;
+  const ang=p=>(-90+p/N()*360)*Math.PI/180;
+  const pt=(p,r)=>[C0+r*Math.cos(ang(p)),C0+r*Math.sin(ang(p))];
+  function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e;}
+  function dibujar(){
+    const s=$('svg');s.innerHTML='';
+    s.appendChild(el('circle',{cx:C0,cy:C0,r:R,class:'r02b-aro'}));
+    const paso=n===4?1:16;
+    for(let p=0;p<N();p++){
+      const [x1,y1]=pt(p,R-4),[x2,y2]=pt(p,R+4);
+      s.appendChild(el('line',{x1,y1,x2,y2,class:'r02b-tic'}));
+      if(p%paso===0){
+        const [ux,uy]=pt(p,R+20),[sx,sy]=pt(p,R-22);
+        s.appendChild(el('text',{x:ux,y:uy+4,'text-anchor':'middle',class:'r02b-u'},p));
+        s.appendChild(el('text',{x:sx,y:sy+4,'text-anchor':'middle',class:'r02b-s'+(sg(p)<0?' neg':'')},num(sg(p))));
+      }
+    }
+    /* líneas de desbordamiento: C entre N-1 y 0, V entre N/2-1 y N/2 */
+    const [ca,cb]=[pt(-0.5,R-34),pt(-0.5,R+10)];
+    s.appendChild(el('line',{x1:ca[0],y1:ca[1],x2:cb[0],y2:cb[1],class:'r02b-c'}));
+    const [va,vb]=[pt(N()/2-0.5,R-34),pt(N()/2-0.5,R+10)];
+    s.appendChild(el('line',{x1:va[0],y1:va[1],x2:vb[0],y2:vb[1],class:'r02b-v'}));
+    const lc=pt(-0.5,R+30);s.appendChild(el('text',{x:lc[0]-4,y:lc[1]-4,'text-anchor':'end',class:'r02b-lt',style:'fill:var(--good)'},'C'));
+    const lv=pt(N()/2-0.5,R+28);s.appendChild(el('text',{x:lv[0]+6,y:lv[1]+8,class:'r02b-lt',style:'fill:var(--warm)'},'V'));
+    if(ant!==null&&kUlt>0){
+      const pasos=Math.min(kUlt,N()-1),a0=ang(ant),a1=ang(ant+pasos),r=R-46;
+      const big=pasos>N()/2?1:0;
+      const d='M'+(C0+r*Math.cos(a0))+' '+(C0+r*Math.sin(a0))+' A'+r+' '+r+' 0 '+big+' 1 '+(C0+r*Math.cos(a1))+' '+(C0+r*Math.sin(a1));
+      s.appendChild(el('path',{d,class:'r02b-arco'}));
+    }
+    const [ax,ay]=pt(v,R-40);
+    s.appendChild(el('line',{x1:C0,y1:C0,x2:ax,y2:ay,class:'r02b-aguja'}));
+    const [px,py]=pt(v,R);s.appendChild(el('circle',{cx:px,cy:py,r:6,class:'r02b-pt'}));
+    s.appendChild(el('text',{x:C0,y:C0+34,'text-anchor':'middle',class:'r02b-cen'},v.toString(2).padStart(n,'0').replace(/(....)(?=.)/g,'$1 ')));
+    s.appendChild(el('text',{x:C0,y:C0+50,'text-anchor':'middle',class:'r02b-cen2'},'sin signo '+v+' · con signo '+num(sg(v))));
+  }
+  function sumar(k){
+    const a=v,r=(a+k)%N(),C=a+k>=N(),sa=sg(a),sk=sg(k),sr=sg(r),V=(sa+sk)!==sr;
+    ant=a;kUlt=k;v=r;
+    $('fc').textContent='C = '+(C?1:0);$('fc').classList.toggle('on',C);
+    $('fv').textContent='V = '+(V?1:0);$('fv').classList.toggle('on',V);
+    const b=x=>x.toString(2).padStart(n,'0');
+    let t='<b>'+b(a)+' + '+b(k)+' = '+b(r)+'</b>. ';
+    t+='Sin signo: '+a+' + '+k+' = '+(a+k)+(C?', que no cabe en '+n+' bits: se guarda '+(a+k)+' − '+N()+' = '+r+' y se enciende C.':', cabe: C = 0.')+' ';
+    t+='Con signo: '+num(sa)+' + '+(sk<0?'('+num(sk)+')':sk)+' = '+num(sa+sk)+(V?', fuera del rango de '+num(-N()/2)+' a '+(N()/2-1)+': se guarda '+num(sr)+' y se enciende V.':', dentro del rango: V = 0.');
+    if(sk<0)t+=' Fíjate: sumar '+k+' sin signo es lo mismo que sumar '+num(sk)+' con signo. Así resta el sumador.';
+    if(C&&V)t+=' Las dos banderas a la vez: cruzaste las dos líneas.';
+    $('out').innerHTML='<span>'+t+'</span>';
+    dibujar();
+  }
+  function reiniciar(){
+    v=0;ant=null;kUlt=0;
+    const k=$('k');k.max=N()-1;if(+k.value>N()-1)k.value=N()-1;$('ko').textContent=k.value;
+    $('fc').textContent='C = 0';$('fc').classList.remove('on');$('fv').textContent='V = 0';$('fv').classList.remove('on');
+    $('out').innerHTML='<span>Registro de '+n+' bits: '+N()+' números. Sin signo van de 0 a '+(N()-1)+'; con signo, de '+num(-N()/2)+' a '+(N()/2-1)+'. Elige cuánto sumar y pulsa «Sumar».</span>';
+    dibujar();
+  }
+  $('n').addEventListener('change',()=>{n=+$('n').value;if(n===8)$('k').value=100;reiniciar();});
+  $('k').addEventListener('input',()=>{$('ko').textContent=$('k').value;});
+  $('sumar').addEventListener('click',()=>sumar(+$('k').value));
+  $('uno').addEventListener('click',()=>sumar(1));
+  $('cero').addEventListener('click',reiniciar);
+  reiniciar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="02-lab-3"]');
+  const $=id=>raiz.querySelector('#r02c-'+id);
+  const dv=new DataView(new ArrayBuffer(4));
+  const aF=w=>{dv.setUint32(0,w>>>0);return dv.getFloat32(0);};
+  const aW=x=>{dv.setFloat32(0,x);return dv.getUint32(0);};
+  /* Valor exacto de un float32 en decimal, con BigInt: m · 2^k. */
+  function exacto(w){
+    const s=w>>>31,e=(w>>>23)&255,f=w&0x7FFFFF;
+    if(e===255)return f?'NaN':(s?'−∞':'+∞');
+    let m=BigInt(e?f|0x800000:f),k=e?e-150:-149;
+    let txt;
+    if(m===0n)txt='0';
+    else if(k>=0)txt=(m<<BigInt(k)).toString();
+    else{const d=-k;let num=(m*(5n**BigInt(d))).toString();num=num.padStart(d+1,'0');txt=num.slice(0,num.length-d)+','+num.slice(num.length-d);txt=txt.replace(/0+$/,'').replace(/,$/,'');}
+    return (s?'−':'')+txt;
+  }
+  function corto(t){
+    if(t.length<=60)return t;
+    const neg=t[0]==='−',u=neg?t.slice(1):t;
+    let dig,exp;
+    if(u.startsWith('0,')){const r=u.slice(2),z=r.match(/^0*/)[0].length;dig=r.slice(z);exp=-(z+1);}
+    else{const ent=u.split(',')[0];dig=ent+(u.split(',')[1]||'');exp=ent.length-1;}
+    return (neg?'−':'')+dig[0]+','+dig.slice(1,24)+'… × 10<sup>'+(exp<0?'−'+(-exp):exp)+'</sup>';
+  }
+  const ex10=n=>n<0?'−'+(-n):String(n);
+  const cient=x=>{if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));const m=x/10**e;return m.toFixed(2).replace('.',',')+' × 10<sup>'+ex10(e)+'</sup>';};
+  let w=aW(0.1),escrito='0,1',esperado=0.1;
+  function leer(txt){
+    const t=txt.trim().toLowerCase().replace(/\s/g,'').replace(/−/g,'-').replace(/,/g,'.');
+    if(['nan','0/0'].includes(t))return NaN;
+    if(['inf','infinito','+inf','∞'].includes(t))return Infinity;
+    if(['-inf','-infinito','-∞'].includes(t))return -Infinity;
+    if(!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/.test(t))return null;
+    return Number(t);
+  }
+  function campos(){
+    const cont=$('bits');cont.innerHTML='';
+    const G=[['signo',31,31,'--c-apl','--c-apl-s'],['exponente (8 bits)',30,23,'--c-tra','--c-tra-s'],['mantisa (23 bits)',22,0,'--c-red','--c-red-s']];
+    const e=(w>>>23)&255,f=w&0x7FFFFF,s=w>>>31;
+    G.forEach(([t,a,b,cc,cs])=>{
+      const g=document.createElement('div');g.className='r02c-g';
+      g.innerHTML='<span style="color:var('+cc+')">'+t+'</span>';
+      const fila=document.createElement('div');fila.className='r02c-fila';
+      for(let i=a;i>=b;i--){
+        const on=!!((w>>>i)&1);const bt=document.createElement('button');bt.type='button';bt.className='r02c-b';bt.textContent=on?'1':'0';
+        bt.setAttribute('aria-pressed',String(on));bt.setAttribute('aria-label','bit '+i);
+        bt.style.setProperty('--cc','var('+cc+')');bt.style.setProperty('--cs','var('+cs+')');
+        bt.addEventListener('click',()=>{w=(w^(1<<i))>>>0;escrito=null;pintar();});
+        fila.appendChild(bt);
+      }
+      g.appendChild(fila);
+      const d=document.createElement('span');d.className='r02c-dec';
+      d.textContent=a===31?(s?'1: negativo':'0: positivo'):(a===30?(e+(e===0?': cero o subnormal':(e===255?': infinito o NaN':' − 127 = '+(e-127)))):('0x'+f.toString(16).toUpperCase().padStart(6,'0')));
+      g.appendChild(d);cont.appendChild(g);
+    });
+  }
+  function pintar(){
+    campos();
+    const x=aF(w),e=(w>>>23)&255,f=w&0x7FFFFF,s=w>>>31;
+    const ex=exacto(w);
+    let sig=null;
+    if(e<255){const w2=(w+1)>>>0;sig=exacto(w2);}
+    const filas=[];
+    filas.push(['Hexadecimal','<code>0x'+w.toString(16).toUpperCase().padStart(8,'0')+'</code>']);
+    if(e>0&&e<255)filas.push(['Se lee','<code>'+(s?'−':'+')+'1,'+String(Math.floor(f/2**23*1e7)).padStart(7,'0')+'… × 2<sup>'+ex10(e-127)+'</sup></code>']);
+    else if(e===0&&f)filas.push(['Se lee','<code>'+(s?'−':'+')+'0,'+String(Math.floor(f/2**23*1e7)).padStart(7,'0')+'… × 2<sup>−126</sup></code> (subnormal: sin el 1 implícito)']);
+    filas.push(['Valor guardado exacto','<code>'+corto(ex)+'</code>']);
+    if(sig!==null)filas.push(['Siguiente representable','<code>'+corto(sig)+'</code>']);
+    $('tab').innerHTML=filas.map(r=>'<b>'+r[0]+'</b><span>'+r[1]+'</span>').join('');
+    let t='';
+    if(escrito!==null&&esperado!==null&&isFinite(esperado)){
+      t+='Escribiste '+escrito+'. ';
+      if(!isFinite(x))t+='No cabe: el mayor número de precisión simple es 3,40 × 10<sup>38</sup>, y se guarda el infinito. ';
+      else if(x===esperado)t+='Se guarda <b>exacto</b>: es una suma de potencias de 2 que cabe en 24 bits. ';
+      else if(x===0&&esperado!==0)t+='Es tan chico que se redondea a 0: por debajo de 1,4 × 10<sup>−45</sup> no hay nada. ';
+      else{const err=Math.abs(x-esperado);t+='No se puede guardar exacto: se guarda el representable más cercano, a <b>'+cient(err)+'</b> de distancia (error relativo '+cient(err/Math.abs(esperado))+'). ';}
+      if(esperado===16777217)t+='A esta altura los números de 32 bits van de 2 en 2: después de 16.777.216 viene 16.777.218. ';
+    }else if(escrito==='suma'){
+      t+='0,1 + 0,2 en precisión simple: se suman los dos valores guardados y se redondea. Da exactamente el mismo número que guardar 0,3 ('+(aW(x)===aW(0.3)?'iguales':'distintos')+'). En precisión doble, en cambio, 0,1 + 0,2 da 0,30000000000000004 y no es igual a 0,3. ';
+    }else t+=(escrito===null?'Cambiaste un bit a mano. ':'');
+    if(e===255)t+=(f?'Exponente lleno de unos y mantisa distinta de 0: es NaN, «no es un número», lo que da 0/0. ':'Exponente lleno de unos y mantisa en 0: es el infinito. ');
+    else if(e===0)t+=(f?'Exponente en 0: es un número subnormal, más chico que el menor normal (1,18 × 10<sup>−38</sup>), con menos precisión. ':(s?'Es −0: un cero con el bit de signo encendido. Vale lo mismo que +0 al compararlo, pero 1/−0 da −∞. ':'Es el cero: todos los bits en 0. '));
+    else{const ulp=2**(e-150);t+='La distancia al siguiente número representable es 2<sup>'+ex10(e-150)+'</sup> = '+cient(ulp)+': crece con el exponente. ';}
+    $('out').innerHTML='<span>'+t+'</span>';
+  }
+  function guardar(txt,etiqueta){
+    if(txt==='suma'){w=aW(Math.fround(Math.fround(0.1)+Math.fround(0.2)));escrito='suma';esperado=null;$('x').value='0,1 + 0,2';pintar();return;}
+    const x=leer(txt);
+    if(x===null){$('out').innerHTML='<span class="warn">No entiendo «'+txt.replace(/</g,'&lt;')+'». Escribe un número como 0,1, -2,5 o 1e-45.</span>';return;}
+    w=aW(x);escrito=etiqueta||txt.trim();esperado=x;pintar();
+  }
+  $('ir').addEventListener('click',()=>guardar($('x').value));
+  $('x').addEventListener('keydown',e=>{if(e.key==='Enter')guardar($('x').value);});
+  raiz.querySelectorAll('[data-x]').forEach(b=>b.addEventListener('click',()=>{const d=b.dataset.x;if(d!=='suma')$('x').value=b.textContent;guardar(d==='nan'?'nan':d,b.textContent);}));
+  pintar();
+})();
+</script>
+</body>
+</html>

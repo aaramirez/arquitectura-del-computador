@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qué hay dentro · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="que-hay-dentro">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 01 DE 14</span><h1>Qué hay dentro de un computador</h1><p class="lede">Un programa de cuatro líneas suma la lista 3, 7, 1, 9 y 5 y da 25. Este capítulo abre la máquina que lo ejecuta: el procesador, la memoria, el almacenamiento y los buses, la idea de von Neumann de guardar el programa como un dato más, y la pila de capas por la que esas cuatro líneas bajan hasta convertirse en ceros y unos. Es el mapa del computador del curso, que se arma pieza por pieza en los capítulos siguientes.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Una cocina como analogía: el cocinero, la mesa, la despensa y el pasillo</h2><div class="prose"><p>Este curso recorre una sola máquina: <b>el computador del curso</b>. Empieza en el capítulo 3 como una compuerta lógica y nada más; gana un sumador y una unidad de cálculo en el capítulo 4, registros, memoria y reloj en el 5, y en el 8 ya es un procesador que ejecuta programas reales. Para tener algo que ejecutar, el curso usa siempre el mismo programa, <b>el programa de la lista</b>, que suma cinco números:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">lista = [3, 7, 1, 9, 5]</span>
+<span class="ln">total = 0</span>
+<span class="ln">for x in lista:</span>
+<span class="ln">    total += x        # total = 25</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Cuatro líneas de Python. Las escribiste o las leíste en un curso de programación (<a href="https://aaramirez.github.io/fundamentos-programacion/temario.html" target="_blank" rel="noopener">Fundamentos de programación</a> basta) y sabes qué hacen. La pregunta de este curso es otra: ¿qué pasa <b>dentro</b> de la máquina para que aparezca el 25?</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en la cocina de un restaurante. El <b>cocinero</b> es rápido, pero solo trabaja con lo que tiene en las manos y en la tabla de picar. Junto a él hay una <b>mesa</b> de trabajo, donde caben los ingredientes del pedido de hoy, al alcance de un brazo. Más lejos está la <b>despensa</b>, enorme, donde se guarda todo lo del mes, pero ir hasta allá toma tiempo. Un <b>pasillo</b> une la cocina con la despensa y con la puerta, por donde entran los pedidos y salen los platos. Y el cocinero sigue una <b>receta</b> escrita en un papel que también está sobre la mesa, junto a los ingredientes.</p></div><div class="prose"><p>Cada pieza de la cocina tiene su pareja en el computador. El cocinero es el procesador; lo que tiene en las manos son sus registros; la mesa es la memoria principal; la despensa es el almacenamiento; el pasillo son los buses; la puerta son los dispositivos de entrada y salida. Y la receta sobre la mesa es el programa, guardado en la misma memoria que los datos: esa idea tiene nombre propio y fecha, 1945, y es la tercera sección.</p><p>La analogía también enseña lo que más importa de la arquitectura de hoy: <b>las distancias</b>. El cocinero pica en un segundo, pero ir a la despensa le toma minutos. El procesador hace una suma en un cuarto de nanosegundo, pero traer un dato de la memoria principal le toma unos sesenta: 246 veces más. Medio curso trata de cómo esconder esa diferencia.</p></div></section>
+<section><h2>Las piezas: procesador, memoria principal, almacenamiento, buses y dispositivos</h2><div class="prose"><p>Abre un portátil o un teléfono y verás una placa con unos pocos chips grandes y muchos pequeños. Las piezas que importan son cinco.</p><p>El <b>procesador</b> o <b>CPU</b> (<i>Central Processing Unit</i>, unidad central de procesamiento) es el chip que ejecuta las instrucciones. Por dentro tiene varios <b>núcleos</b> (<i>cores</i>), cada uno un procesador completo; dentro de cada núcleo, unos pocos <b>registros</b> (<i>registers</i>), las celdas de trabajo donde están los números con los que se calcula en este instante, y la <b>ALU</b> (<i>Arithmetic Logic Unit</i>, unidad aritmético-lógica), el circuito que suma, resta y compara. Junto a los núcleos hay una o varias <b>memorias caché</b> (<i>cache</i>), pequeñas y rapidísimas, que guardan copias de lo que se usó hace poco.</p><p>La <b>memoria principal</b> o <b>RAM</b> (<i>Random Access Memory</i>, memoria de acceso aleatorio) guarda los programas que están corriendo y sus datos. Es mucho más grande que la caché (8, 16 o 32 GB en un portátil) y mucho más lenta. Y es <b>volátil</b>: al apagar el equipo se borra. «Acceso aleatorio» quiere decir que leer cualquier posición cuesta lo mismo, sin recorrer las anteriores.</p><p>El <b>almacenamiento</b> (<i>storage</i>) guarda los archivos cuando el equipo está apagado: hoy, casi siempre, un <b>SSD</b> (<i>Solid-State Drive</i>, unidad de estado sólido), hecho con memoria flash, y a veces todavía un <b>disco duro</b> (<i>hard disk drive</i>, HDD), con platos magnéticos que giran. Es enorme y barato por cada gigabyte, pero lento: el procesador nunca ejecuta un programa directamente desde ahí; primero lo copia a la RAM.</p><p>Los <b>buses</b> (<i>buses</i>) son los caminos por los que viajan los datos entre las piezas: el bus de memoria entre el procesador y la RAM, y <b>PCIe</b> (<i>Peripheral Component Interconnect Express</i>, interconexión exprés de componentes periféricos) y <b>USB</b> (<i>Universal Serial Bus</i>, bus serie universal) hacia los demás. Por un bus viajan tres cosas: la <b>dirección</b> (<i>address</i>) de lo que se pide, el <b>dato</b> y unas señales de <b>control</b> que dicen si se lee o se escribe.</p><p>Los <b>dispositivos de entrada y salida</b> (<i>input/output devices</i>, E/S) son todo lo demás: teclado, pantalla, tarjeta de red, cámara y la <b>GPU</b> (<i>Graphics Processing Unit</i>, unidad de procesamiento gráfico), un procesador especializado en hacer la misma cuenta sobre millones de datos a la vez.</p></div><figure class="fig fig-arquitectura" id="01-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 516" style="min-width:700px" role="img" aria-label="Las piezas del computador: el procesador con cuatro núcleos y su caché, unido por el bus de memoria a la RAM; el almacenamiento SSD y los dispositivos de entrada y salida (GPU, red, USB, pantalla) colgados de PCIe y USB. Cada pieza con su pareja en la cocina y, abajo, cuánto tarda en responder y cuánto guarda: registros 0,25 ns, caché L1 a L3 de 1 a 10,5 ns, RAM 61,5 ns, SSD 75 microsegundos, disco duro 8 ms.">
+<text x="20" y="28" class="t t-xs t-b k-red">PROCESADOR (CPU) · EL COCINERO</text>
+<rect x="20" y="38" width="290" height="232" rx="10" class="c-red"/>
+<rect x="36" y="54" width="120" height="56" rx="6" class="caja"/>
+<text x="96" y="78" class="t t-b" text-anchor="middle">núcleo 1</text>
+<text x="96" y="96" class="t t-s t-m" text-anchor="middle">registros + ALU</text>
+<rect x="166" y="54" width="120" height="56" rx="6" class="caja"/>
+<text x="226" y="78" class="t t-b" text-anchor="middle">núcleo 2</text>
+<text x="226" y="96" class="t t-s t-m" text-anchor="middle">registros + ALU</text>
+<rect x="36" y="120" width="120" height="56" rx="6" class="caja"/>
+<text x="96" y="144" class="t t-b" text-anchor="middle">núcleo 3</text>
+<text x="96" y="162" class="t t-s t-m" text-anchor="middle">registros + ALU</text>
+<rect x="166" y="120" width="120" height="56" rx="6" class="caja"/>
+<text x="226" y="144" class="t t-b" text-anchor="middle">núcleo 4</text>
+<text x="226" y="162" class="t t-s t-m" text-anchor="middle">registros + ALU</text>
+<rect x="36" y="190" width="250" height="64" rx="6" class="caja"/>
+<text x="161" y="214" class="t t-b" text-anchor="middle">caché</text>
+<text x="161" y="234" class="t t-s t-m" text-anchor="middle">L1 y L2 por núcleo, L3 compartida</text>
+<text x="400" y="28" class="t t-xs t-b k-enl">MEMORIA PRINCIPAL (RAM) · LA MESA</text>
+<rect x="400" y="38" width="220" height="150" rx="10" class="c-enl"/>
+<rect x="418" y="56" width="36" height="92" rx="3" class="caja"/>
+<rect x="466" y="56" width="36" height="92" rx="3" class="caja"/>
+<rect x="514" y="56" width="36" height="92" rx="3" class="caja"/>
+<rect x="562" y="56" width="36" height="92" rx="3" class="caja"/>
+<text x="510" y="172" class="t t-s" text-anchor="middle">16 GB, se borra al apagar</text>
+<text x="660" y="28" class="t t-xs t-b k-fis">ALMACENAMIENTO (SSD) · LA DESPENSA</text>
+<rect x="660" y="38" width="220" height="150" rx="10" class="c-fis"/>
+<rect x="690" y="62" width="160" height="70" rx="4" class="caja"/>
+<text x="770" y="102" class="t t-s" text-anchor="middle">memoria flash</text>
+<text x="770" y="172" class="t t-s" text-anchor="middle">512 GB, no se borra</text>
+<line x1="310" y1="112" x2="400" y2="112" class="ln s-enl" style="stroke-width:7"/>
+<text x="355" y="100" class="t t-s t-b k-enl" text-anchor="middle">bus de</text>
+<text x="355" y="134" class="t t-s t-b k-enl" text-anchor="middle">memoria</text>
+<path d="M165 270V320H825" class="ln" style="stroke-width:3"/>
+<path d="M770 188V320" class="ln" style="stroke-width:3"/>
+<text x="330" y="312" class="t t-xs t-b t-m">PCIe y USB · EL PASILLO</text>
+<path d="M395.0 320V344" class="ln" style="stroke-width:3"/>
+<rect x="330" y="344" width="130" height="52" rx="6" class="caja"/>
+<text x="395.0" y="366" class="t t-b" text-anchor="middle">GPU</text>
+<text x="395.0" y="384" class="t t-s t-m" text-anchor="middle">gráficos y IA</text>
+<path d="M545.0 320V344" class="ln" style="stroke-width:3"/>
+<rect x="480" y="344" width="130" height="52" rx="6" class="caja"/>
+<text x="545.0" y="366" class="t t-b" text-anchor="middle">red</text>
+<text x="545.0" y="384" class="t t-s t-m" text-anchor="middle">Wi-Fi, Ethernet</text>
+<path d="M690.0 320V344" class="ln" style="stroke-width:3"/>
+<rect x="630" y="344" width="120" height="52" rx="6" class="caja"/>
+<text x="690.0" y="366" class="t t-b" text-anchor="middle">USB</text>
+<text x="690.0" y="384" class="t t-s t-m" text-anchor="middle">teclado, ratón</text>
+<path d="M825.0 320V344" class="ln" style="stroke-width:3"/>
+<rect x="770" y="344" width="110" height="52" rx="6" class="caja"/>
+<text x="825.0" y="366" class="t t-b" text-anchor="middle">pantalla</text>
+<text x="825.0" y="384" class="t t-s t-m" text-anchor="middle">imagen</text>
+<text x="20" y="366" class="t t-xs t-b t-m">DISPOSITIVOS DE E/S</text>
+<text x="20" y="384" class="t t-s t-m">la puerta de la cocina</text>
+<text x="20" y="430" class="t t-xs t-b t-m">CUÁNTO TARDA EN RESPONDER Y CUÁNTO GUARDA (LATENCIAS DE REFERENCIA DEL CURSO, A 4 GHZ)</text>
+<rect x="20" y="440" width="164" height="66" rx="6" class="caja"/>
+<text x="30" y="460" class="t t-b k-red">registros</text>
+<text x="30" y="478" class="t t-s t-mono">responde: 0,25 ns</text>
+<text x="30" y="496" class="t t-s">guarda: cientos de bytes</text>
+<rect x="194" y="440" width="164" height="66" rx="6" class="caja"/>
+<text x="204" y="460" class="t t-b k-red">caché L1 a L3</text>
+<text x="204" y="478" class="t t-s t-mono">responde: 1 a 10,5 ns</text>
+<text x="204" y="496" class="t t-s">guarda: 32 KB a 8 MB</text>
+<rect x="368" y="440" width="164" height="66" rx="6" class="caja"/>
+<text x="378" y="460" class="t t-b k-enl">RAM</text>
+<text x="378" y="478" class="t t-s t-mono">responde: 61,5 ns</text>
+<text x="378" y="496" class="t t-s">guarda: 8 a 64 GB</text>
+<rect x="542" y="440" width="164" height="66" rx="6" class="caja"/>
+<text x="552" y="460" class="t t-b k-fis">SSD</text>
+<text x="552" y="478" class="t t-s t-mono">responde: 75 µs</text>
+<text x="552" y="496" class="t t-s">guarda: cientos de GB a TB</text>
+<rect x="716" y="440" width="164" height="66" rx="6" class="caja"/>
+<text x="726" y="460" class="t t-b k-fis">disco duro</text>
+<text x="726" y="478" class="t t-s t-mono">responde: 8 ms</text>
+<text x="726" y="496" class="t t-s">guarda: varios TB</text>
+</svg></div><figcaption><b>Las cinco piezas del computador y su pareja en la cocina.</b> A la izquierda, el procesador, con sus núcleos, sus registros, su ALU y la caché; en el centro, la memoria principal; a la derecha, el almacenamiento. Abajo, los dispositivos de entrada y salida. Las líneas son los buses: el bus de memoria, grueso, une el procesador con la RAM, y PCIe y USB llevan a los demás. Abajo, cuánto tarda cada memoria en responder y cuánto guarda: cuanto más lejos del núcleo, más grande y más lenta.</figcaption></figure><div class="prose"><p>Las cifras de la figura son las latencias de referencia del curso, medidas en un procesador de escritorio, un Intel Core i7-6700, a 4 GHz, su frecuencia turbo (la base es 3,4 GHz; el <a href="05-circuitos-secuenciales.html">capítulo 5</a> explica el reloj): un registro responde en 0,25 ns (un <b>nanosegundo</b>, <i>nanosecond</i>, es una milmillonésima de segundo), la caché en 1 a 10,5 ns según el nivel, la RAM en 61,5 ns, un SSD en 75 µs (microsegundos, millonésimas de segundo) y un disco duro en unos 8 ms. Del registro al disco hay un factor de 32 millones. De dónde sale cada cifra está en el <a href="11-jerarquia-de-memoria.html">capítulo 11</a>.</p></div><div class="lab" id="01-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Recorrido por una placa: toca cada pieza y mira qué hace, cuánto tarda en responder y cuánto guarda</h3></div><p class="hint">Toca una pieza de la placa (o elígela en la lista) y lee qué hace, cuál es su pareja en la cocina, cuánto tarda en responder y cuánto guarda. Las dos barras de abajo comparan todas las memorias en escala logarítmica: cada marca es diez veces más que la anterior. Mueve la frecuencia del procesador y mira cuántos ciclos de reloj pierde el núcleo esperando a cada pieza: ¿cuántas sumas podría haber hecho mientras llega un dato de la RAM?</p><style>
+[id="01-lab-1"] .r01a-marco{overflow-x:auto;max-width:680px}
+[id="01-lab-1"] .r01a-placa{width:100%;min-width:500px;height:auto;display:block;font-family:var(--f-display)}
+[id="01-lab-1"] .r01a-placa .fondo{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+[id="01-lab-1"] .r01a-placa .cpu{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 4}
+[id="01-lab-1"] .r01a-placa .quieto{fill:var(--card);stroke:var(--line);stroke-width:1.2}
+[id="01-lab-1"] .r01a-placa text{fill:var(--ink);font-size:12px}
+[id="01-lab-1"] .r01a-placa text.m{fill:var(--muted);font-size:11px}
+[id="01-lab-1"] .r01a-placa text.r{font-size:10px;letter-spacing:.06em;font-weight:700;fill:var(--muted)}
+[id="01-lab-1"] .r01a-pz{cursor:pointer;outline:none}
+[id="01-lab-1"] .r01a-pz rect,[id="01-lab-1"] .r01a-pz circle{fill:var(--card);stroke:var(--line);stroke-width:1.4;transition:fill .2s}
+[id="01-lab-1"] .r01a-pz .traza{fill:none;stroke:var(--muted);stroke-width:3}
+[id="01-lab-1"] .r01a-pz:hover rect,[id="01-lab-1"] .r01a-pz:focus-visible rect,[id="01-lab-1"] .r01a-pz:focus-visible circle{stroke:var(--accent);stroke-width:2}
+[id="01-lab-1"] .r01a-pz.sel rect,[id="01-lab-1"] .r01a-pz.sel circle{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2.4}
+[id="01-lab-1"] .r01a-pz.sel .traza{stroke:var(--accent)}
+[id="01-lab-1"] .r01a-pz.sel text{font-weight:700}
+[id="01-lab-1"] .r01a-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 4px}
+[id="01-lab-1"] .r01a-barras{display:grid;gap:3px;max-width:680px}
+[id="01-lab-1"] .r01a-fila{display:grid;grid-template-columns:6.5em minmax(0,1fr) 7.5em;gap:8px;align-items:center;font:500 .8rem var(--f-display);cursor:pointer}
+[id="01-lab-1"] .r01a-fila .pista{height:14px;background:var(--paper);border-radius:4px;position:relative;overflow:hidden}
+[id="01-lab-1"] .r01a-fila .pista i{position:absolute;left:0;top:0;bottom:0;background:var(--accent-soft);border-right:2px solid var(--accent);border-radius:4px;transition:width .25s}
+[id="01-lab-1"] .r01a-fila.sel .pista i{background:var(--accent)}
+[id="01-lab-1"] .r01a-fila.sel{font-weight:700}
+[id="01-lab-1"] .r01a-fila .v{font-family:var(--f-mono);font-size:.75rem;text-align:right;white-space:nowrap}
+[id="01-lab-1"] .r01a-esc{display:grid;grid-template-columns:6.5em minmax(0,1fr) 7.5em;gap:8px;font:500 .68rem var(--f-mono);color:var(--muted);max-width:680px}
+[id="01-lab-1"] .r01a-esc span{display:flex;justify-content:space-between;gap:6px}
+[id="01-lab-1"] .r01a-esc b{white-space:nowrap;font-weight:500}
+@media (max-width:520px){[id="01-lab-1"] .r01a-esc b:nth-child(2),[id="01-lab-1"] .r01a-esc b:nth-child(4){display:none}}
+@media (prefers-reduced-motion: reduce){[id="01-lab-1"] .r01a-fila .pista i,[id="01-lab-1"] .r01a-pz rect{transition:none}}
+</style>
+<div class="opciones">
+  <label>Pieza<select id="r01a-sel"></select></label>
+  <label>Frecuencia del procesador: <output id="r01a-fo">4,0 GHz</output><input type="range" id="r01a-f" min="1" max="5" step="0.5" value="4"></label>
+</div>
+<div class="r01a-marco"><svg class="r01a-placa" viewBox="0 0 670 370" role="img" aria-label="Una placa base esquemática con el procesador (núcleos, registros, cachés L1, L2 y L3), dos módulos de RAM, el disco duro, el SSD, la GPU, la tarjeta de red, el USB y los buses que los unen. Cada pieza se puede tocar.">
+  <rect class="fondo" x="8" y="8" width="654" height="354" rx="14"/>
+  <rect class="cpu" x="30" y="30" width="320" height="225" rx="10"/>
+  <text class="r" x="44" y="50">PROCESADOR</text>
+  <rect class="quieto" x="44" y="58" width="140" height="114" rx="6"/>
+  <text x="54" y="78">núcleo 1</text>
+  <g class="r01a-pz" data-k="reg" tabindex="0" role="button" aria-label="Registros"><rect x="54" y="88" width="62" height="36" rx="4"/><text x="85" y="111" text-anchor="middle">registros</text></g>
+  <g class="r01a-pz" data-k="l1" tabindex="0" role="button" aria-label="Caché L1"><rect x="122" y="88" width="54" height="36" rx="4"/><text x="149" y="111" text-anchor="middle">L1</text></g>
+  <g class="r01a-pz" data-k="l2" tabindex="0" role="button" aria-label="Caché L2"><rect x="54" y="130" width="122" height="34" rx="4"/><text x="115" y="152" text-anchor="middle">L2</text></g>
+  <rect class="quieto" x="196" y="58" width="140" height="114" rx="6"/>
+  <text x="206" y="78">núcleo 2</text>
+  <text class="m" x="206" y="100">y los demás:</text>
+  <text class="m" x="206" y="116">iguales al 1</text>
+  <g class="r01a-pz" data-k="l3" tabindex="0" role="button" aria-label="Caché L3"><rect x="44" y="182" width="292" height="60" rx="5"/><text x="190" y="210" text-anchor="middle">caché L3</text><text class="m" x="190" y="228" text-anchor="middle">compartida por los núcleos</text></g>
+  <g class="r01a-pz" data-k="bus" tabindex="0" role="button" aria-label="Buses">
+    <path class="traza" d="M350 92H400M350 112H400M350 132H400M350 152H400"/>
+    <path class="traza" d="M190 255V276H600M105 276V290M240 276V300M435 276V300M600 276V290M560 276V240"/>
+    <text class="m" x="375" y="178" text-anchor="middle">buses</text>
+  </g>
+  <g class="r01a-pz" data-k="ram" tabindex="0" role="button" aria-label="Memoria RAM"><rect x="402" y="34" width="24" height="210" rx="3"/><rect x="434" y="34" width="24" height="210" rx="3"/><text x="430" y="262" text-anchor="middle">RAM</text></g>
+  <g class="r01a-pz" data-k="disco" tabindex="0" role="button" aria-label="Disco duro"><rect x="490" y="104" width="148" height="136" rx="8"/><circle cx="564" cy="164" r="40"/><circle cx="564" cy="164" r="6"/><text x="564" y="232" text-anchor="middle">disco duro</text></g>
+  <g class="r01a-pz" data-k="gpu" tabindex="0" role="button" aria-label="GPU"><rect x="30" y="290" width="150" height="58" rx="6"/><text x="105" y="324" text-anchor="middle">GPU</text></g>
+  <g class="r01a-pz" data-k="red" tabindex="0" role="button" aria-label="Tarjeta de red"><rect x="200" y="300" width="80" height="48" rx="6"/><text x="240" y="329" text-anchor="middle">red</text></g>
+  <g class="r01a-pz" data-k="ssd" tabindex="0" role="button" aria-label="SSD"><rect x="360" y="300" width="150" height="40" rx="5"/><text x="435" y="325" text-anchor="middle">SSD (NVMe)</text></g>
+  <g class="r01a-pz" data-k="usb" tabindex="0" role="button" aria-label="USB"><rect x="540" y="290" width="110" height="58" rx="6"/><text x="595" y="314" text-anchor="middle">USB</text><text class="m" x="595" y="333" text-anchor="middle">teclado, ratón</text></g>
+</svg></div>
+<span class="r01a-rot">Cuánto tarda en responder (escala logarítmica, en nanosegundos)</span>
+<div class="r01a-barras" id="r01a-lat"></div>
+<div class="r01a-esc"><span></span><span><b>0,1</b><b>10</b><b>1.000</b><b>10⁵</b><b>10⁷</b></span><span></span></div>
+<span class="r01a-rot">Cuánto guarda (escala logarítmica, en bytes)</span>
+<div class="r01a-barras" id="r01a-cap"></div>
+<div class="r01a-esc"><span></span><span><b>100 B</b><b>100 KB</b><b>100 MB</b><b>100 GB</b><b>100 TB</b></span><span></span></div>
+<div class="readout texto" id="r01a-out" aria-live="polite"></div></div></section>
+<section><h2>La máquina de von Neumann (1945): el programa también es un dato</h2><div class="prose"><p>Las primeras computadoras electrónicas se programaban con las manos. Para cambiar el cálculo que hacía la <b>ENIAC</b> (<i>Electronic Numerical Integrator and Computer</i>, integrador y computador numérico electrónico), la gran calculadora de tubos de vacío que la última sección presenta, había que desconectar y volver a conectar cables y mover interruptores, un trabajo de días. El programa estaba <b>en el cableado</b>, fuera de la memoria.</p><p>En junio de 1945, John von Neumann, matemático del Instituto de Estudios Avanzados de Princeton, escribió el <i>First Draft of a Report on the EDVAC</i>, un borrador sobre la <b>EDVAC</b> (<i>Electronic Discrete Variable Automatic Computer</i>, computador automático electrónico de variables discretas), la computadora que el equipo de la ENIAC, encabezado por J. Presper Eckert y John Mauchly, quería construir después. El borrador describía una máquina con cinco partes: una unidad aritmética, una unidad de control, una memoria, la entrada y la salida. Y proponía algo decisivo: guardar las <b>instrucciones en la misma memoria que los datos</b>, codificadas como números.</p><p>Esa es la <b>arquitectura de von Neumann</b> (<i>von Neumann architecture</i>), o máquina de <b>programa almacenado</b> (<i>stored-program computer</i>). Como el programa es un dato, cambiarlo es escribir en la memoria, no recablear. Un programa puede cargar otro desde el disco, un compilador puede escribir un programa como salida y el sistema operativo puede tener cien programas en memoria a la vez. El nombre es injusto: la idea salió del trabajo conjunto con Eckert y Mauchly, y Alan Turing ya la tenía en su máquina universal de 1936. La primera máquina que ejecutó un programa guardado en su memoria fue la Manchester Baby, en junio de 1948.</p></div><figure class="fig fig-esquema" id="01-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 452" style="min-width:700px" role="img" aria-label="La máquina de von Neumann con el programa de la lista: el procesador con la unidad de control (PC = 0x08), la ALU y los registros a0 = 0x100, a1 = 5, a2 = 0 y t0, unido por el bus de dirección, dato y control a una sola memoria que guarda las ocho instrucciones del programa desde la dirección 0x00 hasta la 0x1C y los cinco números de la lista desde la 0x100 hasta la 0x110.">
+<defs><marker id="r01d2-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="28" class="t t-xs t-b k-red">PROCESADOR</text>
+<rect x="20" y="38" width="330" height="316" rx="10" class="c-red"/>
+<rect x="36" y="56" width="298" height="84" rx="6" class="caja"/>
+<text x="52" y="80" class="t t-b">unidad de control</text>
+<text x="52" y="104" class="t t-mono k-warm t-b">PC = 0x08</text>
+<text x="52" y="126" class="t t-s t-m">busca, decodifica y da las órdenes</text>
+<rect x="36" y="156" width="136" height="82" rx="6" class="caja"/>
+<text x="104" y="190" class="t t-b" text-anchor="middle">ALU</text>
+<text x="104" y="212" class="t t-s t-m" text-anchor="middle">suma, resta,</text>
+<text x="104" y="226" class="t t-s t-m" text-anchor="middle">compara</text>
+<rect x="186" y="156" width="148" height="182" rx="6" class="caja"/>
+<text x="198" y="178" class="t t-b">registros</text>
+<text x="198" y="204" class="t t-mono t-b">a0</text>
+<text x="232" y="204" class="t t-mono">= 0x100</text>
+<text x="198" y="218" class="t t-s t-m">dirección</text>
+<text x="198" y="238" class="t t-mono t-b">a1</text>
+<text x="232" y="238" class="t t-mono">= 5</text>
+<text x="198" y="252" class="t t-s t-m">quedan</text>
+<text x="198" y="272" class="t t-mono t-b">a2</text>
+<text x="232" y="272" class="t t-mono">= 0</text>
+<text x="198" y="286" class="t t-s t-m">total</text>
+<text x="198" y="306" class="t t-mono t-b">t0</text>
+<text x="232" y="306" class="t t-mono">= 0</text>
+<text x="198" y="320" class="t t-s t-m">el leído</text>
+<rect x="36" y="254" width="136" height="84" rx="6" class="caja"/>
+<text x="104" y="282" class="t t-s" text-anchor="middle">entrada y</text>
+<text x="104" y="298" class="t t-s" text-anchor="middle">salida</text>
+<text x="104" y="318" class="t t-s t-m" text-anchor="middle">(por el bus)</text>
+<line x1="352" y1="110" x2="466" y2="110" class="ln" style="stroke-width:2" marker-end="url(#r01d2-fl)"/>
+<text x="409" y="102" class="t t-s t-m" text-anchor="middle">dirección</text>
+<line x1="352" y1="170" x2="466" y2="170" class="ln" style="stroke-width:2" marker-end="url(#r01d2-fl)" marker-start="url(#r01d2-fl)"/>
+<text x="409" y="162" class="t t-s t-m" text-anchor="middle">dato</text>
+<line x1="352" y1="230" x2="466" y2="230" class="ln" style="stroke-width:2" marker-end="url(#r01d2-fl)"/>
+<text x="409" y="222" class="t t-s t-m" text-anchor="middle">control</text>
+<text x="409" y="270" class="t t-xs t-b t-m" text-anchor="middle">el bus</text>
+<text x="470" y="28" class="t t-xs t-b k-enl">MEMORIA: UNA SOLA, PARA PROGRAMA Y DATOS</text>
+<rect x="470" y="38" width="410" height="404" rx="10" class="c-enl"/>
+<text x="486" y="60" class="t t-xs t-b t-m">dirección</text>
+<text x="576" y="60" class="t t-xs t-b t-m">contenido</text>
+<text x="680" y="60" class="t t-xs t-b t-m">cómo se usa</text>
+<text x="486" y="80" class="t t-xs t-b k-red">PROGRAMA: 8 INSTRUCCIONES DE 4 BYTES</text>
+<rect x="482" y="88" width="386" height="21" rx="3" class="caja"/>
+<text x="490" y="103" class="t t-s t-mono t-m">0x000</text>
+<text x="576" y="103" class="t t-s t-mono t-b">00000613</text>
+<text x="680" y="103" class="t t-s t-mono">addi a2, x0, 0</text>
+<rect x="482" y="112" width="386" height="21" rx="3" class="caja"/>
+<text x="490" y="127" class="t t-s t-mono t-m">0x004</text>
+<text x="576" y="127" class="t t-s t-mono t-b">00058C63</text>
+<text x="680" y="127" class="t t-s t-mono">beq a1, x0, fin</text>
+<rect x="482" y="136" width="386" height="21" rx="3" class="c-red"/>
+<text x="490" y="151" class="t t-s t-mono t-m">0x008</text>
+<text x="576" y="151" class="t t-s t-mono t-b">00052283</text>
+<text x="680" y="151" class="t t-s t-mono">lw t0, 0(a0)</text>
+<rect x="482" y="160" width="386" height="21" rx="3" class="caja"/>
+<text x="490" y="175" class="t t-s t-mono t-m">0x00C</text>
+<text x="576" y="175" class="t t-s t-mono t-b">00560633</text>
+<text x="680" y="175" class="t t-s t-mono">add a2, a2, t0</text>
+<rect x="482" y="184" width="386" height="21" rx="3" class="caja"/>
+<text x="490" y="199" class="t t-s t-mono t-m">0x010</text>
+<text x="576" y="199" class="t t-s t-mono t-b">00450513</text>
+<text x="680" y="199" class="t t-s t-mono">addi a0, a0, 4</text>
+<rect x="482" y="208" width="386" height="21" rx="3" class="caja"/>
+<text x="490" y="223" class="t t-s t-mono t-m">0x014</text>
+<text x="576" y="223" class="t t-s t-mono t-b">FFF58593</text>
+<text x="680" y="223" class="t t-s t-mono">addi a1, a1, -1</text>
+<rect x="482" y="232" width="386" height="21" rx="3" class="caja"/>
+<text x="490" y="247" class="t t-s t-mono t-m">0x018</text>
+<text x="576" y="247" class="t t-s t-mono t-b">FEDFF06F</text>
+<text x="680" y="247" class="t t-s t-mono">j bucle</text>
+<rect x="482" y="256" width="386" height="21" rx="3" class="caja"/>
+<text x="490" y="271" class="t t-s t-mono t-m">0x01C</text>
+<text x="576" y="271" class="t t-s t-mono t-b">00100073</text>
+<text x="680" y="271" class="t t-s t-mono">ebreak</text>
+<text x="675" y="300" class="t t-m" text-anchor="middle">⋮</text>
+<text x="486" y="318" class="t t-xs t-b k-enl">DATOS: LA LISTA, 5 PALABRAS DE 4 BYTES</text>
+<rect x="482" y="326" width="386" height="20" rx="3" class="c-enl"/>
+<text x="490" y="340" class="t t-s t-mono t-m">0x100</text>
+<text x="576" y="340" class="t t-s t-mono t-b">00000003</text>
+<text x="680" y="340" class="t t-s t-mono">lista[0] = 3</text>
+<rect x="482" y="348" width="386" height="20" rx="3" class="caja"/>
+<text x="490" y="362" class="t t-s t-mono t-m">0x104</text>
+<text x="576" y="362" class="t t-s t-mono t-b">00000007</text>
+<text x="680" y="362" class="t t-s t-mono">lista[1] = 7</text>
+<rect x="482" y="370" width="386" height="20" rx="3" class="caja"/>
+<text x="490" y="384" class="t t-s t-mono t-m">0x108</text>
+<text x="576" y="384" class="t t-s t-mono t-b">00000001</text>
+<text x="680" y="384" class="t t-s t-mono">lista[2] = 1</text>
+<rect x="482" y="392" width="386" height="20" rx="3" class="caja"/>
+<text x="490" y="406" class="t t-s t-mono t-m">0x10C</text>
+<text x="576" y="406" class="t t-s t-mono t-b">00000009</text>
+<text x="680" y="406" class="t t-s t-mono">lista[3] = 9</text>
+<rect x="482" y="414" width="386" height="20" rx="3" class="caja"/>
+<text x="490" y="428" class="t t-s t-mono t-m">0x110</text>
+<text x="576" y="428" class="t t-s t-mono t-b">00000005</text>
+<text x="680" y="428" class="t t-s t-mono">lista[4] = 5</text>
+<text x="20" y="380" class="t t-s">El PC señala la instrucción de 0x08 (resaltada);</text>
+<text x="20" y="398" class="t t-s">la carga lee la palabra de 0x100, el 3.</text>
+<text x="20" y="424" class="t t-s t-m">Instrucciones y datos son números en la</text>
+<text x="20" y="440" class="t t-s t-m">misma memoria: los separa cómo se usan.</text>
+</svg></div><figcaption><b>El programa de la lista dentro de una máquina de von Neumann.</b> A la izquierda, el procesador: la unidad de control con el <b>contador de programa</b> (<i>program counter</i>, PC), la ALU y los registros que usa el programa (<code>a0</code> con la dirección de la lista, <code>a1</code> con cuántos elementos quedan, <code>a2</code> con el total y <code>t0</code> para el número leído). A la derecha, una sola memoria. Arriba, desde la dirección 0x00, las ocho instrucciones del programa, cada una de 4 bytes; abajo, desde la 0x100, los cinco números de la lista. Para la memoria las dos zonas son iguales: números. El bus que las une lleva la dirección, el dato y el control.</figcaption></figure><div class="prose"><p>En el computador del curso el programa de la lista ocupa ocho palabras de memoria, desde la dirección 0x00 hasta la 0x1C, y la lista ocupa cinco palabras desde la 0x100. (El prefijo <code>0x</code> marca un número en <b>hexadecimal</b>, base 16; el <a href="02-representar-informacion.html">capítulo 2</a> lo explica.) Para la memoria no hay diferencia entre una zona y otra: la palabra 0x0C guarda el número <code>00560633</code>, que el procesador interpreta como la instrucción «suma <code>t0</code> al total», y la palabra 0x108 guarda el número 1, que el programa interpreta como un elemento de la lista. Lo que separa una instrucción de un dato es cómo se usa.</p><p>¿Cómo ejecuta el procesador lo que hay en memoria? Con un ciclo que repite sin parar. El <b>contador de programa</b> (PC) es un registro que guarda la dirección de la próxima instrucción. En cada vuelta, el procesador:</p><ol class="steps"><li><span><b>Busca</b> (<i>fetch</i>) la instrucción en la dirección que dice el PC.</span></li><li><span>La <b>decodifica</b> (<i>decode</i>): mira qué operación es y qué registros usa.</span></li><li><span>La <b>ejecuta</b> (<i>execute</i>): la ALU hace la cuenta.</span></li><li><span><b>Accede a la memoria</b> (<i>memory access</i>) si la instrucción lee o escribe un dato.</span></li><li><span><b>Escribe</b> el resultado en un registro (<i>write back</i>, escritura de vuelta), y el PC avanza a la siguiente instrucción, o salta a otra si la instrucción es un salto.</span></li></ol></div><figure class="fig fig-flujo" id="01-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 486" style="min-width:720px" role="img" aria-label="Diagrama de flujo del ciclo de instrucción para lw t0, 0(a0): 1, la unidad de control envía a la memoria la dirección 0x08 del PC; 2, la memoria devuelve la instrucción 00052283; 3, la unidad de control la decodifica como una carga con destino t0 y base a0; 4, el banco de registros entrega a0 = 0x100 a la ALU; 5, la ALU calcula 0x100 + 0; 6, la memoria lee la dirección 0x100 y entrega el 3; 7, se escribe t0 = 3 y el PC pasa a 0x0C. A la derecha, las fases buscar (IF), decodificar (ID), ejecutar (EX), memoria (MEM) y escribir (WB).">
+<defs><marker id="r01d3-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker></defs>
+<rect x="32" y="16" width="156" height="46" rx="8" class="caja"/>
+<text x="110" y="36" class="t t-b" text-anchor="middle">unidad de control</text>
+<text x="110" y="53" class="t t-s t-m" text-anchor="middle">con el PC</text>
+<line x1="110" y1="62" x2="110" y2="478" class="vida"/>
+<rect x="242" y="16" width="156" height="46" rx="8" class="caja"/>
+<text x="320" y="36" class="t t-b" text-anchor="middle">memoria</text>
+<text x="320" y="53" class="t t-s t-m" text-anchor="middle">programa y datos</text>
+<line x1="320" y1="62" x2="320" y2="478" class="vida"/>
+<rect x="432" y="16" width="156" height="46" rx="8" class="caja"/>
+<text x="510" y="36" class="t t-b" text-anchor="middle">banco de registros</text>
+<text x="510" y="53" class="t t-s t-m" text-anchor="middle">a0, t0…</text>
+<line x1="510" y1="62" x2="510" y2="478" class="vida"/>
+<rect x="602" y="16" width="156" height="46" rx="8" class="caja"/>
+<text x="680" y="36" class="t t-b" text-anchor="middle">ALU</text>
+<text x="680" y="53" class="t t-s t-m" text-anchor="middle">calcula</text>
+<line x1="680" y1="62" x2="680" y2="478" class="vida"/>
+<line x1="114" y1="104" x2="316" y2="104" class="ln s-red" style="stroke-width:2" marker-end="url(#r01d3-fl)"/>
+<text x="215.0" y="97" class="t t-s" text-anchor="middle">① dirección 0x08 (el PC)</text>
+<line x1="316" y1="146" x2="114" y2="146" class="ln s-red" style="stroke-width:2" marker-end="url(#r01d3-fl)"/>
+<text x="215.0" y="139" class="t t-s" text-anchor="middle">② la instrucción 00052283</text>
+<rect x="17.0" y="168" width="186" height="46" rx="6" class="c-red"/>
+<text x="110" y="187" class="t t-s" text-anchor="middle">③ decodifica: lw, carga;</text>
+<text x="110" y="205" class="t t-s" text-anchor="middle">destino t0, base a0, +0</text>
+<line x1="514" y1="248" x2="676" y2="248" class="ln s-red" style="stroke-width:2" marker-end="url(#r01d3-fl)"/>
+<text x="595.0" y="241" class="t t-s" text-anchor="middle">④ a0 = 0x100</text>
+<rect x="595.0" y="268" width="170" height="28" rx="6" class="c-red"/>
+<text x="680" y="287" class="t t-s" text-anchor="middle">⑤ 0x100 + 0 = 0x100</text>
+<line x1="676" y1="336" x2="324" y2="336" class="ln s-red" style="stroke-width:2" marker-end="url(#r01d3-fl)"/>
+<text x="500.0" y="329" class="t t-s" text-anchor="middle">⑥ lee la dirección 0x100</text>
+<line x1="324" y1="374" x2="506" y2="374" class="ln s-red" style="stroke-width:2" marker-end="url(#r01d3-fl)"/>
+<text x="415.0" y="367" class="t t-s" text-anchor="middle">el dato: 3</text>
+<rect x="435.0" y="394" width="150" height="28" rx="6" class="c-red"/>
+<text x="510" y="413" class="t t-s" text-anchor="middle">⑦ escribe t0 = 3</text>
+<rect x="17.0" y="430" width="186" height="28" rx="6" class="c-red"/>
+<text x="110" y="449" class="t t-s" text-anchor="middle">PC = 0x08 + 4 = 0x0C</text>
+<rect x="782" y="86" width="104" height="72" rx="6" class="c-tra"/>
+<text x="834" y="120.0" class="t t-xs t-b k-tra" text-anchor="middle">BUSCAR</text>
+<text x="834" y="136.0" class="t t-s t-mono" text-anchor="middle">IF</text>
+<rect x="782" y="162" width="104" height="66" rx="6" class="c-tra"/>
+<text x="834" y="193.0" class="t t-xs t-b k-tra" text-anchor="middle">DECODIFICAR</text>
+<text x="834" y="209.0" class="t t-s t-mono" text-anchor="middle">ID</text>
+<rect x="782" y="232" width="104" height="78" rx="6" class="c-tra"/>
+<text x="834" y="269.0" class="t t-xs t-b k-tra" text-anchor="middle">EJECUTAR</text>
+<text x="834" y="285.0" class="t t-s t-mono" text-anchor="middle">EX</text>
+<rect x="782" y="314" width="104" height="72" rx="6" class="c-tra"/>
+<text x="834" y="348.0" class="t t-xs t-b k-tra" text-anchor="middle">MEMORIA</text>
+<text x="834" y="364.0" class="t t-s t-mono" text-anchor="middle">MEM</text>
+<rect x="782" y="390" width="104" height="78" rx="6" class="c-tra"/>
+<text x="834" y="427.0" class="t t-xs t-b k-tra" text-anchor="middle">ESCRIBIR</text>
+<text x="834" y="443.0" class="t t-s t-mono" text-anchor="middle">WB</text>
+</svg></div><figcaption><b>El ciclo de instrucción, con <code>lw t0, 0(a0)</code>.</b> Cuatro participantes: la unidad de control con el PC, la memoria, el banco de registros y la ALU. ① El PC, en 0x08, pide esa palabra a la memoria. ② La memoria devuelve <code>00052283</code>. ③ La unidad de control la decodifica: es una carga, el destino es <code>t0</code> y la dirección se calcula con <code>a0</code>. ④ El banco de registros entrega <code>a0</code> = 0x100. ⑤ La ALU suma 0x100 + 0. ⑥ La memoria devuelve lo que hay en 0x100: el 3, primer elemento de la lista. ⑦ El 3 se escribe en <code>t0</code> y el PC pasa a 0x0C. A la derecha, las cinco fases, con las siglas inglesas que el capítulo 8 usará: IF (<i>instruction fetch</i>, búsqueda), ID (<i>instruction decode</i>, decodificación), EX (<i>execute</i>, ejecución), MEM (<i>memory access</i>, acceso a memoria) y WB (<i>write back</i>, escritura).</figcaption></figure><div class="prose"><p>El programa de la lista, ejecutado completo con cinco números, hace dar a este ciclo <b>33 vueltas</b>: 33 instrucciones, contando la última, que detiene la máquina. El <a href="08-ruta-de-datos.html">capítulo 8</a> construye el circuito que da esas vueltas, y el <a href="09-segmentacion.html">capítulo 9</a> lo convierte en una línea de montaje.</p><p>El diseño de von Neumann tiene un precio que se paga hasta hoy. Instrucciones y datos pasan por el mismo camino entre el procesador y la memoria, y ese camino es mucho más lento que el procesador. John Backus lo llamó en 1977 el <b>cuello de botella de von Neumann</b> (<i>von Neumann bottleneck</i>). Las cachés, que separan una para instrucciones y otra para datos, son la respuesta moderna, y la <a href="11-jerarquia-de-memoria.html">parte 3</a> del curso las estudia.</p></div></section>
+<section><h2>Las capas de abstracción: de la app al lenguaje, al ensamblador, a la microarquitectura y al transistor</h2><div class="prose"><p>Nadie diseña un computador pensando en mil millones de transistores a la vez, ni escribe una hoja de cálculo pensando en electrones. Se trabaja por <b>capas de abstracción</b> (<i>abstraction layers</i>): cada capa ofrece a la de arriba un conjunto de operaciones y esconde cómo las cumple con la de abajo. Quien programa en Python no necesita saber cómo se suma en binario; quien diseña el sumador no necesita saber qué programa lo usa.</p></div><figure class="fig fig-capas" id="01-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 532" style="min-width:760px" role="img" aria-label="Las capas de abstracción con la línea total += x en cada una: aplicación; lenguaje de alto nivel, total += x; código de bytes de Python, LOAD_NAME total, LOAD_NAME x, BINARY_OP +=, STORE_NAME total; ISA en ensamblador, add a2, a2, t0; código de máquina, 00560633 en hexadecimal; microarquitectura, los registros a2 y t0 entran a la ALU con el control 0010 de suma; circuitos lógicos, un sumador de 32 bits; transistores. A la derecha, el capítulo o curso donde se estudia cada capa.">
+<text x="20" y="22" class="t t-xs t-b t-m">CAPA</text>
+<text x="236" y="22" class="t t-xs t-b t-m">LA LÍNEA total += x EN ESTA CAPA</text>
+<text x="880" y="22" class="t t-xs t-b t-m" text-anchor="end">DÓNDE SE ESTUDIA</text>
+<rect x="20" y="32" width="860" height="52" rx="8" class="c-apl"/>
+<text x="34" y="54" class="t t-b k-apl">aplicación</text>
+<text x="34" y="72" class="t t-s t-m">lo que usa la gente</text>
+<text x="236" y="63" class="t">una hoja de cálculo suma una columna</text>
+<text x="866" y="63" class="t t-s" text-anchor="end">fuera del curso</text>
+<rect x="20" y="92" width="860" height="52" rx="8" class="c-apl"/>
+<text x="34" y="114" class="t t-b k-apl">lenguaje de alto nivel</text>
+<text x="34" y="132" class="t t-s t-m">Python</text>
+<text x="236" y="123" class="t t-mono">total += x</text>
+<text x="866" y="123" class="t t-s" text-anchor="end">Fundamentos de programación</text>
+<rect x="20" y="152" width="860" height="52" rx="8" class="c-tra"/>
+<text x="34" y="174" class="t t-b k-tra">código de bytes</text>
+<text x="34" y="192" class="t t-s t-m">la máquina virtual de Python</text>
+<text x="236" y="183" class="t t-s t-mono">LOAD_NAME total · LOAD_NAME x · BINARY_OP += · STORE_NAME total</text>
+<text x="866" y="183" class="t t-s" text-anchor="end">Compiladores</text>
+<rect x="20" y="212" width="860" height="52" rx="8" class="c-red"/>
+<text x="34" y="234" class="t t-b k-red">ISA: ensamblador</text>
+<text x="34" y="252" class="t t-s t-m">el contrato (RV32I)</text>
+<text x="236" y="243" class="t t-mono">add a2, a2, t0</text>
+<text x="866" y="243" class="t t-s" text-anchor="end">capítulos 6 y 7</text>
+<rect x="20" y="272" width="860" height="52" rx="8" class="c-red"/>
+<text x="34" y="294" class="t t-b k-red">código de máquina</text>
+<text x="34" y="312" class="t t-s t-m">32 bits en la dirección 0x0C</text>
+<text x="236" y="303" class="t t-mono">0000000 00101 01100 000 01100 0110011 = 00560633</text>
+<text x="866" y="303" class="t t-s" text-anchor="end">capítulos 2 y 6</text>
+<rect x="20" y="332" width="860" height="52" rx="8" class="c-enl"/>
+<text x="34" y="354" class="t t-b k-enl">microarquitectura</text>
+<text x="34" y="372" class="t t-s t-m">la implementación</text>
+<text x="236" y="363" class="t">registros a2 y t0 → ALU (control 0010: suma) → a2</text>
+<text x="866" y="363" class="t t-s" text-anchor="end">capítulos 8 a 12</text>
+<rect x="20" y="392" width="860" height="52" rx="8" class="c-fis"/>
+<text x="34" y="414" class="t t-b k-fis">circuitos lógicos</text>
+<text x="34" y="432" class="t t-s t-m">compuertas</text>
+<text x="236" y="423" class="t">un sumador de 32 bits hecho de compuertas</text>
+<text x="866" y="423" class="t t-s" text-anchor="end">capítulos 3 a 5</text>
+<rect x="20" y="452" width="860" height="52" rx="8" class="c-fis"/>
+<text x="34" y="474" class="t t-b k-fis">transistores</text>
+<text x="34" y="492" class="t t-s t-m">interruptores</text>
+<text x="236" y="483" class="t">cada compuerta: unos pocos transistores que conducen o no</text>
+<text x="866" y="483" class="t t-s" text-anchor="end">capítulo 3</text>
+<text x="20" y="522" class="t t-s t-m">Cada capa ofrece un contrato a la de arriba y esconde cómo lo cumple con la de abajo.</text>
+</svg></div><figcaption><b>La línea <code>total += x</code> en cada capa.</b> De arriba abajo: la aplicación (una hoja de cálculo que suma una columna); el lenguaje de alto nivel (<code>total += x</code>); el código de bytes de Python (cuatro instrucciones de una máquina virtual); la arquitectura del conjunto de instrucciones (<code>add a2, a2, t0</code>) y su código de máquina (<code>00560633</code>, 32 bits); la microarquitectura (el banco de registros, la ALU con la operación suma y el camino de vuelta); los circuitos lógicos (un sumador hecho de compuertas), y los transistores. A la derecha, el capítulo del curso donde se estudia cada capa.</figcaption></figure><div class="prose"><p>Sigue la línea <code>total += x</code> hacia abajo.</p><p><b>Lenguaje de alto nivel.</b> En Python, <code>total += x</code> dice qué se quiere sin decir dónde están los números ni cómo se suman. Es la capa donde trabaja la mayoría de quienes programan.</p><p><b>Código de bytes.</b> Python no le habla al procesador directamente. CPython, el intérprete que se descarga de python.org, traduce primero el programa a <b>código de bytes</b> (<i>bytecode</i>), las instrucciones de una máquina virtual inventada para Python. <code>total += x</code> se vuelve cuatro: cargar <code>total</code>, cargar <code>x</code>, sumar y guardar en <code>total</code>. Después, un programa escrito en C y ya traducido a código de máquina, el intérprete, ejecuta esas instrucciones una por una.</p><p><b>Arquitectura del conjunto de instrucciones.</b> Un compilador de un lenguaje como C traduciría la misma suma, en cambio, a una instrucción del procesador: <code>add a2, a2, t0</code>, «suma los registros <code>a2</code> y <code>t0</code> y deja el resultado en <code>a2</code>». Esa forma escrita para personas es el <b>lenguaje ensamblador</b> (<i>assembly language</i>), y el conjunto de instrucciones que un procesador entiende es su <b>ISA</b> (<i>Instruction Set Architecture</i>, arquitectura del conjunto de instrucciones). El curso usa <b>RV32I</b>, la base de 32 bits de <b>RISC-V</b>, una ISA abierta de tipo RISC (<i>Reduced Instruction Set Computer</i>, computador con conjunto de instrucciones reducido: pocas instrucciones, simples y del mismo tamaño) que nació en la Universidad de California en Berkeley en 2010.</p><p><b>Código de máquina.</b> El ensamblador convierte cada instrucción en un número de 32 bits: <code>add a2, a2, t0</code> es <code>00560633</code> en hexadecimal, y en binario <code>0000000 00101 01100 000 01100 0110011</code>. Cada grupo de bits es un campo: qué operación, qué registros. Es lo que de verdad está en la memoria, en la dirección 0x0C.</p><p><b>Microarquitectura.</b> El procesador lee esos bits y enciende los caminos que hacen falta: saca <code>a2</code> y <code>t0</code> del banco de registros, le dice a la ALU que sume (con el código de control <code>0010</code>, el de la suma en la ALU del curso) y escribe el resultado de vuelta en <code>a2</code>.</p><p><b>Circuitos lógicos y transistores.</b> La ALU suma con un sumador de 32 bits, hecho de compuertas lógicas, y cada compuerta, de unos pocos transistores que funcionan como interruptores. Ahí termina la bajada: un transistor deja pasar la corriente o no, y eso es un 1 o un 0.</p></div><div class="lab" id="01-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Baja de capa: una línea de Python vista como código de bytes, como ensamblador y como bits</h3></div><p class="hint">Toca una línea del programa de Python y mira qué instrucciones de código de bytes y de ensamblador RV32I le corresponden. Después toca una instrucción de ensamblador para ver sus 32 bits partidos en campos, cada uno con su color y su significado. Cambia entre binario y hexadecimal. ¿Qué línea de Python produce más instrucciones de máquina? ¿Dónde aparece el −1 de <code>addi a1, a1, -1</code> en los bits?</p><style>
+[id="01-lab-2"] .r01b-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+[id="01-lab-2"] .r01b-col{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px;display:grid;gap:3px;align-content:start;min-width:0}
+[id="01-lab-2"] .r01b-rot{font:700 .68rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+[id="01-lab-2"] .r01b-it{display:block;width:100%;text-align:left;font:500 .78rem/1.35 var(--f-mono);background:transparent;color:var(--ink);border:1px solid transparent;border-radius:6px;padding:3px 6px;cursor:pointer;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+[id="01-lab-2"] .r01b-it:hover{border-color:var(--line)}
+[id="01-lab-2"] .r01b-it.on{background:var(--accent-soft);border-color:var(--accent)}
+[id="01-lab-2"] .r01b-it.sel{background:var(--accent);color:var(--card);border-color:var(--accent)}
+[id="01-lab-2"] .r01b-it .n{color:var(--muted)}
+[id="01-lab-2"] .r01b-it.sel .n{color:var(--card)}
+[id="01-lab-2"] .r01b-it.gris{opacity:.55}
+[id="01-lab-2"] .r01b-bits{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+[id="01-lab-2"] .r01b-campo{border:1.5px solid var(--cc);background:var(--cs);border-radius:8px;padding:4px 7px;display:grid;gap:1px;min-width:0}
+[id="01-lab-2"] .r01b-campo b{font:700 .95rem var(--f-mono);letter-spacing:.06em;color:var(--ink);word-break:break-all}
+[id="01-lab-2"] .r01b-campo span{font:600 .66rem var(--f-display);text-transform:uppercase;letter-spacing:.06em;color:var(--cc)}
+[id="01-lab-2"] .r01b-campo small{font:500 .72rem var(--f-display);color:var(--ink)}
+[id="01-lab-2"] .r01b-pal{font:600 .9rem var(--f-mono);margin:6px 0 0}
+</style>
+<div class="r01b-cols">
+  <div class="r01b-col"><p class="r01b-rot">Python</p><div id="r01b-py"></div></div>
+  <div class="r01b-col"><p class="r01b-rot">Código de bytes (CPython 3.12)</p><div id="r01b-bc"></div></div>
+  <div class="r01b-col"><p class="r01b-rot">Ensamblador RV32I (dirección · veces)</p><div id="r01b-as"></div></div>
+</div>
+<div class="btns" role="group" aria-label="Cómo mostrar los bits">
+  <button type="button" id="r01b-bin" aria-pressed="true">Binario, por campos</button><button type="button" id="r01b-hex" aria-pressed="false">Hexadecimal</button>
+</div>
+<p class="r01b-pal" id="r01b-pal"></p>
+<div class="r01b-bits" id="r01b-bits" aria-label="Los 32 bits de la instrucción elegida"></div>
+<div class="readout texto" id="r01b-out" aria-live="polite"></div></div><div class="prose"><p>Dos detalles de la bajada merecen atención. El primero: el ensamblador del curso no es lo que hace CPython. CPython interpreta el código de bytes, y cada instrucción de bytes le cuesta al procesador decenas de instrucciones de máquina. La traducción directa a RV32I es la que haría un compilador; por eso Python es cómodo y C es rápido, y las dos formas de llegar a la máquina, compilar e interpretar, se estudian en <a href="https://aaramirez.github.io/compiladores/temario.html" target="_blank" rel="noopener">Compiladores</a>.</p><p>El segundo: entre la aplicación y el procesador hay otra capa que la figura deja al costado, el <b>sistema operativo</b> (<i>operating system</i>), que reparte el procesador y la memoria entre los programas y habla con los dispositivos. El hardware le da las herramientas para hacerlo (capítulo 13), y el resto está en <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira el código de bytes del programa de la lista</h3></div><p>Vas a guardar el programa de la lista en un archivo y a pedirle a Python que muestre su código de bytes con el módulo <code>dis</code>, que viene incluido. Necesitas Python 3 instalado.</p><ol class="steps"><li><span>En una carpeta cualquiera, guarda estas líneas como <code>lista.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">lista = [3, 7, 1, 9, 5]</span>
+<span class="ln">total = 0</span>
+<span class="ln">for x in lista:</span>
+<span class="ln">    total += x        # total = 25</span>
+<span class="ln">print(total)</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>En una terminal abierta en esa carpeta, ejecútalo y después desensámblalo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python lista.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m dis lista.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 lista.py</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m dis lista.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> el programa imprime 25. En el código de bytes, el número de la izquierda es la línea de Python de la que sale cada instrucción. Busca la línea 4: son las cuatro instrucciones de <code>total += x</code>, <code>LOAD_NAME</code> (total), <code>LOAD_NAME</code> (x), <code>BINARY_OP</code> con <code>+=</code> y <code>STORE_NAME</code> (total), más el <code>JUMP_BACKWARD</code> que vuelve al <code>for</code> (a <code>FOR_ITER</code>); el laboratorio cuenta las cinco. La segunda columna es la posición de cada instrucción en bytes. Con otra versión de Python los nombres pueden cambiar (estos son los de 3.12): el código de bytes no es un contrato público, la ISA sí. Desde Python 3.13, <code>dis</code> muestra etiquetas de salto en lugar de posiciones; para verlas, agrega <code>--show-offsets</code> (<code>python -m dis --show-offsets lista.py</code>).</p></div></section>
+<section><h2>Arquitectura frente a microarquitectura: el contrato y la implementación</h2><div class="prose"><p>En 1964, IBM presentó el System/360, una familia de computadoras de tamaños y precios muy distintos que podían ejecutar <b>los mismos programas</b>. Para lograrlo, Gene Amdahl, Gerrit Blaauw y Frederick Brooks separaron dos cosas que hasta entonces iban juntas, y llamaron <b>arquitectura</b> a la primera: lo que el programador ve.</p><ul><li>La <b>arquitectura</b>, o ISA, es el <b>contrato</b>: qué instrucciones hay, qué hace cada una, cuántos registros, cómo se codifican, cómo se direcciona la memoria. Un programa escrito para una ISA funciona en cualquier procesador que la cumpla.</li><li>La <b>microarquitectura</b> (<i>microarchitecture</i>) es la <b>implementación</b>: cuántas etapas tiene la línea de montaje, cuántas instrucciones se ejecutan a la vez, de qué tamaño es la caché, cómo se predicen los saltos. Dos procesadores con la misma ISA pueden tener microarquitecturas muy distintas, y uno puede ser diez veces más rápido que el otro.</li></ul></div><div class="analogia"><b>Imagínalo así</b><p>Un enchufe es un contrato: la forma de las patas, el voltaje y la frecuencia. Cualquier aparato que lo cumpla funciona en cualquier pared, y a nadie le importa si la electricidad viene de una represa o de paneles solares. La ISA es el enchufe; la microarquitectura es la central.</p></div><div class="prose"><p>Hoy hay tres familias de ISA que importan. <b>x86-64</b>, la de casi todos los computadores de escritorio y los servidores, la implementan Intel (sus procesadores Core y Xeon) y AMD (los Ryzen y EPYC, de la microarquitectura Zen). <b>ARM</b> de 64 bits (ARMv8-A y ARMv9-A), la de casi todos los teléfonos, la implementan Apple en sus chips de la serie M y A, Qualcomm en los Snapdragon y la propia Arm en sus diseños Cortex. Y <b>RISC-V</b>, abierta y sin licencias, la implementan empresas como SiFive y cada vez más microcontroladores y aceleradores. El computador del curso también la implementa: su contrato es RV32I, y su microarquitectura cambia del capítulo 8 al 9 y al 12 sin que el programa de la lista cambie un solo bit.</p></div><figure class="fig fig-comparacion" id="01-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 384" style="min-width:740px" role="img" aria-label="Arquitectura frente a microarquitectura: arriba, tres ISA, x86-64, ARM de 64 bits y RISC-V, más RV32I, la del computador del curso; debajo de cada una, implementaciones distintas: Intel Core y Xeon, AMD Ryzen y EPYC, Intel Atom; chips M y A de Apple, Qualcomm Snapdragon, Arm Cortex y Neoverse; SiFive, microcontroladores y aceleradores; y el procesador del curso de un ciclo, segmentado y con caché.">
+<text x="20" y="64" class="t t-xs t-b k-red">ARQUITECTURA</text>
+<text x="20" y="82" class="t t-s">(ISA): el contrato</text>
+<text x="20" y="182" class="t t-xs t-b k-enl">MICRO-</text>
+<text x="20" y="198" class="t t-xs t-b k-enl">ARQUITECTURA:</text>
+<text x="20" y="216" class="t t-s">la implementación</text>
+<line x1="20" y1="128" x2="880" y2="128" class="ln ln-d"/>
+<text x="20" y="122" class="t t-s t-m">↑ lo ve el programa</text>
+<text x="20" y="144" class="t t-s t-m">↓ lo ve quien diseña el chip</text>
+<rect x="196" y="40" width="160" height="60" rx="8" class="c-red"/>
+<text x="276" y="66" class="t t-b t-mono" text-anchor="middle">x86-64</text>
+<text x="276" y="86" class="t t-s" text-anchor="middle">Intel y AMD</text>
+<path d="M276 100V164" class="ln"/>
+<rect x="196" y="164" width="160" height="46" rx="6" class="c-enl"/>
+<text x="276" y="192" class="t t-s" text-anchor="middle">Intel Core y Xeon</text>
+
+<rect x="196" y="226" width="160" height="46" rx="6" class="c-enl"/>
+<text x="276" y="254" class="t t-s" text-anchor="middle">AMD Ryzen y EPYC (Zen)</text>
+
+<rect x="196" y="288" width="160" height="46" rx="6" class="c-enl"/>
+<text x="276" y="316" class="t t-s" text-anchor="middle">Intel Atom (núcleos chicos)</text>
+<path d="M276 210V226M276 272V288" class="ln"/>
+<rect x="368" y="40" width="160" height="60" rx="8" class="c-red"/>
+<text x="448" y="66" class="t t-b t-mono" text-anchor="middle">ARM de 64 bits</text>
+<text x="448" y="86" class="t t-s" text-anchor="middle">ARMv8-A y ARMv9-A</text>
+<path d="M448 100V164" class="ln"/>
+<rect x="368" y="164" width="160" height="46" rx="6" class="c-enl"/>
+<text x="448" y="192" class="t t-s" text-anchor="middle">Apple, chips M y A</text>
+
+<rect x="368" y="226" width="160" height="46" rx="6" class="c-enl"/>
+<text x="448" y="254" class="t t-s" text-anchor="middle">Qualcomm Snapdragon</text>
+
+<rect x="368" y="288" width="160" height="46" rx="6" class="c-enl"/>
+<text x="448" y="316" class="t t-s" text-anchor="middle">Arm Cortex y Neoverse</text>
+<path d="M448 210V226M448 272V288" class="ln"/>
+<rect x="540" y="40" width="160" height="60" rx="8" class="c-red"/>
+<text x="620" y="66" class="t t-b t-mono" text-anchor="middle">RISC-V</text>
+<text x="620" y="86" class="t t-s" text-anchor="middle">abierta, desde 2010</text>
+<path d="M620 100V164" class="ln"/>
+<rect x="540" y="164" width="160" height="46" rx="6" class="c-enl"/>
+<text x="620" y="192" class="t t-s" text-anchor="middle">SiFive</text>
+
+<rect x="540" y="226" width="160" height="46" rx="6" class="c-enl"/>
+<text x="620" y="254" class="t t-s" text-anchor="middle">microcontroladores</text>
+
+<rect x="540" y="288" width="160" height="46" rx="6" class="c-enl"/>
+<text x="620" y="316" class="t t-s" text-anchor="middle">núcleos de aceleradores</text>
+<path d="M620 210V226M620 272V288" class="ln"/>
+<rect x="712" y="40" width="160" height="60" rx="8" class="c-red"/>
+<text x="792" y="66" class="t t-b t-mono" text-anchor="middle">RV32I</text>
+<text x="792" y="86" class="t t-s" text-anchor="middle">el computador del curso</text>
+<path d="M792 100V164" class="ln"/>
+<rect x="712" y="164" width="160" height="46" rx="6" class="c-enl"/>
+<text x="792" y="192" class="t t-s" text-anchor="middle">de un ciclo (cap. 8)</text>
+
+<rect x="712" y="226" width="160" height="46" rx="6" class="c-enl"/>
+<text x="792" y="254" class="t t-s" text-anchor="middle">segmentado (cap. 9)</text>
+
+<rect x="712" y="288" width="160" height="46" rx="6" class="c-enl"/>
+<text x="792" y="316" class="t t-s" text-anchor="middle">con caché (cap. 12)</text>
+<path d="M792 210V226M792 272V288" class="ln"/>
+<line x1="702" y1="30" x2="702" y2="346" class="ln ln-d"/>
+<text x="20" y="372" class="t t-s t-m">El mismo programa corre en todos los procesadores de una columna; para pasar de una columna a otra hay que traducirlo.</text>
+</svg></div><figcaption><b>Tres contratos, muchas implementaciones.</b> Arriba, en azul, tres ISA: x86-64, ARM de 64 bits y RISC-V. Debajo de cada una, procesadores reales que la cumplen, con microarquitecturas distintas. A la derecha, el computador del curso: un solo contrato, RV32I, y tres implementaciones que el curso construye, de un ciclo (capítulo 8), segmentada (capítulo 9) y con caché (capítulo 12). Una línea separa lo que ve el programa, arriba, de lo que solo ve quien diseña el chip, abajo.</figcaption></figure><div class="prose"><p>La separación funciona en los dos sentidos. Un programa compilado para x86-64 en 2005 todavía corre en un procesador de 2026, mucho más rápido y con otra microarquitectura. Y cuando Apple pasó sus Mac de x86-64 a ARM, en 2020, tuvo que traducir los programas viejos, porque cambiar de ISA rompe el contrato. El <a href="06-conjunto-de-instrucciones.html">capítulo 6</a> estudia la ISA a fondo, y los <a href="08-ruta-de-datos.html">capítulos 8 a 10</a>, la microarquitectura.</p></div></section>
+<section><h2>Historia breve: ENIAC, el transistor, el circuito integrado, el microprocesador 4004 y la ley de Moore</h2><div class="prose"><p><b>ENIAC (1945).</b> La ENIAC, de la Universidad de Pensilvania, fue terminada a fines de 1945 y presentada en febrero de 1946. Tenía unos 17.500 tubos de vacío, pesaba unas 30 toneladas y hacía 5.000 sumas por segundo. La programaban, recableándola, seis matemáticas: Kay McNulty, Betty Jennings, Betty Snyder, Marlyn Wescoff, Fran Bilas y Ruth Lichterman. Los tubos de vacío funcionaban como interruptores, pero eran grandes, calientes y se quemaban seguido.</p><p><b>El transistor (1947).</b> En diciembre de 1947, John Bardeen y Walter Brattain, del grupo de William Shockley en los Laboratorios Bell, mostraron el primer <b>transistor</b> (<i>transistor</i>), un interruptor de material semiconductor, sin vacío ni filamento. Los tres recibieron el premio Nobel de Física en 1956. El transistor que se usa hoy, el transistor MOS o <b>MOSFET</b> (<i>metal-oxide-semiconductor field-effect transistor</i>, transistor de efecto de campo de metal, óxido y semiconductor), es de 1959, también de los Laboratorios Bell. El capítulo 3 lo abre.</p><p><b>El circuito integrado (1958).</b> En 1958, Jack Kilby, en Texas Instruments, fabricó varios componentes en un solo trozo de semiconductor: el <b>circuito integrado</b> (<i>integrated circuit</i>). En 1959, Robert Noyce, en Fairchild, lo hizo en silicio y plano, de una forma que se podía fabricar en serie. Desde entonces los transistores se «imprimen» por miles de millones, con luz, sobre obleas de silicio.</p><p><b>El microprocesador (1971).</b> En noviembre de 1971, Intel puso a la venta el <b>4004</b>, el primer <b>microprocesador</b> (<i>microprocessor</i>) comercial: un procesador completo en un solo chip, de 4 bits, con unos 2.300 transistores y un reloj de 740 kHz. Lo diseñaron Federico Faggin, Ted Hoff, Stanley Mazor y Masatoshi Shima para una calculadora de la empresa japonesa Busicom.</p><p><b>La ley de Moore (1965).</b> En 1965, Gordon Moore, que después fundaría Intel con Noyce, observó en la revista <i>Electronics</i> que el número de componentes que convenía poner en un chip se duplicaba cada año, y predijo que seguiría así por una década. En 1975 corrigió el ritmo a cada dos años. No es una ley de la naturaleza, sino una tendencia que la industria convirtió en meta, y se cumplió por medio siglo: de los 2.300 transistores del 4004 a los 134.000 millones del Apple M2 Ultra, de 2023, hay un factor de casi 60 millones, unas 26 duplicaciones en 52 años.</p></div><figure class="fig fig-comparacion" id="01-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 432" style="min-width:700px" role="img" aria-label="La ley de Moore: número de transistores por chip en escala logarítmica entre 1970 y 2025. Intel 4004 de 1971 con 2.300, 8086 de 1978 con 29.000, 80386 de 1985 con 275.000, 80486 de 1989 con 1,2 millones, Pentium de 1993 con 3,1 millones, Pentium 4 de 2000 con 42 millones, Apple M1 de 2020 con 16.000 millones y Apple M2 Ultra de 2023 con 134.000 millones, junto a una línea que se duplica cada dos años desde el 4004.">
+<line x1="110" y1="400.0" x2="860" y2="400.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="404.0" class="t t-s t-m" text-anchor="end">mil</text>
+<line x1="110" y1="360.0" x2="860" y2="360.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="364.0" class="t t-s t-m" text-anchor="end">10 mil</text>
+<line x1="110" y1="320.0" x2="860" y2="320.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="324.0" class="t t-s t-m" text-anchor="end">100 mil</text>
+<line x1="110" y1="280.0" x2="860" y2="280.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="284.0" class="t t-s t-m" text-anchor="end">1 millón</text>
+<line x1="110" y1="240.0" x2="860" y2="240.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="244.0" class="t t-s t-m" text-anchor="end">10 millones</text>
+<line x1="110" y1="200.0" x2="860" y2="200.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="204.0" class="t t-s t-m" text-anchor="end">100 millones</text>
+<line x1="110" y1="160.0" x2="860" y2="160.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="164.0" class="t t-s t-m" text-anchor="end">mil millones</text>
+<line x1="110" y1="120.0" x2="860" y2="120.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="124.0" class="t t-s t-m" text-anchor="end">10.000 millones</text>
+<line x1="110" y1="80.0" x2="860" y2="80.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="84.0" class="t t-s t-m" text-anchor="end">100.000 millones</text>
+<line x1="110" y1="40.0" x2="860" y2="40.0" class="ln" style="stroke:var(--line);stroke-width:1"/>
+<text x="102" y="44.0" class="t t-s t-m" text-anchor="end">1 billón</text>
+<line x1="110.0" y1="400" x2="110.0" y2="405" class="ln"/>
+<text x="110.0" y="420" class="t t-s t-m" text-anchor="middle">1970</text>
+<line x1="246.4" y1="400" x2="246.4" y2="405" class="ln"/>
+<text x="246.36363636363637" y="420" class="t t-s t-m" text-anchor="middle">1980</text>
+<line x1="382.7" y1="400" x2="382.7" y2="405" class="ln"/>
+<text x="382.72727272727275" y="420" class="t t-s t-m" text-anchor="middle">1990</text>
+<line x1="519.1" y1="400" x2="519.1" y2="405" class="ln"/>
+<text x="519.090909090909" y="420" class="t t-s t-m" text-anchor="middle">2000</text>
+<line x1="655.5" y1="400" x2="655.5" y2="405" class="ln"/>
+<text x="655.4545454545455" y="420" class="t t-s t-m" text-anchor="middle">2010</text>
+<line x1="791.8" y1="400" x2="791.8" y2="405" class="ln"/>
+<text x="791.8181818181818" y="420" class="t t-s t-m" text-anchor="middle">2020</text>
+<polyline points="123.6,385.5 860.0,60.4" class="ln ln-d s-warm" style="stroke-width:1.6"/>
+<text x="560.0" y="178.87168933434833" class="t t-s k-warm" text-anchor="end">× 2 cada dos años</text>
+<circle cx="123.6" cy="385.5" r="5" class="c-red"/>
+<text x="132.63636363636363" y="389.5308865592963" class="t t-s" text-anchor="start">4004 (1971): 2.300</text>
+<circle cx="219.1" cy="341.5" r="5" class="c-red"/>
+<text x="228.09090909090907" y="345.50408008404173" class="t t-s" text-anchor="start">8086 (1978): 29.000</text>
+<circle cx="314.5" cy="302.4" r="5" class="c-red"/>
+<text x="323.5454545454545" y="306.42669224678946" class="t t-s" text-anchor="start">80386 (1985): 275.000</text>
+<circle cx="369.1" cy="276.8" r="5" class="c-red"/>
+<text x="378.0909090909091" y="280.832750158095" class="t t-s" text-anchor="start">80486 (1989): 1,2 millones</text>
+<circle cx="423.6" cy="260.3" r="5" class="c-red"/>
+<text x="432.6363636363636" y="264.3455322466291" class="t t-s" text-anchor="start">Pentium (1993): 3,1 millones</text>
+<circle cx="519.1" cy="215.1" r="5" class="c-red"/>
+<text x="528.090909090909" y="219.07002838408397" class="t t-s" text-anchor="start">Pentium 4 (2000): 42 millones</text>
+<circle cx="791.8" cy="111.8" r="5" class="c-red"/>
+<text x="782.8181818181818" y="131.835200693763" class="t t-s" text-anchor="end">Apple M1 (2020): 16.000 millones</text>
+<circle cx="832.7" cy="74.9" r="5" class="c-red"/>
+<text x="823.7272727272727" y="78.91580806540765" class="t t-s" text-anchor="end">M2 Ultra (2023): 134.000 millones</text>
+<text x="20" y="26" class="t t-xs t-b t-m">TRANSISTORES POR CHIP (ESCALA LOGARÍTMICA)</text>
+</svg></div><figcaption><b>La ley de Moore en ocho procesadores.</b> El eje horizontal son los años, de 1970 a 2025, y el vertical, el número de transistores en <b>escala logarítmica</b>: cada línea horizontal es diez veces la anterior. Los puntos son el Intel 4004 (1971), el 8086 (1978), el 80386 (1985), el 80486 (1989), el Pentium (1993), el Pentium 4 (2000), el Apple M1 (2020) y el Apple M2 Ultra (2023). La línea punteada duplica cada dos años desde el 4004: los puntos la siguen de cerca durante cincuenta años.</figcaption></figure><div class="prose"><p>Durante décadas, más transistores trajeron también más velocidad: los relojes subieron de kilohercios a megahercios y a gigahercios. Hacia 2005 la frecuencia dejó de subir, por el calor, y los transistores de sobra se usaron para poner varios núcleos en un chip. Por qué pasó eso es el tema del <a href="14-multinucleo-y-energia.html">capítulo 14</a>.</p></div></section>
+<section><h2>Leer la ficha técnica de un equipo: núcleos, gigahercios, caché, RAM y SSD</h2><div class="prose"><p>Con estas piezas ya se puede leer la ficha de un portátil. Una típica dice algo así: «Procesador de 8 núcleos (4 de rendimiento y 4 de eficiencia), hasta 4,5 GHz, 16 MB de caché; 16 GB de RAM DDR5; SSD NVMe de 512 GB». Cada dato es una pieza de la figura del principio.</p><ul><li><b>Núcleos e hilos.</b> Cada núcleo ejecuta un programa por su cuenta. Muchos procesadores muestran dos <b>hilos</b> (<i>threads</i>) por núcleo, porque un núcleo puede alternar entre dos programas para no quedarse quieto mientras espera a la memoria (capítulo 10). Los diseños híbridos mezclan núcleos grandes y rápidos con núcleos pequeños que gastan poca energía (capítulo 14).</li><li><b>Gigahercios.</b> La <b>frecuencia de reloj</b> (<i>clock rate</i>) dice cuántos pulsos da el reloj del procesador por segundo: 4,5 GHz son 4.500 millones. No dice cuántas instrucciones hace: eso depende también de la microarquitectura, y el capítulo 8 lo convierte en una ecuación. Por eso un procesador de 3 GHz puede ganarle a uno de 4 GHz. El «hasta» importa: es la frecuencia máxima por un rato, con pocos núcleos trabajando.</li><li><b>Caché.</b> Los megabytes que anuncia la ficha suelen ser la caché más grande, la de nivel 3, que comparten los núcleos; cada núcleo tiene además las suyas, más pequeñas y rápidas (capítulos 11 y 12).</li><li><b>RAM.</b> Cuántos gigabytes de memoria principal hay y de qué generación: <b>DDR</b> (<i>Double Data Rate</i>, doble tasa de datos) 4 o 5. Si los programas abiertos no caben, el sistema usa el SSD como memoria de reserva y todo se vuelve lento.</li><li><b>SSD.</b> Cuánto se guarda y por qué bus se conecta: <b>NVMe</b> (<i>Non-Volatile Memory Express</i>, memoria no volátil exprés) va por PCIe y es varias veces más rápido que uno <b>SATA</b> (<i>Serial ATA</i>, ATA serie), la conexión heredada de los discos duros; ATA es <i>AT Attachment</i>, la conexión de discos del IBM PC AT.</li><li><b>Arquitectura.</b> Muchas fichas no lo dicen, pero importa: x86-64 o ARM. Decide qué programas corren sin traducción.</li></ul></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira qué procesador y cuánta memoria tiene tu equipo</h3></div><p>Vas a preguntarle al sistema operativo por el procesador, la memoria y el almacenamiento de tu propio equipo. Todos los comandos son de solo lectura.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L2CacheSize, L3CacheSize</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Get-CimInstance Win32_PhysicalMemory | Select-Object Capacity, Speed</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Get-PhysicalDisk | Select-Object FriendlyName, MediaType, BusType, Size</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>$env:PROCESSOR_ARCHITECTURE</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sysctl -n machdep.cpu.brand_string hw.memsize</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>sysctl hw.physicalcpu hw.logicalcpu</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>system_profiler SPHardwareDataType SPStorageDataType</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>uname -m</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>lscpu</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>free -h</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>lsblk -d -o NAME,ROTA,SIZE,MODEL</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>uname -m</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Anota el modelo del procesador, cuántos núcleos físicos y cuántos lógicos (hilos) tiene, y su frecuencia.</span></li><li><span>Anota cuánta RAM hay (en Windows, <code>Capacity</code> está en bytes, por módulo; en macOS, <code>hw.memsize</code> también está en bytes) y qué almacenamiento.</span></li><li><span>Compara con la ficha técnica de la sección: ¿qué dato de la ficha no aparece en tu equipo, o aparece con otro nombre?</span></li></ol><p><b>Qué observar:</b> el número de núcleos, la frecuencia y la arquitectura. Si los núcleos lógicos son el doble que los físicos, tu procesador ejecuta dos hilos por núcleo. La arquitectura aparece como <code>AMD64</code> o <code>x86_64</code> (las dos son x86-64) o como <code>ARM64</code>, <code>arm64</code> o <code>aarch64</code> (ARM de 64 bits). En Windows, <code>MaxClockSpeed</code> está en megahercios y los tamaños de caché, en kilobytes; en Linux, <code>ROTA</code> vale 1 si el disco gira (un disco duro) y 0 si es un SSD. En un Mac con chip Apple, <code>machdep.cpu.brand_string</code> dice solo el nombre del chip, por ejemplo «Apple M1».</p></div><div class="caso"><b>Un caso real</b><p>En 2020 Apple anunció que sus Mac dejarían los procesadores Intel, de ISA x86-64, por chips propios de ISA ARM. Los programas ya instalados no podían correr tal cual: sus instrucciones eran de otro contrato. La solución fue Rosetta 2, un traductor que convierte el código de máquina x86-64 en código ARM la primera vez que se abre un programa y guarda la traducción. Para la persona que usa el Mac, la app se abría igual; por debajo, una capa nueva tapaba el cambio de ISA. Es la idea de este capítulo vista en el mercado: mientras el contrato de arriba se mantenga, la de abajo se puede cambiar entera.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde viven estas capas en tu trabajo.</b> Cuando un equipo de desarrollo elige una imagen de servidor en la nube, elige una ISA: las instancias con procesadores ARM, como las Graviton de AWS (<i>Amazon Web Services</i>, la nube de Amazon), suelen costar menos por la misma potencia, pero exigen programas compilados para ARM. Cuando un programa en Python va lento, la primera pregunta es en qué capa se pierde el tiempo: en el intérprete, que ejecuta muchas instrucciones de máquina por cada instrucción de bytes, o en la memoria, esperando datos. Bibliotecas como NumPy son rápidas porque bajan el trabajo a código de máquina compilado y recorren la memoria en orden. Medir eso es la última práctica del <a href="https://aaramirez.github.io/algoritmos/01-que-es-un-algoritmo.html" target="_blank" rel="noopener">capítulo 1 de Algoritmos</a>.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un computador tiene cinco piezas: el <b>procesador</b>, que ejecuta instrucciones con sus registros y su ALU; la <b>memoria principal</b>, rápida y volátil; el <b>almacenamiento</b>, grande y lento; los <b>buses</b>, que las unen, y los <b>dispositivos</b> de entrada y salida. Desde 1945 el programa se guarda en la misma memoria que los datos, y el procesador lo ejecuta con un ciclo sin fin: buscar, decodificar, ejecutar, acceder a memoria y escribir. Entre la línea <code>total += x</code> y los transistores hay capas: el lenguaje, el código de bytes o el compilador, la <b>ISA</b> (<code>add a2, a2, t0</code>, el número <code>00560633</code>), la <b>microarquitectura</b>, las compuertas y los transistores. El computador es una pila de abstracciones: cada capa ofrece un contrato a la de arriba y esconde cómo lo cumple.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>En la analogía de la cocina, ¿qué son la mesa, la despensa y el pasillo?</summary><p>La mesa es la memoria principal (RAM), la despensa es el almacenamiento (SSD o disco) y el pasillo son los buses. El cocinero es el procesador, y lo que tiene en las manos, sus registros.</p></details><details><summary>¿Qué cambió la idea del programa almacenado de 1945?</summary><p>Que las instrucciones se guardan en la misma memoria que los datos, como números. Cambiar de programa pasó a ser escribir en memoria, no recablear, y un programa pudo cargar, crear o traducir otros programas.</p></details><details><summary>¿Qué guarda el contador de programa y qué le pasa al final de cada instrucción?</summary><p>La dirección de la próxima instrucción. Al terminar, avanza a la siguiente (4 bytes más en RV32I) o, si la instrucción es un salto tomado, pasa a la dirección de destino.</p></details><details><summary>¿En qué capa está <code>add a2, a2, t0</code>, y en cuál <code>00560633</code>?</summary><p>Las dos son la misma instrucción de la ISA RV32I: la primera, escrita en lenguaje ensamblador, para personas; la segunda, su código de máquina de 32 bits en hexadecimal, lo que de verdad está en la memoria.</p></details><details><summary>Dos procesadores ejecutan los mismos programas, pero uno es mucho más rápido. ¿Qué comparten y en qué se diferencian?</summary><p>Comparten la arquitectura (la ISA, el contrato) y se diferencian en la microarquitectura (la implementación): la línea de montaje, la caché, cuántas instrucciones ejecutan a la vez.</p></details><details><summary>Si la RAM responde en 61,5 ns, ¿cuántos ciclos espera un procesador de 4 GHz por un dato que no está en ninguna caché?</summary><p>246: a 4 GHz un ciclo dura 0,25 ns, y 61,5 / 0,25 = 246. En ese tiempo el núcleo podría haber hecho cientos de sumas.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Por qué la frecuencia turbo de un procesador no se sostiene mucho tiempo, y qué tiene que ver con su TDP (<i>thermal design power</i>, potencia de diseño térmico)?<small>Pista: busca «turbo boost power limits PL1 PL2».</small></li><li>¿Qué diferencia hay entre la arquitectura de von Neumann y la arquitectura Harvard, y dónde se usa todavía la segunda?<small>Pista: busca «Harvard architecture microcontroller».</small></li><li>¿Qué se mide en los «nanómetros» de un proceso de fabricación (por ejemplo, «3 nm»), y por qué hoy ya no es el largo de ninguna pieza del transistor?<small>Pista: busca «process node naming marketing».</small></li><li>¿Qué es la memoria flash NAND y por qué un SSD se desgasta con las escrituras?<small>Pista: busca «NAND flash program erase cycles».</small></li><li>¿Qué programa ejecutó la Manchester Baby en junio de 1948, y cómo guardaba los bits su memoria, el tubo de Williams?<small>Pista: busca «Manchester Baby first program Williams tube».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://web.mit.edu/sts.035/www/PDFs/edvac.pdf" target="_blank" rel="noopener">First Draft of a Report on the EDVAC <small>el borrador de von Neumann de 1945, en inglés</small></a><a class="vid" href="https://www.computerhistory.org/siliconengine/" target="_blank" rel="noopener">The Silicon Engine <small>la historia del transistor, el circuito integrado y el microprocesador, año por año, del Computer History Museum, en inglés</small></a><a class="vid" href="https://ourworldindata.org/grapher/transistors-per-microprocessor" target="_blank" rel="noopener">Transistores por microprocesador <small>el gráfico interactivo de la ley de Moore de Our World in Data, en inglés</small></a><a class="vid" href="https://riscv.org/specifications/ratified/" target="_blank" rel="noopener">Especificaciones de RISC-V <small>los manuales oficiales de la ISA que usa el computador del curso, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="01-lab-1"]');
+  const $=id=>raiz.querySelector('#r01a-'+id);
+  /* Números en español: punto de miles y coma decimal. */
+  const nf=(n,d=0)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+  /* Latencias de referencia del curso (capítulo 11): las del procesador se miden en ciclos (se acortan si el reloj sube);
+     la DRAM es 42 ciclos más 51 ns; el SSD y el disco, en tiempo fijo. Capacidades de un equipo de escritorio típico. */
+  const P={
+    reg:{n:'Registros',en:'registers',ci:1,cap:128,capt:'32 registros de 4 bytes: 128 bytes en RV32I',coc:'lo que el cocinero tiene en las manos',
+      hace:'guardan los números con los que el núcleo calcula en este instante; la ALU solo opera sobre registros'},
+    l1:{n:'Caché L1',en:'level 1 cache',ci:4,cap:32*1024,capt:'32 KB de datos por núcleo (y otros 32 KB para instrucciones)',coc:'la tabla de picar',
+      hace:'guarda copias de lo que el núcleo usó hace un instante; casi todas las lecturas se resuelven aquí'},
+    l2:{n:'Caché L2',en:'level 2 cache',ci:12,cap:256*1024,capt:'256 KB por núcleo',coc:'la repisa junto al fogón',
+      hace:'recibe lo que no cupo en la L1; es más grande y algo más lenta'},
+    l3:{n:'Caché L3',en:'level 3 cache',ci:42,cap:8*1024*1024,capt:'8 MB compartidos por todos los núcleos',coc:'el refrigerador que comparten todos los cocineros',
+      hace:'el último nivel dentro del chip antes de salir a la RAM'},
+    ram:{n:'Memoria principal (RAM)',en:'Random Access Memory',ci:42,ns:51,cap:16*2**30,capt:'16 GB, en dos módulos',coc:'la mesa grande de la cocina',
+      hace:'guarda los programas que están corriendo y sus datos; se borra al apagar'},
+    ssd:{n:'SSD',en:'Solid-State Drive',ns:75000,cap:512*2**30,capt:'512 GB de memoria flash',coc:'la despensa',
+      hace:'guarda los archivos con el equipo apagado; un programa se copia de aquí a la RAM antes de ejecutarse'},
+    disco:{n:'Disco duro',en:'hard disk drive',ns:8e6,cap:2e12,capt:'2 TB en platos magnéticos',coc:'la bodega al otro lado de la calle',
+      hace:'guarda mucho y barato, pero tiene que mover un brazo y esperar a que el plato gire'},
+    bus:{n:'Buses',en:'buses',coc:'el pasillo',hace:'llevan direcciones, datos y señales de control entre las piezas: el bus de memoria entre el procesador y la RAM, y PCIe y USB hacia los demás. No guardan nada: su medida es cuántos bytes por segundo llevan (ancho de banda)'},
+    gpu:{n:'GPU',en:'Graphics Processing Unit',coc:'un equipo de ayudantes que pelan mil papas a la vez',hace:'hace la misma cuenta sobre millones de datos a la vez: dibuja la pantalla y entrena modelos de IA. Tiene su propia memoria y se conecta por PCIe'},
+    red:{n:'Tarjeta de red',en:'network interface card',coc:'el teléfono para pedirle algo a otro restaurante',hace:'manda y recibe paquetes por Wi-Fi o por cable. Un viaje de ida y vuelta a un servidor de otro país tarda decenas de milisegundos: más que el disco'},
+    usb:{n:'USB',en:'Universal Serial Bus',coc:'el timbre de la puerta',hace:'conecta el teclado, el ratón y otros dispositivos. Una tecla tarda milisegundos en llegar, una eternidad para el procesador, que por eso no se queda esperando: el teclado lo avisa con una interrupción (capítulo 13)'}
+  };
+  const MEM=['reg','l1','l2','l3','ram','ssd','disco'];
+  let sel='ram';
+  const sl=$('sel');
+  Object.keys(P).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=P[k].n;sl.appendChild(o);});
+  function lat(k,f){const p=P[k];return (p.ci?p.ci/f:0)+(p.ns||0);}  /* nanosegundos */
+  function tiempo(ns){
+    if(ns<1000)return nf(ns,ns<10?2:1).replace(/,?0+$/,'').replace(/,$/,'')+' ns';
+    if(ns<1e6)return nf(ns/1000,0)+' µs';
+    return nf(ns/1e6,0)+' ms';
+  }
+  function bytes(b){
+    const u=[['TB',1e12],['GB',2**30],['MB',2**20],['KB',1024]];
+    for(const [n,v] of u){if(b>=v)return nf(b/v,0)+' '+n;}return nf(b,0)+' B';
+  }
+  function filas(cont,val,txt,min,max){
+    cont.innerHTML='';
+    MEM.forEach(k=>{
+      const d=document.createElement('div');d.className='r01a-fila'+(k===sel?' sel':'');d.dataset.k=k;
+      const w=Math.max(2,Math.min(100,(Math.log10(val(k))-min)/(max-min)*100));
+      d.innerHTML='<span>'+P[k].n.replace('Memoria principal (RAM)','RAM')+'</span><span class="pista"><i style="width:'+w.toFixed(1)+'%"></i></span><span class="v">'+txt(k)+'</span>';
+      d.addEventListener('click',()=>elegir(k));cont.appendChild(d);
+    });
+  }
+  function pintar(){
+    const f=+$('f').value;
+    $('fo').textContent=nf(f,1)+' GHz';
+    raiz.querySelectorAll('.r01a-pz').forEach(g=>g.classList.toggle('sel',g.dataset.k===sel));
+    sl.value=sel;
+    filas($('lat'),k=>lat(k,f),k=>tiempo(lat(k,f)),-1,7);
+    filas($('cap'),k=>P[k].cap,k=>bytes(P[k].cap),2,14);
+    const p=P[sel];
+    let s='<b>'+p.n+'</b> (<i>'+p.en+'</i>): '+p.hace+'. En la cocina: '+p.coc+'.';
+    if(p.cap){
+      const ns=lat(sel,f),ci=ns*f;
+      s+=' Responde en <b>'+tiempo(ns)+'</b>, que a '+nf(f,1)+' GHz son <b>'+nf(ci,0)+' ciclo'+(Math.round(ci)===1?'':'s')+'</b> de reloj. Guarda '+p.capt+'.';
+      if(sel==='reg')s+=' Es la única pieza a la que la ALU llega sin esperar.';
+      else s+=' Mientras espera ese dato, un núcleo que hace una suma por ciclo podría haber hecho unas '+nf(ci,0)+' sumas.';
+      if(sel==='ram')s+=' Sube la frecuencia: los ciclos de espera aumentan, porque la RAM no se acelera con el reloj.';
+      if(['l1','l2','l3','reg'].includes(sel))s+=' Sube la frecuencia: los ciclos no cambian, porque esta pieza está dentro del chip y va al ritmo del reloj.';
+    }
+    $('out').innerHTML='<span>'+s+'</span>';
+  }
+  function elegir(k){sel=k;pintar();}
+  raiz.querySelectorAll('.r01a-pz').forEach(g=>{
+    g.addEventListener('click',()=>elegir(g.dataset.k));
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();elegir(g.dataset.k);}});
+  });
+  sl.addEventListener('change',()=>elegir(sl.value));
+  $('f').addEventListener('input',pintar);
+  pintar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="01-lab-2"]');
+  const $=id=>raiz.querySelector('#r01b-'+id);
+  const PY=['lista = [3, 7, 1, 9, 5]','total = 0','for x in lista:','    total += x'];
+  /* dis.dis del programa en CPython 3.12: [línea de Python, desplazamiento en bytes, instrucción] */
+  const BC=[[0,0,'RESUME 0'],[1,2,'BUILD_LIST 0'],[1,4,'LOAD_CONST (3, 7, 1, 9, 5)'],[1,6,'LIST_EXTEND 1'],[1,8,'STORE_NAME lista'],
+    [2,10,'LOAD_CONST 0'],[2,12,'STORE_NAME total'],
+    [3,14,'LOAD_NAME lista'],[3,16,'GET_ITER'],[3,18,'FOR_ITER (to 36)'],[3,22,'STORE_NAME x'],
+    [4,24,'LOAD_NAME total'],[4,26,'LOAD_NAME x'],[4,28,'BINARY_OP 13 (+=)'],[4,32,'STORE_NAME total'],[4,34,'JUMP_BACKWARD (to 18)'],
+    [3,36,'END_FOR'],[3,38,'RETURN_CONST None']];
+  /* El programa de la lista en RV32I: [línea de Python, dirección, código, ensamblador, formato, veces que se ejecuta con 5 números] */
+  const AS=[[1,0x100,0x00000003,'.word 3, 7, 1, 9, 5','dato',1],
+    [2,0x00,0x00000613,'addi a2, x0, 0','I',1],[3,0x04,0x00058C63,'beq  a1, x0, fin','B',6],[3,0x08,0x00052283,'lw   t0, 0(a0)','I',5],
+    [4,0x0C,0x00560633,'add  a2, a2, t0','R',5],[3,0x10,0x00450513,'addi a0, a0, 4','I',5],[3,0x14,0xFFF58593,'addi a1, a1, -1','I',5],
+    [3,0x18,0xFEDFF06F,'j    bucle','J',5],[0,0x1C,0x00100073,'ebreak','I',1]];
+  const RN={0:'x0 (siempre 0)',5:'t0',10:'a0',11:'a1',12:'a2'};
+  const reg=n=>'x'+n+(RN[n]&&n?' = '+RN[n]:(n===0?' (siempre vale 0)':''));
+  const hx=(n,d)=>'0x'+(n>>>0).toString(16).toUpperCase().padStart(d||8,'0');
+  const msk=n=>n>=32?0xFFFFFFFF:(1<<n)-1;
+  const bits=(w,a,b)=>(((w>>>b)&msk(a-b+1))>>>0).toString(2).padStart(a-b+1,'0');
+  const fld=(w,a,b)=>((w>>>b)&msk(a-b+1))>>>0;
+  const sx=(v,n)=>v&(1<<(n-1))?v-(1<<n):v;
+  const C={op:['--c-tra','--c-tra-s'],rd:['--c-enl','--c-enl-s'],f3:['--c-fis','--c-fis-s'],rs:['--c-red','--c-red-s'],imm:['--c-apl','--c-apl-s'],f7:['--c-fis','--c-fis-s'],dato:['--c-enl','--c-enl-s']};
+  function campos(w,fmt,asm){
+    const op=fld(w,6,0),F=[];
+    const opn={0x13:'aritmética con inmediato',0x03:'carga (load)',0x33:'aritmética entre registros',0x63:'bifurcación (branch)',0x6F:'salto (jal)',0x73:'sistema'}[op]||'';
+    if(fmt==='dato')return [{a:31,b:0,c:'dato',t:'dato de 32 bits',d:'el número '+(w|0)+': para la memoria, igual que una instrucción'}];
+    if(fmt==='R'){
+      F.push({a:31,b:25,c:'f7',t:'funct7',d:'0000000: suma, no resta'});
+      F.push({a:24,b:20,c:'rs',t:'rs2',d:reg(fld(w,24,20))});F.push({a:19,b:15,c:'rs',t:'rs1',d:reg(fld(w,19,15))});
+      F.push({a:14,b:12,c:'f3',t:'funct3',d:'000: add'});F.push({a:11,b:7,c:'rd',t:'rd',d:'destino '+reg(fld(w,11,7))});
+    }else if(fmt==='I'){
+      const im=sx(fld(w,31,20),12);
+      F.push({a:31,b:20,c:'imm',t:'inmediato (12 bits)',d:asm==='ebreak'?'1: ebreak (0 sería ecall)':'vale '+im+(im<0?' (complemento a dos, capítulo 2)':'')});
+      F.push({a:19,b:15,c:'rs',t:'rs1',d:reg(fld(w,19,15))});F.push({a:14,b:12,c:'f3',t:'funct3',d:fld(w,14,12)===2?'010: palabra (lw)':'000'});
+      F.push({a:11,b:7,c:'rd',t:'rd',d:'destino '+reg(fld(w,11,7))});
+    }else if(fmt==='B'){
+      const im=sx((fld(w,31,31)<<12)|(fld(w,7,7)<<11)|(fld(w,30,25)<<5)|(fld(w,11,8)<<1),13);
+      F.push({a:31,b:31,c:'imm',t:'imm[12]',d:'signo del salto'});F.push({a:30,b:25,c:'imm',t:'imm[10:5]',d:'parte del salto'});
+      F.push({a:24,b:20,c:'rs',t:'rs2',d:reg(fld(w,24,20))});F.push({a:19,b:15,c:'rs',t:'rs1',d:reg(fld(w,19,15))});
+      F.push({a:14,b:12,c:'f3',t:'funct3',d:'000: beq (si son iguales)'});
+      F.push({a:11,b:8,c:'imm',t:'imm[4:1]',d:'salto = '+(im>0?'+':'')+im+' bytes'});F.push({a:7,b:7,c:'imm',t:'imm[11]',d:'parte del salto'});
+    }else if(fmt==='J'){
+      const im=sx((fld(w,31,31)<<20)|(fld(w,19,12)<<12)|(fld(w,20,20)<<11)|(fld(w,30,21)<<1),21);
+      F.push({a:31,b:31,c:'imm',t:'imm[20]',d:'1: salto hacia atrás'});F.push({a:30,b:21,c:'imm',t:'imm[10:1]',d:'salto = '+im+' bytes'});
+      F.push({a:20,b:20,c:'imm',t:'imm[11]',d:'parte del salto'});F.push({a:19,b:12,c:'imm',t:'imm[19:12]',d:'parte del salto'});
+      F.push({a:11,b:7,c:'rd',t:'rd',d:reg(0)+': no guarda el regreso'});
+    }
+    F.push({a:6,b:0,c:'op',t:'opcode',d:opn});
+    return F;
+  }
+  let py=4,as=4,modo='bin';
+  function item(html,cls,fn){const b=document.createElement('button');b.type='button';b.className='r01b-it '+cls;b.innerHTML=html;b.addEventListener('click',fn);return b;}
+  const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  function pintar(){
+    $('py').innerHTML='';$('bc').innerHTML='';$('as').innerHTML='';
+    PY.forEach((l,i)=>$('py').appendChild(item('<span class="n">'+(i+1)+'</span> '+esc(l),(py===i+1?'sel':''),()=>{py=i+1;const k=AS.findIndex(a=>a[0]===py);if(k>=0)as=k;pintar();})));
+    BC.forEach(b=>$('bc').appendChild(item('<span class="n">'+String(b[1]).padStart(2,' ')+'</span> '+esc(b[2]),(b[0]===py?'on':'gris'),()=>{if(b[0]>0){py=b[0];const k=AS.findIndex(a=>a[0]===py);if(k>=0)as=k;pintar();}})));
+    AS.forEach((a,k)=>$('as').appendChild(item('<span class="n">'+hx(a[1],a[4]==='dato'?3:2)+'</span> '+esc(a[3])+' <span class="n">×'+a[5]+'</span>',(k===as?'sel':(a[0]===py?'on':'gris')),()=>{as=k;if(a[0]>0)py=a[0];pintar();})));
+    const a=AS[as],w=a[2]>>>0,F=campos(w,a[4],a[3].trim());
+    $('pal').textContent=a[3].replace(/\s+/g,' ')+'  →  '+hx(w)+(a[4]==='dato'?'':'  (formato '+a[4]+')');
+    const cont=$('bits');cont.innerHTML='';
+    if(modo==='bin'){
+      F.forEach(f=>{const d=document.createElement('div');d.className='r01b-campo';d.style.setProperty('--cc','var('+C[f.c][0]+')');d.style.setProperty('--cs','var('+C[f.c][1]+')');
+        d.innerHTML='<span>'+f.t+' · bits '+f.a+(f.a!==f.b?'–'+f.b:'')+'</span><b>'+bits(w,f.a,f.b)+'</b><small>'+f.d+'</small>';cont.appendChild(d);});
+    }else{
+      for(let k=7;k>=0;k--){const n=(w>>>(4*k))&15;const d=document.createElement('div');d.className='r01b-campo';d.style.setProperty('--cc','var(--muted)');d.style.setProperty('--cs','var(--paper)');
+        d.innerHTML='<span>cifra '+(8-k)+'</span><b>'+n.toString(16).toUpperCase()+'</b><small>'+n.toString(2).padStart(4,'0')+'</small>';cont.appendChild(d);}
+    }
+    const nPy=AS.filter(x=>x[0]===py&&x[4]!=='dato'),veces=nPy.reduce((s,x)=>s+x[5],0),nBc=BC.filter(b=>b[0]===py).length;
+    let s='Línea '+py+' de Python: <b>'+nBc+'</b> instrucciones de código de bytes';
+    if(py===1)s+=' y <b>ninguna</b> instrucción RV32I: la lista ya está en memoria desde 0x100 (cinco palabras de 4 bytes) y quien llama al programa deja a0 = 0x100 y a1 = 5.';
+    else s+=', <b>'+nPy.length+'</b> instrucci'+(nPy.length>1?'ones':'ón')+' RV32I que se ejecuta'+(nPy.length>1?'n':'')+' <b>'+veces+'</b> '+(veces>1?'veces':'vez')+' con cinco números'+(py===3?': el for es el que más trabajo da, porque lleva la cuenta, avanza el puntero y salta.':'.');
+    s+=' Elegida: '+a[3].replace(/\s+/g,' ')+'. ';
+    if(modo==='hex')s+='En hexadecimal cada cifra son 4 bits: es una forma corta de escribir la palabra, pero sus cifras no coinciden con los campos de la instrucción.';
+    else if(a[4]==='dato')s+='Es un dato, no una instrucción: el número 3, primer elemento de la lista.';
+    else if(a[3].includes('-1'))s+='El −1 está en el inmediato: doce unos seguidos, 111111111111, que es −1 en complemento a dos.';
+    else if(a[4]==='B'||a[4]==='J')s+='El destino del salto no se guarda como dirección sino como distancia desde esta instrucción, repartida en trozos para que los registros queden siempre en los mismos bits.';
+    else if(a[3]==='ebreak')s+='Detiene la máquina: es la instrucción 33 y última que se ejecuta.';
+    else s+='Los registros se nombran con 5 bits cada uno: hay 32 registros, de x0 a x31.';
+    $('out').innerHTML='<span>'+s+'</span>';
+  }
+  function setModo(m){modo=m;$('bin').setAttribute('aria-pressed',String(m==='bin'));$('hex').setAttribute('aria-pressed',String(m==='hex'));pintar();}
+  $('bin').addEventListener('click',()=>setModo('bin'));
+  $('hex').addEventListener('click',()=>setModo('hex'));
+  pintar();
+})();
+</script>
+</body>
+</html>

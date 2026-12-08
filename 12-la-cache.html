@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La caché · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="la-cache">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 12 DE 14</span><h1>La caché por dentro</h1><p class="lede">El computador del curso gana una caché. Este capítulo la arma pieza por pieza: cómo parte una dirección en etiqueta, índice y desplazamiento, dónde puede ir cada línea, a quién desaloja, qué hace al escribir y por qué falla. Al final recalcula el tiempo del programa de la lista: sin caché tarda 3.833 ciclos; con ella, 433.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Una línea de caché: etiqueta, índice y desplazamiento</h2><div class="prose"><p>El <a href="11-jerarquia-de-memoria.html">capítulo 11</a> dejó al computador del curso frente al muro de la memoria: cada acceso a la memoria principal cuesta cientos de ciclos, y el programa de la lista hace 38. Este capítulo le pone al procesador una <b>memoria caché</b> (<i>cache memory</i>): una memoria pequeña y rápida, hecha de <b>SRAM</b> (<i>Static Random-Access Memory</i>, memoria estática de acceso aleatorio), que guarda copias de las partes de la memoria principal que se usaron hace poco. La idea la propuso Maurice Wilkes en 1965 con el nombre de «memoria esclava» (<i>slave memory</i>), y el primer computador comercial con caché fue el IBM System/360 Modelo 85, de 1968.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en el casillero de un edificio con 8 buzones numerados del 0 al 7. Cada carta va al buzón que indica el último dígito del número de su departamento: la del 102 al buzón 2, la del 512 también. Para saber si una carta del buzón 2 es tuya no basta el número del buzón: hay que mirar el resto del número escrito en el sobre. La caché más simple funciona así: una parte de la dirección dice en qué casillero buscar, y otra parte, guardada junto al dato, confirma que es el dato correcto.</p></div><div class="prose"><p>La caché no guarda bytes sueltos: guarda <b>líneas</b> (<i>lines</i>), también llamadas <b>bloques</b> (<i>blocks</i>), trozos de memoria consecutivos y alineados. El computador del curso usa líneas de 16 bytes, 4 palabras: la línea que empieza en <code>0x100</code> guarda <code>lista[0]</code> a <code>lista[3]</code>. Los procesadores actuales usan líneas de 64 bytes.</p><p>La <b>caché del curso</b> tiene 8 líneas de 16 bytes, 128 bytes en total. Para saber dónde buscar una dirección de 32 bits, el hardware la parte en tres campos:</p><ul><li><b>Desplazamiento</b> (<i>offset</i>): los bits de abajo dicen qué byte de la línea se quiere. Con líneas de 16 bytes son 4 bits.</li><li><b>Índice</b> (<i>index</i>): los bits siguientes dicen en qué línea de la caché buscar. Con 8 líneas son 3 bits.</li><li><b>Etiqueta</b> (<i>tag</i>): el resto, 25 bits, se guarda junto a la línea y se compara para confirmar que la línea es la buscada.</li></ul><p>Cada línea lleva además un <b>bit de validez</b> (<i>valid bit</i>) que dice si contiene algo: al encender el equipo, la caché está vacía y todos valen 0.</p></div><figure class="fig fig-esquema" id="12-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 424" style="min-width:700px" role="img" aria-label="La dirección 0x108 en 32 bits, partida en etiqueta de 25 bits que vale 2, índice de 3 bits que vale 0 y desplazamiento de 4 bits que vale 8. Debajo, las 8 líneas de la caché con bit de validez, etiqueta y 16 bytes de datos: la línea 0 es válida, tiene etiqueta 2 y guarda lista[0] a lista[3], 3, 7, 1 y 9; las etiquetas coinciden y es un acierto, y el desplazamiento 8 elige la tercera palabra, lista[2], que vale 1." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a12d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="a12d1-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b t-m">LA DIRECCIÓN 0x108 EN LA CACHÉ DEL CURSO: 8 LÍNEAS DE 16 BYTES, CORRESPONDENCIA DIRECTA</text>
+<rect x="40" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="51" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="64" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="75" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="88" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="99" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="112" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="123" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="136" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="147" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="160" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="171" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="184" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="195" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="208" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="219" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="232" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="243" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="256" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="267" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="280" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="291" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="304" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="315" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="328" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="339" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="352" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="363" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="376" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="387" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="400" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="411" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="424" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="435" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="448" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="459" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="472" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="483" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="496" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="507" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="520" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="531" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="544" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="555" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="568" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="579" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="592" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="603" y="59" class="t t-mono" text-anchor="middle">1</text>
+<rect x="616" y="40" width="22" height="28" rx="3" class="c-tra"/>
+<text x="627" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="640" y="40" width="22" height="28" rx="3" class="c-red"/>
+<text x="651" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="664" y="40" width="22" height="28" rx="3" class="c-red"/>
+<text x="675" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="688" y="40" width="22" height="28" rx="3" class="c-red"/>
+<text x="699" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="712" y="40" width="22" height="28" rx="3" class="c-fis"/>
+<text x="723" y="59" class="t t-mono" text-anchor="middle">1</text>
+<rect x="736" y="40" width="22" height="28" rx="3" class="c-fis"/>
+<text x="747" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="760" y="40" width="22" height="28" rx="3" class="c-fis"/>
+<text x="771" y="59" class="t t-mono" text-anchor="middle">0</text>
+<rect x="784" y="40" width="22" height="28" rx="3" class="c-fis"/>
+<text x="795" y="59" class="t t-mono" text-anchor="middle">0</text>
+<text x="340" y="88" class="t t-b k-tra" text-anchor="middle">etiqueta: 25 bits = 2</text>
+<text x="676" y="88" class="t t-b k-red" text-anchor="middle">índice = 0</text>
+<text x="760" y="88" class="t t-b k-fis" text-anchor="middle">desplaz. = 8</text>
+<text x="110" y="120" class="t t-s t-b t-m">línea</text>
+<text x="170" y="120" class="t t-s t-b t-m">válida</text>
+<text x="240" y="120" class="t t-s t-b t-m">etiqueta</text>
+<text x="332" y="120" class="t t-s t-b t-m">datos: 16 bytes = 4 palabras</text>
+<rect x="106" y="132" width="570" height="26" rx="4" class="c-enl"/>
+<text x="122" y="150" class="t t-mono t-b">0</text>
+<text x="188" y="150" class="t t-mono">1</text>
+<text x="256" y="150" class="t t-mono">2</text>
+<rect x="332" y="135" width="78" height="20" rx="3" class="caja"/>
+<text x="371" y="149" class="t t-s t-mono" text-anchor="middle">3</text>
+<rect x="416" y="135" width="78" height="20" rx="3" class="caja"/>
+<text x="455" y="149" class="t t-s t-mono" text-anchor="middle">7</text>
+<rect x="500" y="135" width="78" height="20" rx="3" class="c-fis"/>
+<text x="539" y="149" class="t t-s t-mono" text-anchor="middle">1</text>
+<rect x="584" y="135" width="78" height="20" rx="3" class="caja"/>
+<text x="623" y="149" class="t t-s t-mono" text-anchor="middle">9</text>
+<rect x="106" y="162" width="570" height="26" rx="4" class="caja"/>
+<text x="122" y="180" class="t t-mono t-b">1</text>
+<text x="188" y="180" class="t t-mono">1</text>
+<text x="256" y="180" class="t t-mono">2</text>
+<rect x="332" y="165" width="78" height="20" rx="3" class="caja"/>
+<text x="371" y="179" class="t t-s t-mono" text-anchor="middle">5</text>
+<rect x="416" y="165" width="78" height="20" rx="3" class="caja"/>
+<text x="455" y="179" class="t t-s t-mono" text-anchor="middle">—</text>
+<rect x="500" y="165" width="78" height="20" rx="3" class="caja"/>
+<text x="539" y="179" class="t t-s t-mono" text-anchor="middle">—</text>
+<rect x="584" y="165" width="78" height="20" rx="3" class="caja"/>
+<text x="623" y="179" class="t t-s t-mono" text-anchor="middle">—</text>
+<rect x="106" y="192" width="570" height="26" rx="4" class="caja"/>
+<text x="122" y="210" class="t t-mono t-b">2</text>
+<text x="188" y="210" class="t t-mono">0</text>
+<text x="256" y="210" class="t t-mono">—</text>
+<text x="332" y="210" class="t t-s t-m">vacía (al encender)</text>
+<rect x="106" y="222" width="570" height="26" rx="4" class="caja"/>
+<text x="122" y="240" class="t t-mono t-b">3</text>
+<text x="188" y="240" class="t t-mono">0</text>
+<text x="256" y="240" class="t t-mono">—</text>
+<text x="332" y="240" class="t t-s t-m">vacía (al encender)</text>
+<rect x="106" y="252" width="570" height="26" rx="4" class="caja"/>
+<text x="122" y="270" class="t t-mono t-b">4</text>
+<text x="188" y="270" class="t t-mono">0</text>
+<text x="256" y="270" class="t t-mono">—</text>
+<text x="332" y="270" class="t t-s t-m">vacía (al encender)</text>
+<rect x="106" y="282" width="570" height="26" rx="4" class="caja"/>
+<text x="122" y="300" class="t t-mono t-b">5</text>
+<text x="188" y="300" class="t t-mono">0</text>
+<text x="256" y="300" class="t t-mono">—</text>
+<text x="332" y="300" class="t t-s t-m">vacía (al encender)</text>
+<rect x="106" y="312" width="570" height="26" rx="4" class="caja"/>
+<text x="122" y="330" class="t t-mono t-b">6</text>
+<text x="188" y="330" class="t t-mono">0</text>
+<text x="256" y="330" class="t t-mono">—</text>
+<text x="332" y="330" class="t t-s t-m">vacía (al encender)</text>
+<rect x="106" y="342" width="570" height="26" rx="4" class="caja"/>
+<text x="122" y="360" class="t t-mono t-b">7</text>
+<text x="188" y="360" class="t t-mono">0</text>
+<text x="256" y="360" class="t t-mono">—</text>
+<text x="332" y="360" class="t t-s t-m">vacía (al encender)</text>
+<text x="20" y="150" class="t t-s t-b k-red">índice 0</text>
+<path d="M82 145L104 145" class="ln s-red" style="stroke-width:2" marker-end="url(#a12d1-m)"/>
+<text x="692" y="150" class="t t-s t-b k-enl">etiqueta guardada 2 = 2</text>
+<text x="692" y="168" class="t t-s t-b k-enl">y válida = 1: acierto</text>
+<text x="692" y="196" class="t t-s t-b k-fis">desplazamiento 8:</text>
+<text x="692" y="214" class="t t-s k-fis">tercera palabra,</text>
+<text x="692" y="232" class="t t-s t-b k-fis">lista[2] = 1</text>
+<text x="40" y="396" class="t t-s t-m">Línea 0 = bytes 0x100 a 0x10F (lista[0] a lista[3]); línea 1 = 0x110 a 0x11F (lista[4]).</text>
+<text x="40" y="414" class="t t-s t-m">Costo de cada línea: 128 bits de datos + 25 de etiqueta + 1 de validez.</text>
+</svg></div><figcaption><b>La dirección <code>0x108</code> en la caché del curso.</b> Arriba, sus 32 bits partidos en tres campos: etiqueta (25 bits, vale 2), índice (3 bits, vale 0) y desplazamiento (4 bits, vale 8). En el medio, las 8 líneas de la caché, cada una con su bit de validez, su etiqueta y sus 16 bytes de datos. El índice elige la línea 0; su etiqueta guardada, 2, coincide con la de la dirección y la línea es válida: es un acierto. Abajo, el desplazamiento 8 elige la tercera palabra de la línea, <code>lista[2]</code>, que vale 1.</figcaption></figure><div class="prose"><p>Tomemos la tercera lectura de la lista, <code>lw t0, 0(a0)</code> con <code>a0 = 0x108</code>. En binario, <code>0x108</code> termina en <code>1 0000 1000</code>: el desplazamiento es <code>1000</code> (8), el índice es <code>000</code> (0) y la etiqueta, todo lo que queda arriba, vale 2. El hardware va a la línea 0, comprueba que es válida y que su etiqueta es 2, y entrega los 4 bytes que empiezan en el byte 8 de la línea. La comparación se hace con un comparador de 25 bits, en el mismo ciclo.</p><p>Fíjate en el costo: para guardar 128 bits de datos, cada línea necesita 25 de etiqueta y 1 de validez, un 20 % más. Con líneas más grandes la proporción baja, y es una de las razones de que las líneas reales sean de 64 bytes.</p></div></section>
+<section><h2>Correspondencia directa, asociativa por conjuntos y totalmente asociativa</h2><div class="prose"><p>La caché del curso es de <b>correspondencia directa</b> (<i>direct-mapped</i>): cada línea de memoria tiene un solo lugar posible, el que dice su índice. Es la más simple y la más rápida, porque compara una sola etiqueta. Pero tiene un defecto: dos líneas con el mismo índice se pisan, aunque el resto de la caché esté vacía.</p><p>Las alternativas dan más de un lugar posible:</p><ul><li><b>Asociativa por conjuntos</b> (<i>set-associative</i>) de <span class="math">k</span> <b>vías</b> (<i>ways</i>): las líneas de la caché se agrupan en <b>conjuntos</b> (<i>sets</i>) de <span class="math">k</span>. El índice elige el conjunto, y la línea puede ir en cualquiera de sus <span class="math">k</span> vías. El hardware compara las <span class="math">k</span> etiquetas a la vez, con <span class="math">k</span> comparadores.</li><li><b>Totalmente asociativa</b> (<i>fully associative</i>): un solo conjunto con todas las líneas. Cualquier línea puede ir a cualquier lugar; no hay índice, y hay que comparar todas las etiquetas.</li></ul><p>La correspondencia directa es el caso de 1 vía, y la totalmente asociativa, el de tantas vías como líneas. Con 8 líneas: 8 conjuntos de 1 vía, 4 de 2, 2 de 4 o 1 de 8. Cada vez que se duplican las vías, el índice pierde un bit y la etiqueta gana uno.</p></div><figure class="fig fig-comparacion" id="12-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 420" style="min-width:700px" role="img" aria-label="Tres cachés de 8 líneas. En la de correspondencia directa la línea 0x100, bloque 16, solo puede ir a la línea 0 y se usa 1 comparador; en la de 2 vías, a cualquiera de las 2 vías del conjunto 0, con 2 comparadores; en la totalmente asociativa, a cualquiera de las 8, con 8 comparadores. Abajo, cómo se reparten los bits: etiqueta 25, 26 o 28 bits, índice 3, 2 o ninguno, desplazamiento 4." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="24" class="t t-xs t-b t-m">DÓNDE PUEDE IR LA LÍNEA 0x100 (BLOQUE 16) EN TRES CACHÉS DE 8 LÍNEAS</text>
+<text x="20" y="52" class="t t-b">Correspondencia directa</text>
+<text x="20" y="70" class="t t-s t-m">8 conjuntos × 1 vía</text>
+<rect x="56" y="86" width="204" height="26" rx="4" class="c-enl"/>
+<text x="158" y="103" class="t t-s" text-anchor="middle">línea 0</text>
+<text x="48" y="103" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<rect x="56" y="116" width="204" height="26" rx="4" class="caja"/>
+<text x="158" y="133" class="t t-s" text-anchor="middle">línea 1</text>
+<text x="48" y="133" class="t t-s t-mono t-m" text-anchor="end">1</text>
+<rect x="56" y="146" width="204" height="26" rx="4" class="caja"/>
+<text x="158" y="163" class="t t-s" text-anchor="middle">línea 2</text>
+<text x="48" y="163" class="t t-s t-mono t-m" text-anchor="end">2</text>
+<rect x="56" y="176" width="204" height="26" rx="4" class="caja"/>
+<text x="158" y="193" class="t t-s" text-anchor="middle">línea 3</text>
+<text x="48" y="193" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<rect x="56" y="206" width="204" height="26" rx="4" class="caja"/>
+<text x="158" y="223" class="t t-s" text-anchor="middle">línea 4</text>
+<text x="48" y="223" class="t t-s t-mono t-m" text-anchor="end">4</text>
+<rect x="56" y="236" width="204" height="26" rx="4" class="caja"/>
+<text x="158" y="253" class="t t-s" text-anchor="middle">línea 5</text>
+<text x="48" y="253" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<rect x="56" y="266" width="204" height="26" rx="4" class="caja"/>
+<text x="158" y="283" class="t t-s" text-anchor="middle">línea 6</text>
+<text x="48" y="283" class="t t-s t-mono t-m" text-anchor="end">6</text>
+<rect x="56" y="296" width="204" height="26" rx="4" class="caja"/>
+<text x="158" y="313" class="t t-s" text-anchor="middle">línea 7</text>
+<text x="48" y="313" class="t t-s t-mono t-m" text-anchor="end">7</text>
+<text x="20" y="350" class="t t-s t-mono">16 mod 8 = 0</text>
+<text x="20" y="368" class="t t-s t-b k-enl">1 comparador</text>
+<text x="20" y="386" class="t t-s t-m">etiqueta 25 · índice 3 · desplaz. 4</text>
+<text x="305" y="52" class="t t-b">Asociativa de 2 vías</text>
+<text x="305" y="70" class="t t-s t-m">4 conjuntos × 2 vías</text>
+<rect x="341" y="86" width="100" height="26" rx="4" class="c-enl"/>
+<text x="391" y="103" class="t t-s" text-anchor="middle">vía 0</text>
+<rect x="465" y="86" width="100" height="26" rx="4" class="c-enl"/>
+<text x="515" y="103" class="t t-s" text-anchor="middle">vía 1</text>
+<text x="333" y="103" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<rect x="341" y="116" width="100" height="26" rx="4" class="caja"/>
+<text x="391" y="133" class="t t-s" text-anchor="middle">vía 0</text>
+<rect x="465" y="116" width="100" height="26" rx="4" class="caja"/>
+<text x="515" y="133" class="t t-s" text-anchor="middle">vía 1</text>
+<text x="333" y="133" class="t t-s t-mono t-m" text-anchor="end">1</text>
+<rect x="341" y="146" width="100" height="26" rx="4" class="caja"/>
+<text x="391" y="163" class="t t-s" text-anchor="middle">vía 0</text>
+<rect x="465" y="146" width="100" height="26" rx="4" class="caja"/>
+<text x="515" y="163" class="t t-s" text-anchor="middle">vía 1</text>
+<text x="333" y="163" class="t t-s t-mono t-m" text-anchor="end">2</text>
+<rect x="341" y="176" width="100" height="26" rx="4" class="caja"/>
+<text x="391" y="193" class="t t-s" text-anchor="middle">vía 0</text>
+<rect x="465" y="176" width="100" height="26" rx="4" class="caja"/>
+<text x="515" y="193" class="t t-s" text-anchor="middle">vía 1</text>
+<text x="333" y="193" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<text x="305" y="350" class="t t-s t-mono">16 mod 4 = 0</text>
+<text x="305" y="368" class="t t-s t-b k-enl">2 comparadores</text>
+<text x="305" y="386" class="t t-s t-m">etiqueta 26 · índice 2 · desplaz. 4</text>
+<text x="590" y="52" class="t t-b">Totalmente asociativa</text>
+<text x="590" y="70" class="t t-s t-m">1 conjunto × 8 vías</text>
+<rect x="590" y="86" width="56" height="26" rx="4" class="c-enl"/>
+<text x="618" y="103" class="t t-s" text-anchor="middle">vía 0</text>
+<rect x="650" y="86" width="56" height="26" rx="4" class="c-enl"/>
+<text x="678" y="103" class="t t-s" text-anchor="middle">vía 1</text>
+<rect x="710" y="86" width="56" height="26" rx="4" class="c-enl"/>
+<text x="738" y="103" class="t t-s" text-anchor="middle">vía 2</text>
+<rect x="770" y="86" width="56" height="26" rx="4" class="c-enl"/>
+<text x="798" y="103" class="t t-s" text-anchor="middle">vía 3</text>
+<rect x="590" y="120" width="56" height="26" rx="4" class="c-enl"/>
+<text x="618" y="137" class="t t-s" text-anchor="middle">vía 4</text>
+<rect x="650" y="120" width="56" height="26" rx="4" class="c-enl"/>
+<text x="678" y="137" class="t t-s" text-anchor="middle">vía 5</text>
+<rect x="710" y="120" width="56" height="26" rx="4" class="c-enl"/>
+<text x="738" y="137" class="t t-s" text-anchor="middle">vía 6</text>
+<rect x="770" y="120" width="56" height="26" rx="4" class="c-enl"/>
+<text x="798" y="137" class="t t-s" text-anchor="middle">vía 7</text>
+<text x="590" y="350" class="t t-s t-mono">un solo conjunto</text>
+<text x="590" y="368" class="t t-s t-b k-enl">8 comparadores</text>
+<text x="590" y="386" class="t t-s t-m">etiqueta 28 · desplaz. 4</text>
+<text x="20" y="410" class="t t-s">Verde: los lugares donde puede ir la línea 0x100. Más vías = menos conflictos, pero más comparadores y más energía.</text>
+</svg></div><figcaption><b>Dónde puede ir la línea <code>0x100</code> en tres cachés de 8 líneas.</b> La línea <code>0x100</code> es el bloque número 16 de la memoria (256 / 16). En la de correspondencia directa, 16 mod 8 = 0: solo puede ir a la línea 0, y se compara 1 etiqueta. En la asociativa de 2 vías hay 4 conjuntos; 16 mod 4 = 0: puede ir a cualquiera de las 2 vías del conjunto 0, y se comparan 2 etiquetas. En la totalmente asociativa puede ir a cualquiera de las 8, y se comparan 8. Abajo de cada una, cómo se reparten los 32 bits de la dirección.</figcaption></figure><div class="prose"><p>¿Por qué no hacer todas las cachés totalmente asociativas? Porque cada comparador cuesta área y energía, y elegir entre muchas vías alarga el camino del dato, es decir, el tiempo de acierto. Las L1 de los procesadores de escritorio y de servidor suelen tener de 8 a 12 vías (las de muchos ARM Cortex-A de teléfono, 4); la L1 de datos del i7-6700 tiene 32 KB, 8 vías y líneas de 64 bytes: 512 líneas en 64 conjuntos, con 6 bits de índice y 6 de desplazamiento.</p><p>El acceso completo, acierto o fallo, sigue siempre los mismos pasos. Es el proceso que ejecuta la caché del curso en cada <code>lw</code> y en cada búsqueda de instrucción.</p></div><figure class="fig fig-flujo" id="12-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 486" style="min-width:700px" role="img" aria-label="Diagrama de secuencia entre procesador, caché y memoria principal. El procesador envía la dirección 0x108; la caché usa el índice para elegir el conjunto 0 y compara la etiqueta. Si coincide y es válida, entrega el dato en 1 ciclo: acierto. Si no, elige una víctima y la escribe si está sucia, pide la línea 0x100 a 0x10F a la memoria, la recibe tras unos 100 ciclos, la guarda con su etiqueta y entrega el dato: fallo, 1 más 100 ciclos." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a12d3-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker><marker id="a12d3-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="a12d3-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="a12d3-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b t-m">UNA LECTURA EN LA CACHÉ: ACIERTO O FALLO</text>
+<rect x="25" y="40" width="170" height="44" rx="8" class="c-tra"/>
+<text x="110" y="60" class="t t-b" text-anchor="middle">Procesador</text>
+<text x="110" y="76" class="t t-s t-m t-mono" text-anchor="middle">lw t0, 0(a0)</text>
+<path d="M110 84L110 480" class="vida"/>
+<rect x="275" y="40" width="170" height="44" rx="8" class="c-red"/>
+<text x="360" y="60" class="t t-b" text-anchor="middle">Caché</text>
+<text x="360" y="76" class="t t-s t-m t-mono" text-anchor="middle">8 líneas de 16 B</text>
+<path d="M360 84L360 480" class="vida"/>
+<rect x="525" y="40" width="170" height="44" rx="8" class="c-fis"/>
+<text x="610" y="60" class="t t-b" text-anchor="middle">Memoria principal</text>
+<text x="610" y="76" class="t t-s t-m t-mono" text-anchor="middle">100 ciclos</text>
+<path d="M610 84L610 480" class="vida"/>
+<path d="M110 112L358 112" class="ln s-tra" style="stroke-width:2" marker-end="url(#a12d3-t)"/>
+<text x="235" y="105" class="t t-s t-b" text-anchor="middle">① dirección 0x108</text>
+<rect x="265" y="132" width="190" height="46" rx="6" class="caja"/>
+<text x="360" y="151" class="t t-s t-b" text-anchor="middle">② índice → conjunto 0</text>
+<text x="360" y="168" class="t t-s" text-anchor="middle">¿etiqueta 2 y válida?</text>
+<path d="M360 206L112 206" class="ln s-enl" style="stroke-width:2" marker-end="url(#a12d3-e)"/>
+<text x="235" y="199" class="t t-s t-b" text-anchor="middle">③ sí: el dato, lista[2] = 1</text>
+<text x="235" y="221" class="t t-s t-m" text-anchor="middle">acierto</text>
+<path d="M20 236L700 236" class="ln ln-d"/>
+<text x="360" y="262" class="t t-s t-b" text-anchor="middle">④ no: elige víctima; si está sucia, la escribe</text>
+<path d="M360 292L608 292" class="ln s-red" style="stroke-width:2" marker-end="url(#a12d3-r)"/>
+<text x="485" y="285" class="t t-s t-b" text-anchor="middle">⑤ pide la línea 0x100–0x10F</text>
+<path d="M610 352L362 352" class="ln s-fis" style="stroke-width:2" marker-end="url(#a12d3-f)"/>
+<text x="485" y="345" class="t t-s t-b" text-anchor="middle">⑥ 16 bytes</text>
+<text x="485" y="367" class="t t-s t-m" text-anchor="middle">después de unos 100 ciclos</text>
+<rect x="265" y="380" width="190" height="46" rx="6" class="caja"/>
+<text x="360" y="399" class="t t-s" text-anchor="middle">guarda la línea con</text>
+<text x="360" y="416" class="t t-s" text-anchor="middle">etiqueta 2, válida = 1</text>
+<path d="M360 456L112 456" class="ln s-enl" style="stroke-width:2" marker-end="url(#a12d3-e)"/>
+<text x="235" y="449" class="t t-s t-b" text-anchor="middle">⑦ entrega el dato</text>
+<text x="235" y="471" class="t t-s t-m" text-anchor="middle">el procesador estuvo detenido</text>
+<rect x="720" y="100" width="130" height="120" rx="6" class="c-enl"/>
+<text x="785" y="150" class="t t-b" text-anchor="middle">acierto</text>
+<text x="785" y="172" class="t t-mono t-b k-enl" text-anchor="middle">1 ciclo</text>
+<rect x="720" y="246" width="130" height="226" rx="6" class="c-apl"/>
+<text x="785" y="350" class="t t-b" text-anchor="middle">fallo</text>
+<text x="785" y="372" class="t t-mono t-b k-apl" text-anchor="middle">1 + 100 ciclos</text>
+</svg></div><figcaption><b>Una lectura en la caché, de punta a punta.</b> Tres participantes: el procesador, la caché y la memoria principal. ① El procesador pide la dirección <code>0x108</code>. ② La caché usa el índice para elegir el conjunto y compara las etiquetas. Si coincide una válida, ③ entrega el dato en el mismo ciclo: acierto, 1 ciclo. Si no, ④ elige una víctima en el conjunto y, si estaba modificada, la escribe en memoria; ⑤ pide la línea completa, <code>0x100</code> a <code>0x10F</code>; ⑥ la memoria la entrega después de unos 100 ciclos; ⑦ la caché la guarda con su etiqueta y entrega el dato. A la derecha, el costo de cada camino.</figcaption></figure><div class="prose"><p>Mientras dura el fallo, el procesador del curso, que ejecuta en orden, se detiene: la segmentación (<i>pipeline</i>) del <a href="09-segmentacion.html">capítulo 9</a> congela sus etapas hasta que llega el dato. Es una burbuja más, mucho más larga que las de los riesgos de datos.</p></div><div class="lab" id="12-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Simulador de caché: elige tamaño, asociatividad y tamaño de línea, ejecuta un patrón de accesos y mira aciertos y fallos</h3></div><p class="hint">Elige la caché y un patrón de accesos y avanza acceso por acceso: arriba ves cómo se parte cada dirección; en la grilla, cada conjunto con sus vías y la etiqueta que guarda, en verde si acertó y en rosa si falló. Prueba «los datos del programa de la lista» con la caché del curso (128 bytes, líneas de 16, directa): 2 fallos en 5 lecturas. Cambia a líneas de 4 bytes: la localidad espacial desaparece y fallan las 5. Después prueba «un bucle que no cabe» con LRU y con reemplazo aleatorio.</p><style>
+[id="12-lab-1"] .c12a-dir{display:flex;flex-wrap:wrap;gap:4px;font:500 .8rem var(--f-mono);align-items:stretch}
+[id="12-lab-1"] .c12a-dir span{padding:4px 6px;border-radius:5px;border:1px solid var(--line);display:grid;gap:1px;text-align:center}
+[id="12-lab-1"] .c12a-dir small{font:600 .68rem var(--f-display);color:var(--muted)}
+[id="12-lab-1"] .c12a-tag{background:var(--c-tra-s);border-color:var(--c-tra)!important}
+[id="12-lab-1"] .c12a-idx{background:var(--c-red-s);border-color:var(--c-red)!important}
+[id="12-lab-1"] .c12a-off{background:var(--c-fis-s);border-color:var(--c-fis)!important}
+[id="12-lab-1"] table.c12a-t{border-collapse:collapse;font:500 .8rem var(--f-mono);width:100%}
+[id="12-lab-1"] table.c12a-t td,[id="12-lab-1"] table.c12a-t th{border:1px solid var(--line);padding:3px 5px;text-align:center;white-space:nowrap}
+[id="12-lab-1"] table.c12a-t th{font:700 .72rem var(--f-display);color:var(--muted)}
+[id="12-lab-1"] td.c12a-ok{background:var(--c-enl-s);outline:2px solid var(--c-enl)}
+[id="12-lab-1"] td.c12a-mal{background:var(--c-apl-s);outline:2px solid var(--c-apl)}
+[id="12-lab-1"] td.c12a-vac{color:var(--muted)}
+[id="12-lab-1"] .c12a-tira{display:flex;flex-wrap:wrap;gap:2px}
+[id="12-lab-1"] .c12a-tira i{width:10px;height:14px;border-radius:2px;display:block}
+</style>
+<div class="opciones">
+  <label>Patrón de accesos<select id="c12a-pat">
+    <option value="datos">Datos del programa de la lista (5 lecturas)</option>
+    <option value="lista">Programa de la lista completo (38 accesos)</option>
+    <option value="orden">Arreglo de 64 palabras en orden</option>
+    <option value="filas">Matriz 8 × 8 por filas</option>
+    <option value="cols">Matriz 8 × 8 por columnas</option>
+    <option value="choque">Dos arreglos que chocan</option>
+    <option value="bucle">Un bucle que no cabe (una línea de más, 4 vueltas)</option>
+  </select></label>
+  <label>Tamaño de la caché<select id="c12a-tam"><option value="64">64 bytes</option><option value="128" selected>128 bytes</option><option value="256">256 bytes</option><option value="512">512 bytes</option></select></label>
+  <label>Tamaño de línea<select id="c12a-lin"><option value="4">4 bytes</option><option value="8">8 bytes</option><option value="16" selected>16 bytes</option><option value="32">32 bytes</option></select></label>
+  <label>Asociatividad<select id="c12a-via"><option value="1" selected>Correspondencia directa</option><option value="2">2 vías</option><option value="4">4 vías</option><option value="0">Totalmente asociativa</option></select></label>
+  <label>Reemplazo<select id="c12a-rep"><option value="lru" selected>LRU</option><option value="fifo">FIFO</option><option value="azar">Aleatoria</option></select></label>
+</div>
+<div class="btns">
+  <button type="button" class="primary" id="c12a-paso">Un acceso</button>
+  <button type="button" id="c12a-todo">Ejecutar todo</button>
+  <button type="button" id="c12a-reini">Reiniciar</button>
+</div>
+<div class="c12a-dir" id="c12a-dir" aria-label="La dirección actual partida en etiqueta, índice y desplazamiento"></div>
+<div class="tbl" style="max-height:340px;overflow:auto"><table class="c12a-t" id="c12a-t"></table></div>
+<div class="c12a-tira" id="c12a-tira" aria-hidden="true"></div>
+<div class="legend"><span><i style="background:var(--c-enl)"></i>acierto</span><span><i style="background:var(--c-apl)"></i>fallo</span><span><i style="background:var(--c-tra)"></i>etiqueta</span><span><i style="background:var(--c-red)"></i>índice</span><span><i style="background:var(--c-fis)"></i>desplazamiento</span></div>
+<div class="readout texto" id="c12a-out" aria-live="polite"></div></div></section>
+<section><h2>Políticas de reemplazo: LRU, aleatoria y sus aproximaciones</h2><div class="prose"><p>En una caché de correspondencia directa no hay nada que decidir: la línea nueva reemplaza a la que esté en su lugar. Con varias vías, en cambio, un fallo en un conjunto lleno obliga a elegir una <b>víctima</b> (<i>victim</i>). La regla que la elige es la <b>política de reemplazo</b> (<i>replacement policy</i>).</p><ul><li><b>LRU</b> (<i>Least Recently Used</i>, la usada hace más tiempo): desaloja la línea que lleva más tiempo sin usarse. Apuesta a la localidad temporal: lo que no se usó hace rato probablemente no se usará pronto.</li><li><b>FIFO</b> (<i>First In, First Out</i>, primera en entrar, primera en salir): desaloja la que entró primero, aunque se haya usado hace un instante.</li><li><b>Aleatoria</b> (<i>random</i>): elige al azar. Parece ingenua, pero es barata y no tiene casos patológicos.</li></ul><p>El reemplazo ideal sería desalojar la línea que se volverá a usar más tarde. László Bélády la describió en 1966; se la llama MIN u óptima, porque ninguna otra falla menos, pero exige conocer el futuro. Sirve de vara para medir las demás.</p><p>LRU exacto es caro: hay que llevar el orden completo de uso de las <span class="math">k</span> vías de cada conjunto y actualizarlo en cada acceso, también en los aciertos. Con 2 vías basta un bit por conjunto; con 8 vías hay 8! = 40.320 órdenes posibles, que necesitan 16 bits. Por eso las cachés de muchas vías usan aproximaciones, como el <b>pseudo-LRU de árbol</b> (<i>tree pseudo-LRU</i>): un árbol binario de <span class="math">k - 1</span> bits (7 para 8 vías) en el que cada bit apunta a la mitad usada menos recientemente. No siempre elige la víctima exacta de LRU, pero casi nunca elige una mala.</p><p>La diferencia entre políticas suele ser pequeña frente a la de tamaño y asociatividad, salvo en un caso que el laboratorio deja ver: un bucle que recorre un poco más datos de los que caben. LRU desaloja siempre justo la línea que se va a necesitar a continuación y falla en todos los accesos; la aleatoria acierta a veces.</p></div></section>
+<section><h2>Escritura inmediata y escritura diferida</h2><div class="prose"><p>Leer no cambia nada, pero escribir sí: si <code>sw</code> modifica un dato que está en la caché, la copia de la memoria principal queda vieja. Hay dos maneras de resolverlo.</p><ul><li><b>Escritura inmediata</b> (<i>write-through</i>): cada escritura va a la caché y también a la memoria. La memoria siempre está al día, pero cada <code>sw</code> paga el viaje a la memoria. Para no detener al procesador, las escrituras esperan en un <b>búfer de escritura</b> (<i>write buffer</i>) mientras el procesador sigue.</li><li><b>Escritura diferida</b> (<i>write-back</i>): la escritura va solo a la caché, y la línea se marca con un <b>bit de sucio</b> (<i>dirty bit</i>). La memoria se actualiza una sola vez, cuando la línea sucia sale de la caché como víctima.</li></ul><p>Para verlo, toma una variante del programa de la lista que guarda el total parcial en memoria en cada vuelta, con <code>sw a2, 0(a3)</code> después del <code>add</code>: 5 escrituras a la misma palabra.</p></div><figure class="fig fig-flujo" id="12-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 416" style="min-width:700px" role="img" aria-label="Dos columnas con caché y memoria. A la izquierda, escritura inmediata: cada uno de los 5 sw con los totales 3, 10, 11, 20 y 25 actualiza la caché y envía una escritura a la memoria, 5 viajes. A la derecha, escritura diferida: los 5 sw cambian solo la caché y marcan la línea como sucia; la memoria recibe una sola escritura, con 25, cuando la línea sale de la caché." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a12d4-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b t-m">CINCO ESCRITURAS A LA MISMA PALABRA: sw a2, 0(a3) CON EL TOTAL 3, 10, 11, 20 Y 25</text>
+<text x="20" y="50" class="t t-b">Escritura inmediata (write-through)</text>
+<rect x="20" y="64" width="150" height="34" rx="6" class="c-red"/>
+<text x="95" y="86" class="t t-b" text-anchor="middle">caché</text>
+<rect x="260" y="64" width="150" height="34" rx="6" class="c-fis"/>
+<text x="335" y="86" class="t t-b" text-anchor="middle">memoria</text>
+<path d="M95 98L95 380" class="vida"/>
+<path d="M335 98L335 380" class="vida"/>
+<rect x="40" y="110" width="110" height="24" rx="4" class="caja"/>
+<text x="95" y="127" class="t t-s t-mono" text-anchor="middle">3</text>
+<path d="M152 124L333 124" class="ln s-fis" style="stroke-width:2" marker-end="url(#a12d4-f)"/>
+<text x="242" y="118" class="t t-s" text-anchor="middle">escribe 3</text>
+<rect x="40" y="156" width="110" height="24" rx="4" class="caja"/>
+<text x="95" y="173" class="t t-s t-mono" text-anchor="middle">10</text>
+<path d="M152 170L333 170" class="ln s-fis" style="stroke-width:2" marker-end="url(#a12d4-f)"/>
+<text x="242" y="164" class="t t-s" text-anchor="middle">escribe 10</text>
+<rect x="40" y="202" width="110" height="24" rx="4" class="caja"/>
+<text x="95" y="219" class="t t-s t-mono" text-anchor="middle">11</text>
+<path d="M152 216L333 216" class="ln s-fis" style="stroke-width:2" marker-end="url(#a12d4-f)"/>
+<text x="242" y="210" class="t t-s" text-anchor="middle">escribe 11</text>
+<rect x="40" y="248" width="110" height="24" rx="4" class="caja"/>
+<text x="95" y="265" class="t t-s t-mono" text-anchor="middle">20</text>
+<path d="M152 262L333 262" class="ln s-fis" style="stroke-width:2" marker-end="url(#a12d4-f)"/>
+<text x="242" y="256" class="t t-s" text-anchor="middle">escribe 20</text>
+<rect x="40" y="294" width="110" height="24" rx="4" class="caja"/>
+<text x="95" y="311" class="t t-s t-mono" text-anchor="middle">25</text>
+<path d="M152 308L333 308" class="ln s-fis" style="stroke-width:2" marker-end="url(#a12d4-f)"/>
+<text x="242" y="302" class="t t-s" text-anchor="middle">escribe 25</text>
+<text x="20" y="406" class="t t-s t-b k-apl">5 viajes a la memoria (con búfer de escritura)</text>
+<text x="445" y="50" class="t t-b">Escritura diferida (write-back)</text>
+<rect x="445" y="64" width="150" height="34" rx="6" class="c-red"/>
+<text x="520" y="86" class="t t-b" text-anchor="middle">caché</text>
+<rect x="685" y="64" width="150" height="34" rx="6" class="c-fis"/>
+<text x="760" y="86" class="t t-b" text-anchor="middle">memoria</text>
+<path d="M520 98L520 380" class="vida"/>
+<path d="M760 98L760 380" class="vida"/>
+<rect x="465" y="110" width="110" height="24" rx="4" class="caja"/>
+<text x="520" y="127" class="t t-s t-mono" text-anchor="middle">3 · sucia</text>
+<rect x="465" y="156" width="110" height="24" rx="4" class="caja"/>
+<text x="520" y="173" class="t t-s t-mono" text-anchor="middle">10 · sucia</text>
+<rect x="465" y="202" width="110" height="24" rx="4" class="caja"/>
+<text x="520" y="219" class="t t-s t-mono" text-anchor="middle">11 · sucia</text>
+<rect x="465" y="248" width="110" height="24" rx="4" class="caja"/>
+<text x="520" y="265" class="t t-s t-mono" text-anchor="middle">20 · sucia</text>
+<rect x="465" y="294" width="110" height="24" rx="4" class="caja"/>
+<text x="520" y="311" class="t t-s t-mono" text-anchor="middle">25 · sucia</text>
+<text x="520" y="344" class="t t-s t-m" text-anchor="middle">la línea sale de la caché</text>
+<path d="M577 364L758 364" class="ln s-fis" style="stroke-width:2" marker-end="url(#a12d4-f)"/>
+<text x="667" y="358" class="t t-s" text-anchor="middle">escribe 25</text>
+<text x="445" y="406" class="t t-s t-b k-enl">1 viaje a la memoria, gracias al bit de sucio</text>
+</svg></div><figcaption><b>Cinco escrituras a la misma dirección, con cada política.</b> La variante del programa guarda el total parcial (3, 10, 11, 20 y 25) en la misma palabra. A la izquierda, con escritura inmediata: cada <code>sw</code> actualiza la caché y envía la escritura a la memoria, 5 viajes. A la derecha, con escritura diferida: los 5 <code>sw</code> cambian solo la caché y encienden el bit de sucio; la memoria recibe un solo viaje, con el 25, cuando la línea sale de la caché.</figcaption></figure><div class="prose"><p>Con escritura inmediata, la memoria recibe 5 escrituras; con escritura diferida, 1. Esa diferencia, multiplicada por los millones de escrituras de un programa real, es la razón de que las cachés actuales, como las tres del i7-6700 (la práctica de esta sección te deja ver las de tu equipo), usen escritura diferida. El precio es la complejidad: la memoria principal ya no es confiable mientras haya líneas sucias, y eso complica la entrada y salida y los varios núcleos.</p><p>Queda una decisión: ¿qué pasa si se escribe una dirección que no está en la caché? Con <b>asignación en escritura</b> (<i>write-allocate</i>), se trae la línea y se escribe en la caché; sin ella (<i>no-write-allocate</i>), la escritura va directo a la memoria. Lo usual es combinar la escritura diferida con la asignación en escritura, y la inmediata sin asignación.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira la asociatividad y la política de escritura de tu caché</h3></div><p>Ya sabes qué son las vías y las dos políticas de escritura. Ahora vas a consultar, sin cambiar nada, cuántas vías tiene cada caché de tu procesador y cómo escribe.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_CacheMemory | Select-Object Purpose, InstalledSize, Associativity, WritePolicy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sysctl hw.cachelinesize hw.l1dcachesize hw.l2cachesize</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>lscpu --caches</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>getconf LEVEL1_DCACHE_LINESIZE</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>En Windows, <code>Associativity</code> es un código: 3 es correspondencia directa, 4 son 2 vías, 5 son 4 vías, 7 son 8 vías, 8 son 16 vías y 6 es totalmente asociativa. <code>WritePolicy</code> 3 es escritura diferida y 4, inmediata.</span></li><li><span>En Linux, la columna <code>WAYS</code> da las vías y <code>PHY-LINE</code>, el tamaño de línea en bytes.</span></li><li><span>En macOS, <code>hw.cachelinesize</code> da el tamaño de línea. macOS no informa las vías con <code>sysctl</code>.</span></li></ol><p><b>Qué observar:</b> en un Core i7-6700, la L1 tiene 8 vías (código 7), la L2 4 vías (5) y la L3 16 vías (8), y las tres usan escritura diferida (3). En Windows, <code>InstalledSize</code> es el total del chip, sumado entre todos los núcleos: en ese i7 da 128 KB para la L1 de instrucciones y 128 para la de datos (4 núcleos de 32 KB), 1.024 para la L2 (4 de 256) y 8.192 para la L3, que es una sola compartida. En Linux y macOS la línea mide 64 bytes en casi todos los procesadores actuales (en los Apple M1 y siguientes, 128). Ninguna caché real de este tamaño es de correspondencia directa.</p></div></section>
+<section><h2>Las tres C de los fallos: obligatorios, de capacidad y de conflicto</h2><div class="prose"><p>Para reducir los fallos conviene saber por qué ocurren. Mark Hill los clasificó en 1987 en tres tipos, las <b>tres C</b> (<i>three Cs</i>):</p><ul><li><b>Obligatorios</b> (<i>compulsory</i>): el primer acceso a una línea siempre falla, porque nunca estuvo en la caché. Los reduce una línea más grande, que trae más vecinos en cada fallo.</li><li><b>De capacidad</b> (<i>capacity</i>): el programa usa más datos de los que caben, y una línea se desaloja antes de volver a usarse. Los reduce una caché más grande.</li><li><b>De conflicto</b> (<i>conflict</i>): la caché tenía lugar, pero varias líneas compiten por el mismo conjunto. Los reduce más asociatividad.</li></ul><p>La regla para clasificar un fallo es concreta: si es el primer acceso a la línea, es obligatorio; si no, se pregunta qué habría pasado en una caché totalmente asociativa del mismo tamaño con LRU. Si allí también falla, es de capacidad; si allí acierta, es de conflicto.</p><p>Un caso del programa de la lista lo muestra. Supón que el computador del curso tuviera una sola caché de 128 bytes, <b>unificada</b> (<i>unified</i>) para instrucciones y datos, en lugar de dos. El código vive en las líneas <code>0x00</code> y <code>0x10</code>, de índices 0 y 1; la lista, en <code>0x100</code> y <code>0x110</code>, que también tienen índices 0 y 1. Cada <code>lw</code> desaloja el bucle, y la siguiente instrucción desaloja el dato.</p></div><figure class="fig fig-comparacion" id="12-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 366" style="min-width:700px" role="img" aria-label="Barras apiladas de fallos en una caché unificada de 128 bytes. Lista de 5 elementos: directa 12 fallos, 4 obligatorios y 8 de conflicto; 2 vías, 4 vías y totalmente asociativa, 4 obligatorios. Lista de 100 elementos: directa 76 fallos, 27 obligatorios y 49 de conflicto; 2 vías y totalmente asociativa, 27. No hay fallos de capacidad." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="24" class="t t-xs t-b t-m">FALLOS DEL PROGRAMA DE LA LISTA EN UNA CACHÉ UNIFICADA DE 128 BYTES (LÍNEAS DE 16)</text>
+<text x="20" y="52" class="t t-b">Lista de 5 elementos (38 accesos)</text>
+<text x="20" y="81" class="t t-s">Directa</text>
+<rect x="230" y="66" width="173.333" height="22" rx="2" class="d-inet"/>
+<text x="316.667" y="82" class="t t-s t-b" text-anchor="middle">4</text>
+<rect x="403.333" y="66" width="346.667" height="22" rx="2" class="c-apl"/>
+<text x="576.667" y="82" class="t t-s t-b" text-anchor="middle">8</text>
+<text x="758" y="82" class="t t-s t-b">12 fallos</text>
+<text x="20" y="113" class="t t-s">2 vías</text>
+<rect x="230" y="98" width="173.333" height="22" rx="2" class="d-inet"/>
+<text x="316.667" y="114" class="t t-s t-b" text-anchor="middle">4</text>
+<text x="411.333" y="114" class="t t-s t-b">4 fallos</text>
+<text x="20" y="145" class="t t-s">4 vías</text>
+<rect x="230" y="130" width="173.333" height="22" rx="2" class="d-inet"/>
+<text x="316.667" y="146" class="t t-s t-b" text-anchor="middle">4</text>
+<text x="411.333" y="146" class="t t-s t-b">4 fallos</text>
+<text x="20" y="177" class="t t-s">Totalmente asociativa</text>
+<rect x="230" y="162" width="173.333" height="22" rx="2" class="d-inet"/>
+<text x="316.667" y="178" class="t t-s t-b" text-anchor="middle">4</text>
+<text x="411.333" y="178" class="t t-s t-b">4 fallos</text>
+<text x="20" y="214" class="t t-b">Lista de 100 elementos (703 accesos)</text>
+<text x="20" y="243" class="t t-s">Directa</text>
+<rect x="230" y="228" width="184.737" height="22" rx="2" class="d-inet"/>
+<text x="322.368" y="244" class="t t-s t-b" text-anchor="middle">27</text>
+<rect x="414.737" y="228" width="335.263" height="22" rx="2" class="c-apl"/>
+<text x="582.368" y="244" class="t t-s t-b" text-anchor="middle">49</text>
+<text x="758" y="244" class="t t-s t-b">76 fallos</text>
+<text x="20" y="275" class="t t-s">2 vías</text>
+<rect x="230" y="260" width="184.737" height="22" rx="2" class="d-inet"/>
+<text x="322.368" y="276" class="t t-s t-b" text-anchor="middle">27</text>
+<text x="422.737" y="276" class="t t-s t-b">27 fallos</text>
+<text x="20" y="307" class="t t-s">Totalmente asociativa</text>
+<rect x="230" y="292" width="184.737" height="22" rx="2" class="d-inet"/>
+<text x="322.368" y="308" class="t t-s t-b" text-anchor="middle">27</text>
+<text x="422.737" y="308" class="t t-s t-b">27 fallos</text>
+<rect x="20" y="340" width="14" height="14" rx="2" class="d-inet"/>
+<text x="40" y="352" class="t t-s">obligatorios</text>
+<rect x="150" y="340" width="14" height="14" rx="2" class="c-fis"/>
+<text x="170" y="352" class="t t-s">de capacidad (ninguno: todo cabe)</text>
+<rect x="420" y="340" width="14" height="14" rx="2" class="c-apl"/>
+<text x="440" y="352" class="t t-s">de conflicto: el código y la lista caen en los índices 0 y 1</text>
+</svg></div><figcaption><b>Los fallos del programa de la lista en una caché unificada de 128 bytes.</b> Cada barra apila los fallos obligatorios (gris), de capacidad (naranja) y de conflicto (rosa). Con la lista de 5 elementos, la caché de correspondencia directa falla 12 veces: 4 obligatorios y 8 de conflicto, porque el código y la lista caen en los mismos índices. Con 2 vías, 4 vías o totalmente asociativa, quedan los 4 obligatorios. Con 100 elementos: 76 fallos en la directa (27 obligatorios y 49 de conflicto) y 27 con 2 vías.</figcaption></figure><div class="prose"><p>Con 2 vías, el conjunto 0 guarda a la vez la línea de código y la de datos, y los 8 fallos de conflicto desaparecen. Por eso las L1 reales son de varias vías y vienen separadas en instrucciones y datos: la separación, además, deja que la etapa de búsqueda de instrucción (IF) y la de acceso a memoria (MEM) de la segmentación lean a la vez, sin el riesgo estructural del <a href="09-segmentacion.html">capítulo 9</a>.</p></div><div class="lab" id="12-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Clasifica fallos: el mismo programa con caché directa y asociativa, y cuántos fallos de conflicto desaparecen</h3></div><p class="hint">Elige un programa y el tamaño de la caché. Las barras muestran los fallos de la caché directa, de 2 y 4 vías y totalmente asociativa, separados en las tres C. Mira qué tipo de fallo baja al subir la asociatividad y cuál baja solo al agrandar la caché.</p><style>
+[id="12-lab-2"] .c12b-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="12-lab-2"] .c12b-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="12-lab-2"] .c12b-svg .m{fill:var(--muted)}
+</style>
+<div class="opciones">
+  <label>Programa<select id="c12b-pat">
+    <option value="l5">Programa de la lista, 5 elementos (caché unificada)</option>
+    <option value="l100">Programa de la lista, 100 elementos (caché unificada)</option>
+    <option value="choque">Dos arreglos que chocan: a[i] + b[i]</option>
+    <option value="dos">Recorrer dos veces un arreglo de 256 bytes</option>
+    <option value="cols">Matriz 16 × 16 por columnas</option>
+  </select></label>
+  <label>Tamaño de la caché (líneas de 16 bytes)<select id="c12b-tam"><option value="64">64 bytes (4 líneas)</option><option value="128" selected>128 bytes (8 líneas)</option><option value="256">256 bytes (16 líneas)</option><option value="512">512 bytes (32 líneas)</option><option value="1024">1 KB (64 líneas)</option></select></label>
+</div>
+<svg class="c12b-svg" id="c12b-svg" viewBox="0 0 640 260" role="img" aria-label="Barras apiladas con los fallos obligatorios, de capacidad y de conflicto de cuatro cachés del mismo tamaño: directa, de 2 vías, de 4 vías y totalmente asociativa"></svg>
+<div class="legend"><span><i style="background:var(--muted)"></i>obligatorios</span><span><i style="background:var(--c-fis)"></i>de capacidad</span><span><i style="background:var(--c-apl)"></i>de conflicto</span></div>
+<div class="readout texto" id="c12b-out" aria-live="polite"></div></div><div class="prose"><p>Hay una cuarta C que aparece con varios núcleos: los fallos de <b>coherencia</b> (<i>coherence misses</i>), que se ven al final del capítulo.</p></div></section>
+<section><h2>Tiempo medio de acceso y cachés de varios niveles</h2><div class="prose"><p>Una caché se juzga por tres números: el <b>tiempo de acierto</b> (<i>hit time</i>), la <b>tasa de fallos</b> (<i>miss rate</i>), la fracción de accesos que fallan, y la <b>penalización por fallo</b> (<i>miss penalty</i>), lo que cuesta ir a buscar la línea al nivel de abajo. Se combinan en el <b>tiempo medio de acceso a memoria</b> (<i>average memory access time</i>, AMAT):</p><div class="math-display">\text{AMAT} = t_{\text{acierto}} + \text{tasa de fallos} \times \text{penalización}</div><p>Con las latencias de referencia del <a href="11-jerarquia-de-memoria.html">capítulo 11</a> (L1 de 4 ciclos y memoria principal de <b>DRAM</b>, <i>Dynamic Random-Access Memory</i> o memoria dinámica, de 246) y una L1 que falla el 5 % de las veces, el AMAT es <span class="math">4 + 0{,}05 \times 246 = 16{,}3</span> ciclos: la memoria lenta cuadruplica el tiempo medio aunque la L1 acierte el 95 %.</p><p>La solución es poner más niveles. La penalización de la L1 ya no es la DRAM sino el AMAT de la L2, y así hacia abajo:</p><div class="math-display">\text{AMAT} = t_1 + m_1\,\big(t_2 + m_2\,(t_3 + m_3\, t_{\text{mem}})\big)</div><p>donde <span class="math">m_2</span> y <span class="math">m_3</span> son <b>tasas de fallos locales</b> (<i>local miss rates</i>): de los accesos que llegan a ese nivel, cuántos fallan. Con L2 de 12 ciclos y L3 de 42, y tasas locales de ejemplo de 40 % en la L2 y 30 % en la L3, el AMAT baja a <span class="math">4 + 0{,}05\,(12 + 0{,}4\,(42 + 0{,}3 \times 246)) = 6{,}9</span> ciclos. Solo el 0,6 % de los accesos llega a la DRAM. Las tasas locales de la L2 y la L3 parecen altas porque solo les llegan los accesos difíciles, los que ya fallaron arriba.</p><p>Ahora el computador del curso. El modelo es este:</p><ul><li>El procesador ejecuta una instrucción por ciclo si la memoria responde a tiempo: el programa de la lista tarda 33 ciclos de base. Los ciclos de llenado y las burbujas del <a href="09-segmentacion.html">capítulo 9</a> no cambian con la caché, así que se dejan aparte.</li><li>La memoria principal cuesta <b>100 ciclos</b> extra por acceso, la cifra redonda que usan Patterson y Hennessy en sus ejemplos, del mismo orden que la DRAM de la tabla del capítulo 11.</li><li>La caché del curso son <b>dos cachés de 128 bytes</b>, una de instrucciones y otra de datos, de correspondencia directa con líneas de 16 bytes. Un acierto no agrega ciclos; un fallo agrega 100.</li></ul><p>Sin caché, cada uno de los 38 accesos paga los 100 ciclos: <span class="math">33 + 38 \times 100 = 3.833</span> ciclos. Con caché, solo fallan los primeros accesos a cada línea: 2 de instrucciones (<code>0x00</code> y <code>0x10</code>) y 2 de datos (<code>0x100</code> y <code>0x110</code>). Son <span class="math">33 + 4 \times 100 = 433</span> ciclos, <b>8,85 veces menos</b>. La caché de instrucciones acierta el 93,9 % y la de datos, el 60 %.</p></div><figure class="fig fig-comparacion" id="12-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 360" style="min-width:700px" role="img" aria-label="Barras de ciclos del programa de la lista. Con 5 elementos: memoria ideal 33 ciclos, sin caché 3.833, con caché de líneas de 16 bytes 433, con líneas de 64 bytes 233. Con 1.000 elementos: sin caché 706.303, con líneas de 16 bytes 31.203, con líneas de 64 bytes 12.403. Cada barra separa los ciclos de ejecución de los de espera a la memoria." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="24" class="t t-xs t-b t-m">CICLOS DEL PROGRAMA DE LA LISTA: PENALIZACIÓN DE 100 CICLOS, CACHÉS DE INSTRUCCIONES Y DATOS DE 8 LÍNEAS</text>
+<text x="20" y="50" class="t t-b">5 elementos: 33 instrucciones, 38 accesos</text>
+<text x="20" y="79" class="t t-s">Memoria ideal de 1 ciclo</text>
+<rect x="250" y="64" width="4.30472" height="22" rx="2" class="c-tra"/>
+<text x="262.305" y="80" class="t t-s t-b">33 ciclos</text>
+<text x="20" y="111" class="t t-s">Sin caché</text>
+<rect x="250" y="96" width="4.30472" height="22" rx="2" class="c-tra"/>
+<rect x="254.305" y="96" width="495.695" height="22" rx="2" class="c-fis"/>
+<text x="758" y="112" class="t t-s t-b">3.833 ciclos</text>
+<text x="20" y="143" class="t t-s">Con caché, líneas de 16 B</text>
+<rect x="250" y="128" width="4.30472" height="22" rx="2" class="c-tra"/>
+<rect x="254.305" y="128" width="52.1785" height="22" rx="2" class="c-fis"/>
+<text x="314.483" y="144" class="t t-s t-b">433 ciclos</text>
+<text x="20" y="175" class="t t-s">Con caché, líneas de 64 B</text>
+<rect x="250" y="160" width="4.30472" height="22" rx="2" class="c-tra"/>
+<rect x="254.305" y="160" width="26.0892" height="22" rx="2" class="c-fis"/>
+<text x="288.394" y="176" class="t t-s t-b">233 ciclos</text>
+<text x="20" y="210" class="t t-b">1.000 elementos: 6.003 instrucciones, 7.003 accesos</text>
+<text x="20" y="239" class="t t-s">Sin caché</text>
+<rect x="250" y="224" width="4.24959" height="22" rx="2" class="c-tra"/>
+<rect x="254.25" y="224" width="495.75" height="22" rx="2" class="c-fis"/>
+<text x="758" y="240" class="t t-s t-b">706.303 ciclos</text>
+<text x="20" y="271" class="t t-s">Con caché, líneas de 16 B</text>
+<rect x="250" y="256" width="4.24959" height="22" rx="2" class="c-tra"/>
+<rect x="254.25" y="256" width="17.8394" height="22" rx="2" class="c-fis"/>
+<text x="280.089" y="272" class="t t-s t-b">31.203 ciclos</text>
+<text x="20" y="303" class="t t-s">Con caché, líneas de 64 B</text>
+<rect x="250" y="288" width="4.24959" height="22" rx="2" class="c-tra"/>
+<rect x="254.25" y="288" width="4.53063" height="22" rx="2" class="c-fis"/>
+<text x="266.78" y="304" class="t t-s t-b">12.403 ciclos</text>
+<rect x="20" y="334" width="14" height="14" rx="2" class="c-tra"/>
+<text x="40" y="346" class="t t-s">ejecución (1 ciclo por instrucción)</text>
+<rect x="300" y="334" width="14" height="14" rx="2" class="c-fis"/>
+<text x="320" y="346" class="t t-s">espera a la memoria principal (100 ciclos por acceso o por fallo)</text>
+</svg></div><figcaption><b>El tiempo del programa de la lista, con y sin caché.</b> Arriba, con 5 elementos: la memoria ideal de un ciclo de los capítulos 8 a 10 daría 33 ciclos; sin caché, 3.833; con la caché del curso (líneas de 16 bytes), 433, y con líneas de 64 bytes, 233. Abajo, con 1.000 elementos: 706.303 ciclos sin caché, 31.203 con líneas de 16 bytes y 12.403 con líneas de 64. La parte morada de cada barra son los 33 o 6.003 ciclos de ejecución; la naranja, la espera a la memoria.</figcaption></figure><div class="prose"><p>Con una lista de 1.000 elementos el programa ejecuta 6.003 instrucciones y la ganancia crece: 706.303 ciclos sin caché frente a 31.203 con ella, 22,6 veces menos. El código cabe entero en la caché y, después de los 2 primeros fallos, nunca vuelve a fallar; la lista falla una vez cada 4 elementos, uno por línea de 16 bytes. Con líneas de 64 bytes falla una vez cada 16: 12.403 ciclos, 57 veces menos que sin caché.</p></div><div class="lab" id="12-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>El computador del curso gana una caché: mira cuánto baja el tiempo del programa de la lista</h3></div><p class="hint">Activa y desactiva la caché, mueve el largo de la lista, el tamaño de línea y la penalización de la memoria, y mira las dos barras: ciclos de ejecución y ciclos de espera. La tira de abajo muestra cada acceso del programa, en verde si acertó y en rosa si falló.</p><style>
+[id="12-lab-3"] .c12c-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="12-lab-3"] .c12c-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="12-lab-3"] .c12c-svg .m{fill:var(--muted)}
+[id="12-lab-3"] .c12c-tira{display:flex;flex-wrap:wrap;gap:2px}
+[id="12-lab-3"] .c12c-tira i{width:9px;height:14px;border-radius:2px;display:block}
+[id="12-lab-3"] .c12c-tira i.d{height:14px;border-bottom:3px solid var(--ink)}
+</style>
+<div class="btns" role="group" aria-label="Caché del computador del curso">
+  <button type="button" id="c12c-con" aria-pressed="true">Con caché</button>
+  <button type="button" id="c12c-sin" aria-pressed="false">Sin caché</button>
+</div>
+<div class="ctls">
+  <label class="ctl">Elementos de la lista <output id="c12c-n-o">5</output><input id="c12c-n" type="range" min="1" max="1000" step="1" value="5"></label>
+  <label class="ctl">Penalización de la memoria <output id="c12c-p-o">100 ciclos</output><input id="c12c-p" type="range" min="10" max="300" step="10" value="100"></label>
+</div>
+<div class="btns" role="group" aria-label="Tamaño de línea">
+  <button type="button" data-lin="16" aria-pressed="true">Líneas de 16 bytes</button>
+  <button type="button" data-lin="64" aria-pressed="false">Líneas de 64 bytes</button>
+</div>
+<svg class="c12c-svg" id="c12c-svg" viewBox="0 0 640 150" role="img" aria-label="Dos barras con los ciclos del programa de la lista sin caché y con caché, separados en ciclos de ejecución y ciclos de espera a la memoria"></svg>
+<div class="c12c-tira" id="c12c-tira" aria-hidden="true"></div>
+<div class="legend"><span><i style="background:var(--c-tra)"></i>ejecución</span><span><i style="background:var(--c-fis)"></i>espera a la memoria</span><span><i style="background:var(--c-enl)"></i>acierto</span><span><i style="background:var(--c-apl)"></i>fallo (los subrayados son lecturas de la lista)</span></div>
+<div class="readout texto" id="c12c-out" aria-live="polite"></div></div></section>
+<section><h2>Escribir código que respeta la caché</h2><div class="prose"><p>La caché es transparente: un programa correcto lo es con o sin ella. Pero no es indiferente: el mismo programa puede tardar varias veces más según cómo recorra la memoria. Algunas reglas salen directo de lo visto:</p><ul><li><b>Recorre la memoria en el orden en que está guardada.</b> Una matriz en C o en NumPy se guarda por filas: recorrerla por filas usa cada línea entera; por columnas, usa un número de cada línea y salta. Fortran, MATLAB y R guardan por columnas, al revés.</li><li><b>Junta lo que se usa junto.</b> Si un bucle lee solo el precio de un millón de productos, un arreglo de precios (estructura de arreglos, <i>structure of arrays</i>) aprovecha cada línea; un arreglo de registros con veinte campos (arreglo de estructuras, <i>array of structures</i>) trae diecinueve campos que no se usan.</li><li><b>Reusa mientras está cerca.</b> Si un dato se usa varias veces, conviene hacerlo seguido, antes de que se desaloje. La técnica general, partir el cálculo en <b>bloques</b> (<i>tiling</i>) que quepan en la caché, se estudia en <a href="https://aaramirez.github.io/computacion-paralela/temario.html" target="_blank" rel="noopener">Computación paralela y GPU</a>.</li><li><b>Cuidado con los saltos potencia de dos.</b> En una L1 como la del i7-6700 (64 conjuntos de líneas de 64 bytes), un recorrido con un paso de 4.096 bytes cae siempre en el mismo conjunto y provoca fallos de conflicto aunque la caché esté casi vacía.</li></ul><p>El curso Algoritmos muestra en su <a href="https://aaramirez.github.io/algoritmos/01-que-es-un-algoritmo.html" target="_blank" rel="noopener">capítulo 1</a> por qué el modelo de costo de los algoritmos no ve nada de esto: cuenta operaciones, no dónde están los datos.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Recorre una matriz por filas y por columnas</h3></div><p>Vas a sumar los mismos 16 millones de números de una matriz de NumPy de dos maneras. Las dos hacen las mismas sumas; solo cambia el orden en que leen la memoria. Necesitas Python 3 y unos 200 MB de memoria libre.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>mkdir $HOME\arquitectura</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd $HOME\arquitectura</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>.venv\Scripts\activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install numpy</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>mkdir -p ~/arquitectura</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>cd ~/arquitectura</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>python3 -m venv .venv</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>source .venv/bin/activate</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>pip install numpy</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Guarda este programa como <code>filas.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Recorrer una matriz por filas y por columnas: mismas sumas, distinta caché.</span>
+<span class="ln"></span>
+<span class="ln">La matriz se guarda por filas (orden de C, el de NumPy): cada fila ocupa posiciones seguidas.</span>
+<span class="ln">Uso: python filas.py</span>
+<span class="ln">"""</span>
+<span class="ln">import time</span>
+<span class="ln">import numpy as np</span>
+<span class="ln"></span>
+<span class="ln">n = 4000</span>
+<span class="ln">a = np.ones((n, n))                       # 4000 x 4000 números de 8 bytes = 128 MB, guardados por filas</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def medir(recorrido):</span>
+<span class="ln">    mejor = float("inf")</span>
+<span class="ln">    for _ in range(3):</span>
+<span class="ln">        t0 = time.perf_counter()</span>
+<span class="ln">        recorrido()</span>
+<span class="ln">        mejor = min(mejor, time.perf_counter() - t0)</span>
+<span class="ln">    return mejor</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">por_filas = medir(lambda: sum(a[i, :].sum() for i in range(n)))        # 8 bytes de salto entre vecinos</span>
+<span class="ln">por_columnas = medir(lambda: sum(a[:, j].sum() for j in range(n)))     # 32.000 bytes de salto</span>
+<span class="ln">print(f"Por filas:    {por_filas * 1000:7.1f} ms")</span>
+<span class="ln">print(f"Por columnas: {por_columnas * 1000:7.1f} ms")</span>
+<span class="ln">print(f"Las columnas tardan {por_columnas / por_filas:.1f} veces más")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 26 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python filas.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 filas.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> recorrer por columnas tarda varias veces más que por filas; en un Core i7-6700 fueron 24,5 ms contra 165,2 ms, 6,7 veces. Por filas, cada línea de 64 bytes trae 8 números que se usan seguidos. Por columnas, dos números vecinos están a 32.000 bytes: cada lectura trae una línea entera para usar 8 bytes, y cuando la columna siguiente vuelve por esas líneas, ya fueron desalojadas. El número exacto depende de tu procesador, pero la diferencia aparece en todos.</p></div></section>
+<section><h2>Varios núcleos con su propia caché: el problema de la coherencia (MESI está en Computación paralela y GPU)</h2><div class="prose"><p>Un procesador actual tiene varios núcleos, y cada uno tiene su propia L1 y su L2. Si dos núcleos leen la misma dirección, cada uno guarda una copia en su caché. Mientras solo lean, no hay problema. Pero si uno escribe, con escritura diferida, su copia cambia y la del otro no: el segundo núcleo sigue leyendo un valor viejo. Es el problema de la <b>coherencia de caché</b> (<i>cache coherence</i>).</p></div><figure class="fig fig-flujo" id="12-diagrama-7"><div class="lienzo"><svg viewBox="0 0 860 560" style="min-width:700px" role="img" aria-label="Diagrama de secuencia entre el núcleo 0 con su caché, la memoria principal, donde total vale 0, y el núcleo 1 con su caché. Paso 1: los dos leen total y guardan una copia con 0. Paso 2: el núcleo 0 escribe 25 y su copia queda sucia, pero la memoria sigue en 0. Paso 3: el núcleo 1 lee total y acierta en su caché con el valor viejo, 0. Debajo, la solución por espionaje del bus: paso 4, antes de escribir, el núcleo 0 avisa que invalida total; paso 5, el núcleo 1 marca su copia como inválida; paso 6, el núcleo 0 escribe 25; paso 7, el núcleo 1 vuelve a leer, falla por coherencia y recibe 25. Al pie, la otra manera: un directorio que sabe qué núcleos tienen cada línea y avisa solo a ellos." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a12d7-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker><marker id="a12d7-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="a12d7-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b t-m">DOS NÚCLEOS, DOS COPIAS DE total: EL PROBLEMA Y LA SOLUCIÓN</text>
+<rect x="25" y="40" width="170" height="44" rx="8" class="c-tra"/>
+<text x="110" y="60" class="t t-b" text-anchor="middle">Núcleo 0</text>
+<text x="110" y="76" class="t t-s t-m" text-anchor="middle">y su caché</text>
+<path d="M110 84L110 500" class="vida"/>
+<rect x="275" y="40" width="170" height="44" rx="8" class="c-fis"/>
+<text x="360" y="60" class="t t-b" text-anchor="middle">Memoria principal</text>
+<text x="360" y="76" class="t t-s t-m t-mono" text-anchor="middle">total = 0</text>
+<path d="M360 84L360 500" class="vida"/>
+<rect x="525" y="40" width="170" height="44" rx="8" class="c-tra"/>
+<text x="610" y="60" class="t t-b" text-anchor="middle">Núcleo 1</text>
+<text x="610" y="76" class="t t-s t-m" text-anchor="middle">y su caché</text>
+<path d="M610 84L610 500" class="vida"/>
+<path d="M360 116L112 116" class="ln s-tra" style="stroke-width:2" marker-end="url(#a12d7-t)"/>
+<text x="235" y="109" class="t t-s t-b" text-anchor="middle">① lee total: copia = 0</text>
+<path d="M360 116L608 116" class="ln s-tra" style="stroke-width:2" marker-end="url(#a12d7-t)"/>
+<text x="485" y="109" class="t t-s t-b" text-anchor="middle">① lee total: copia = 0</text>
+<rect x="25" y="140" width="170" height="46" rx="6" class="caja"/>
+<text x="110" y="159" class="t t-s t-b" text-anchor="middle">② escribe 25</text>
+<text x="110" y="176" class="t t-s t-mono" text-anchor="middle">copia = 25, sucia</text>
+<rect x="275" y="140" width="170" height="46" rx="6" class="caja"/>
+<text x="360" y="159" class="t t-s t-m" text-anchor="middle">la memoria no se entera</text>
+<text x="360" y="176" class="t t-s t-mono" text-anchor="middle">total = 0</text>
+<rect x="525" y="204" width="170" height="46" rx="6" class="c-apl"/>
+<text x="610" y="223" class="t t-s t-b k-apl" text-anchor="middle">③ lee total</text>
+<text x="610" y="240" class="t t-s t-mono" text-anchor="middle">acierta… con 0</text>
+<path d="M20 274L700 274" class="ln ln-d"/>
+<text x="360" y="296" class="t t-s t-b" text-anchor="middle">La solución: muchos lectores o un solo escritor por línea</text>
+<path d="M110 330L608 330" class="ln s-red" style="stroke-width:2" marker-end="url(#a12d7-r)"/>
+<text x="235" y="323" class="t t-s t-b" text-anchor="middle">④ aviso por el bus:</text>
+<text x="485" y="323" class="t t-s t-b" text-anchor="middle">«invalida total»</text>
+<rect x="525" y="346" width="170" height="40" rx="6" class="caja"/>
+<text x="610" y="371" class="t t-s t-b" text-anchor="middle">⑤ copia inválida</text>
+<rect x="25" y="396" width="170" height="40" rx="6" class="caja"/>
+<text x="110" y="421" class="t t-s t-b" text-anchor="middle">⑥ escribe 25 (sucia)</text>
+<path d="M110 470L608 470" class="ln s-enl" style="stroke-width:2" marker-end="url(#a12d7-e)"/>
+<text x="235" y="463" class="t t-s t-b" text-anchor="middle">⑦ el núcleo 1 lee, falla</text>
+<text x="485" y="463" class="t t-s t-b" text-anchor="middle">y recibe total = 25</text>
+<text x="485" y="487" class="t t-s t-m" text-anchor="middle">fallo de coherencia</text>
+<rect x="720" y="96" width="130" height="36" rx="6" class="c-tra"/>
+<text x="785" y="119" class="t t-s t-b" text-anchor="middle">lectura</text>
+<rect x="720" y="140" width="130" height="46" rx="6" class="c-red"/>
+<text x="785" y="168" class="t t-s t-b" text-anchor="middle">escritura</text>
+<rect x="720" y="204" width="130" height="46" rx="6" class="c-apl"/>
+<text x="785" y="223" class="t t-s t-b k-apl" text-anchor="middle">valor viejo:</text>
+<text x="785" y="240" class="t t-s t-b k-apl" text-anchor="middle">incoherencia</text>
+<rect x="720" y="310" width="130" height="182" rx="6" class="c-enl"/>
+<text x="785" y="395" class="t t-s t-b" text-anchor="middle">espionaje</text>
+<text x="785" y="412" class="t t-s t-m" text-anchor="middle">(snooping)</text>
+<text x="20" y="534" class="t t-s">Otra manera: un directorio, una tabla que sabe qué núcleos tienen cada línea y les avisa solo a ellos.</text>
+</svg></div><figcaption><b>El problema de la coherencia, paso a paso.</b> Tres participantes: el núcleo 0 con su caché, la memoria principal, donde la variable <code>total</code> vale 0, y el núcleo 1 con su caché. Se lee de arriba abajo. ① Los dos leen <code>total</code> y guardan una copia con 0. ② El núcleo 0 escribe 25: su copia cambia y queda sucia, pero la memoria sigue en 0. ③ El núcleo 1 lee <code>total</code> y acierta en su caché con el valor viejo, 0. Debajo de la línea punteada, la solución por espionaje: ④ antes de escribir, el núcleo 0 avisa por el bus que invalida <code>total</code>; ⑤ el núcleo 1 marca su copia como inválida; ⑥ el núcleo 0 escribe 25; ⑦ cuando el núcleo 1 vuelve a leer, falla, un fallo de coherencia, y recibe el 25. A la derecha, la fase de cada tramo. Al pie, la otra manera: un directorio.</figcaption></figure><div class="prose"><p>La solución es que el hardware mantenga un invariante: en cada momento, una línea puede tener <b>muchos lectores o un solo escritor</b>. Antes de escribir, un núcleo avisa a los demás para que invaliden sus copias. Hay dos maneras de enterarse: el <b>espionaje</b> (<i>snooping</i>), en que cada caché escucha los pedidos de las demás en un bus compartido, y el <b>directorio</b> (<i>directory</i>), una tabla que lleva qué núcleos tienen cada línea y les avisa solo a ellos. Los protocolos que lo implementan, como <b>MESI</b> (por los cuatro estados de una línea: <i>Modified</i>, <i>Exclusive</i>, <i>Shared</i> e <i>Invalid</i>), y sus efectos en los programas paralelos, como la <b>falsa compartición</b> (<i>false sharing</i>), son tema de <a href="https://aaramirez.github.io/computacion-paralela/temario.html" target="_blank" rel="noopener">Computación paralela y GPU</a>.</p><p>El paso ⑦ del diagrama es la cuarta C anunciada en la sección de los fallos: un <b>fallo de coherencia</b> (<i>coherence miss</i>). La línea estaba en la caché del núcleo 1 y había lugar, pero otro núcleo la invalidó al escribir. Ni una caché más grande ni más vías lo evitan; solo compartir menos datos entre núcleos.</p></div><div class="ml"><b>En la práctica</b><p><b>Las cachés en un equipo actual.</b> En el Core i7-6700, el procesador de referencia del curso, cada uno de los 4 núcleos tiene una L1 de instrucciones y una de datos de 32 KB con 8 vías, y una L2 unificada de 256 KB con 4 vías; los 4 comparten una L3 de 8 MB con 16 vías. Todas usan líneas de 64 bytes y escritura diferida. El hardware agrega piezas que este capítulo no dibujó: <b>precargadores</b> (<i>prefetchers</i>) que detectan recorridos regulares y piden líneas por adelantado, varios fallos pendientes a la vez para que el procesador fuera de orden siga trabajando, y la <b>TLB</b> (<i>Translation Lookaside Buffer</i>, búfer de traducciones), una caché de traducciones de direcciones que se ve en el <a href="13-interrupciones-y-privilegios.html">capítulo 13</a>. Las mismas ideas aparecen fuera del procesador: la caché de páginas del sistema operativo, la caché del navegador y las redes de distribución de contenido (<i>Content Delivery Network</i>, CDN) guardan copias cerca de quien las usa, con etiquetas, reemplazo LRU y el mismo problema de mantener las copias al día.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Una caché guarda <b>líneas</b> de memoria y parte cada dirección en <b>etiqueta, índice y desplazamiento</b>. Con <b>correspondencia directa</b> cada línea tiene un solo lugar; con <b>asociatividad por conjuntos</b> tiene <span class="math">k</span> y se compara en paralelo; la <b>política de reemplazo</b> (LRU o sus aproximaciones) elige la víctima, y la <b>escritura diferida</b> ahorra viajes a la memoria con un bit de sucio. Los fallos son <b>obligatorios, de capacidad o de conflicto</b>, y cada tipo se combate con algo distinto: líneas más grandes, cachés más grandes, más vías. El <b>tiempo medio de acceso</b> resume todo, y varios niveles lo llevan cerca del de la L1. El computador del curso lo comprueba: el programa de la lista baja de 3.833 ciclos sin caché a 433 con ella, porque recorre la memoria en orden y la caché acierta casi siempre.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>En la caché del curso (8 líneas de 16 bytes, directa), ¿en qué línea cae la dirección <code>0x0C</code> y con qué etiqueta? ¿Y <code>0x10C</code>?</summary><p><code>0x0C</code> tiene desplazamiento 12, índice 0 y etiqueta 0; <code>0x10C</code>, desplazamiento 12, índice 0 y etiqueta 2. Caen en la misma línea con distinta etiqueta: en una caché unificada se desalojarían una a otra.</p></details><details><summary>Una caché de 32 KB con líneas de 64 bytes y 8 vías, ¿cuántos conjuntos tiene y cuántos bits de índice usa?</summary><p>32.768 / 64 = 512 líneas; 512 / 8 = 64 conjuntos, que necesitan 6 bits de índice. El desplazamiento usa otros 6.</p></details><details><summary>¿Por qué la escritura diferida necesita un bit de sucio y la inmediata no?</summary><p>Porque con escritura diferida la memoria queda desactualizada mientras la línea modificada está en la caché, y al desalojarla hay que saber si hay que escribirla. Con escritura inmediata la memoria siempre está al día y la víctima se descarta sin más.</p></details><details><summary>Un fallo que desaparece al pasar de correspondencia directa a totalmente asociativa con el mismo tamaño, ¿de qué tipo era?</summary><p>De conflicto: había lugar en la caché, pero la línea competía por el mismo conjunto con otra.</p></details><details><summary>Con una L1 de 4 ciclos que falla el 10 % y una memoria de 246 ciclos, ¿cuál es el AMAT? ¿Y si se agrega una L2 de 12 ciclos con tasa local de fallos del 25 %?</summary><p>Sin L2: 4 + 0,1 × 246 = 28,6 ciclos. Con L2: 4 + 0,1 × (12 + 0,25 × 246) = 4 + 0,1 × 73,5 = 11,35 ciclos.</p></details><details><summary>En el modelo del capítulo, ¿cuántos ciclos tarda el programa de la lista con caché si la penalización sube de 100 a 200 ciclos?</summary><p>33 + 4 × 200 = 833 ciclos; sin caché serían 33 + 38 × 200 = 7.633. La ventaja de la caché crece cuanto más lenta es la memoria.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es una caché «virtualmente indexada y físicamente etiquetada» y por qué muchas L1 tienen exactamente 64 conjuntos de líneas de 64 bytes?<small>Pista: busca «VIPT cache page size index bits».</small></li><li>¿Qué es una caché de víctimas (<i>victim cache</i>) y qué tipo de fallo ataca?<small>Pista: busca «Jouppi 1990 victim cache».</small></li><li>¿Qué diferencia hay entre una L3 inclusiva y una no inclusiva o exclusiva?</li><li>¿Qué es la falsa compartición (<i>false sharing</i>) y por qué puede hacer más lento un programa con más hilos?</li><li>¿Cómo aprovechó el ataque Spectre los tiempos de acierto y fallo de la caché para leer datos ajenos?<small>Pista: busca «Flush+Reload cache side channel».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://akkadia.org/drepper/cpumemory.pdf" target="_blank" rel="noopener">What Every Programmer Should Know About Memory <small>Ulrich Drepper explica las cachés de un procesador real y cómo escribir código para ellas, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/CPU_cache" target="_blank" rel="noopener">CPU cache, en Wikipedia <small>historia, organizaciones y políticas, con referencias a los artículos originales, en inglés</small></a><a class="vid" href="https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-cachememory" target="_blank" rel="noopener">Win32_CacheMemory <small>la documentación de la consulta de la práctica, con los códigos de asociatividad y escritura, en inglés</small></a><a class="vid" href="https://man7.org/linux/man-pages/man1/lscpu.1.html" target="_blank" rel="noopener">lscpu <small>el manual del comando que describe las cachés en Linux, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-1"]');
+  const $=id=>raiz.querySelector('#c12a-'+id);
+  const hex=a=>'0x'+a.toString(16).toUpperCase().padStart(3,'0');
+  const nf=(n,d)=>n.toFixed(d).replace('.',',');
+  function trazaLista(n){const t=[];let pc=0,a0=0x100,a1=n;
+    for(;;){t.push({a:pc,k:'I'});if(pc===0x1C)break;
+      if(pc===0)pc=4;else if(pc===4)pc=a1===0?0x1C:8;else if(pc===8){t.push({a:a0,k:'D'});pc=0x0C;}
+      else if(pc===0x0C)pc=0x10;else if(pc===0x10){a0+=4;pc=0x14;}else if(pc===0x14){a1--;pc=0x18;}else pc=4;}
+    return t;}
+  function patron(){
+    const p=$('pat').value,lin=+$('lin').value,tam=+$('tam').value,t=[];
+    if(p==='datos')return trazaLista(5).filter(x=>x.k==='D');
+    if(p==='lista')return trazaLista(5);
+    if(p==='orden'){for(let i=0;i<64;i++)t.push({a:0x200+4*i,k:'D'});return t;}
+    if(p==='filas'){for(let i=0;i<8;i++)for(let j=0;j<8;j++)t.push({a:0x200+4*(8*i+j),k:'D'});return t;}
+    if(p==='cols'){for(let j=0;j<8;j++)for(let i=0;i<8;i++)t.push({a:0x200+4*(8*i+j),k:'D'});return t;}
+    if(p==='choque'){for(let i=0;i<16;i++){t.push({a:0x000+4*i,k:'D'});t.push({a:0x400+4*i,k:'D'});}return t;}
+    const nl=tam/lin+1;for(let v=0;v<4;v++)for(let i=0;i<nl;i++)t.push({a:0x200+lin*i,k:'D'});return t;}
+  let T,i,cache,res,ultimo,semilla;
+  const rnd=()=>{semilla=(semilla*1103515245+12345)&0x7fffffff;return semilla/0x80000000;};
+  function geo(){const tam=+$('tam').value,lin=+$('lin').value,v=+$('via').value,nl=tam/lin,vias=v===0?nl:Math.min(v,nl),ns=nl/vias;
+    return {tam,lin,vias,ns,bo:Math.log2(lin),bi:Math.log2(ns)};}
+  function reiniciar(){const g=geo();T=patron();i=0;res=[];ultimo=null;semilla=7;
+    cache=[];for(let s=0;s<g.ns;s++)cache.push([]); /* cada conjunto: lista de {tag,ent,uso} */
+    pintar();}
+  function acceso(){
+    if(i>=T.length)return;const g=geo(),x=T[i],blq=Math.floor(x.a/g.lin),idx=blq%g.ns,tag=Math.floor(blq/g.ns);
+    const s=cache[idx];let w=s.findIndex(l=>l&&l.tag===tag),ok=w>=0,vic=null;
+    if(ok){s[w].uso=i;}
+    else{let lugar=-1;for(let k=0;k<g.vias;k++)if(!s[k]){lugar=k;break;}
+      if(lugar<0){const pol=$('rep').value;
+        if(pol==='azar')lugar=Math.floor(rnd()*g.vias);
+        else{let m=Infinity;for(let k=0;k<g.vias;k++){const c=pol==='lru'?s[k].uso:s[k].ent;if(c<m){m=c;lugar=k;}}}
+        vic=s[lugar].tag;}
+      s[lugar]={tag,ent:i,uso:i};w=lugar;}
+    res.push(ok);ultimo={x,idx,tag,w,ok,vic,off:x.a%g.lin};i++;}
+  function pintar(){
+    const g=geo();
+    /* dirección partida */
+    let d='';
+    if(ultimo){const a=ultimo.x.a,bits=a.toString(2).padStart(12,'0');
+      const bt=12-g.bo-g.bi;
+      d='<span><small>dirección</small>'+hex(a)+'</span><span class="c12a-tag"><small>etiqueta</small>…'+bits.slice(0,bt)+' = '+ultimo.tag+'</span>'+
+        (g.bi>0?'<span class="c12a-idx"><small>índice ('+g.bi+' bits)</small>'+bits.slice(bt,bt+g.bi)+' = '+ultimo.idx+'</span>':'<span class="c12a-idx"><small>índice</small>sin índice</span>')+
+        '<span class="c12a-off"><small>desplaz. ('+g.bo+' bits)</small>'+bits.slice(12-g.bo)+' = '+ultimo.off+'</span>';}
+    else d='<span><small>dirección</small>—</span><span class="c12a-tag"><small>etiqueta</small>'+(32-g.bo-g.bi)+' bits</span><span class="c12a-idx"><small>índice</small>'+g.bi+' bits</span><span class="c12a-off"><small>desplazamiento</small>'+g.bo+' bits</span>';
+    $('dir').innerHTML=d;
+    /* tabla de conjuntos */
+    const anc=Math.min(g.vias,8);
+    let h='<tr><th>conjunto</th>';for(let k=0;k<anc;k++)h+='<th>vía '+(g.vias>8?'+'+k:k)+'</th>';h+='</tr>';
+    for(let s=0;s<g.ns;s++){for(let k0=0;k0<g.vias;k0+=8){h+='<tr><th>'+(g.vias>8?s+' · vías '+k0+'–'+(k0+7):s)+'</th>';
+      for(let k=k0;k<Math.min(k0+8,g.vias);k++){const l=cache[s][k];let cl='';if(ultimo&&ultimo.idx===s&&ultimo.w===k)cl=ultimo.ok?'c12a-ok':'c12a-mal';else if(!l)cl='c12a-vac';
+        h+='<td class="'+cl+'">'+(l?'etq '+l.tag+' · '+hex((l.tag*g.ns+s)*g.lin):'vacía')+'</td>';}
+      h+='</tr>';}}
+    $('t').innerHTML=h;
+    $('tira').innerHTML=T.map((x,k)=>'<i style="background:'+(k<res.length?(res[k]?'var(--c-enl)':'var(--c-apl)'):'var(--line)')+'"></i>').join('');
+    const ac=res.filter(Boolean).length,fa=res.length-ac;
+    let s='';
+    if(!ultimo)s='Caché de '+g.tam+' bytes: '+(g.tam/g.lin)+' líneas de '+g.lin+' bytes en '+g.ns+' conjunto'+(g.ns>1?'s':'')+' de '+g.vias+' vía'+(g.vias>1?'s':'')+'. El patrón tiene '+T.length+' accesos. Pulsa «Un acceso».';
+    else{const u=ultimo;
+      s='Acceso '+i+' de '+T.length+': '+(u.x.k==='I'?'instrucción en ':'dato en ')+hex(u.x.a)+' → conjunto '+u.idx+', etiqueta '+u.tag+': '+(u.ok?'<b>acierto</b>.':'<b>fallo</b>'+(u.vic!=null?', desaloja la línea de etiqueta '+u.vic+'.':', y la línea entra en un lugar vacío.'))+
+        ' Van '+ac+' aciertos y '+fa+' fallos ('+nf(100*ac/res.length,1)+' % de aciertos).';
+      if(i>=T.length)s+=' Terminado: cambia la línea, la asociatividad o el reemplazo y vuelve a ejecutar.';}
+    $('out').innerHTML='<span>'+s+'</span>';
+  }
+  $('paso').addEventListener('click',()=>{if(i>=T.length)reiniciar();acceso();pintar();});
+  $('todo').addEventListener('click',()=>{if(i>=T.length)reiniciar();while(i<T.length)acceso();pintar();});
+  $('reini').addEventListener('click',reiniciar);
+  ['pat','tam','lin','via','rep'].forEach(k=>$(k).addEventListener('change',reiniciar));
+  reiniciar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-2"]');
+  const $=id=>raiz.querySelector('#c12b-'+id);
+  const LIN=16;
+  function trazaLista(n){const t=[];let pc=0,a0=0x100,a1=n;
+    for(;;){t.push(pc);if(pc===0x1C)break;
+      if(pc===0)pc=4;else if(pc===4)pc=a1===0?0x1C:8;else if(pc===8){t.push(a0);pc=0x0C;}
+      else if(pc===0x0C)pc=0x10;else if(pc===0x10){a0+=4;pc=0x14;}else if(pc===0x14){a1--;pc=0x18;}else pc=4;}
+    return t;}
+  function traza(p){const t=[];
+    if(p==='l5')return trazaLista(5);
+    if(p==='l100')return trazaLista(100);
+    if(p==='choque'){for(let i=0;i<32;i++){t.push(0x1000+4*i);t.push(0x2000+4*i);}return t;}
+    if(p==='dos'){for(let v=0;v<2;v++)for(let i=0;i<64;i++)t.push(0x400+4*i);return t;}
+    for(let j=0;j<16;j++)for(let i=0;i<16;i++)t.push(0x800+4*(16*i+j));return t;}
+  function cache(nl,vias){const ns=nl/vias,S=[];for(let s=0;s<ns;s++)S.push([]);
+    return b=>{const s=S[b%ns],t=Math.floor(b/ns),k=s.indexOf(t);if(k>=0){s.splice(k,1);s.push(t);return true;}if(s.length>=vias)s.shift();s.push(t);return false;};}
+  function clasificar(T,tam,vias){
+    const nl=tam/LIN,c=cache(nl,vias===0?nl:vias),fa=cache(nl,nl),vistos=new Set();let ob=0,cap=0,con=0;
+    T.forEach(a=>{const b=Math.floor(a/LIN),h=c(b),hf=fa(b);if(!h){if(!vistos.has(b))ob++;else if(!hf)cap++;else con++;}vistos.add(b);});
+    return {ob,cap,con,tot:ob+cap+con};}
+  function dibujar(){
+    const T=traza($('pat').value),tam=+$('tam').value;
+    const org=[{n:'Directa',v:1},{n:'2 vías',v:2},{n:'4 vías',v:4},{n:'Totalmente asociativa',v:0}];
+    const R=org.map(o=>Object.assign({},o,clasificar(T,tam,o.v)));
+    const mx=Math.max(...R.map(r=>r.tot),1),x0=170,x1=600;
+    const W=v=>(x1-x0)*v/mx;
+    let s='<text x="'+x0+'" y="18" class="m" style="font-size:11px">fallos de '+T.length+' accesos</text>';
+    R.forEach((r,i)=>{const y=34+i*54;let x=x0;
+      s+='<text x="8" y="'+(y+18)+'" style="font-size:13px" font-weight="600">'+r.n+'</text><text x="8" y="'+(y+33)+'" class="m" style="font-size:11px">'+(r.v===0?'1 conjunto':(tam/LIN/r.v)+' conjuntos')+'</text>';
+      [['ob','--muted'],['cap','--c-fis'],['con','--c-apl']].forEach(([k,c])=>{const w=W(r[k]);if(w>0){s+='<rect x="'+x+'" y="'+(y+4)+'" width="'+w+'" height="28" style="fill:var('+c+')"/>';if(w>22)s+='<text x="'+(x+w/2)+'" y="'+(y+23)+'" text-anchor="middle" style="font-size:12px;fill:var(--card)" font-weight="700">'+r[k]+'</text>';x+=w;}});
+      s+='<text x="'+(x+6)+'" y="'+(y+23)+'" style="font-size:12px" font-weight="700">'+r.tot+'</text>';});
+    $('svg').innerHTML=s;
+    const d=R[0],a2=R[1],fa=R[3];
+    let m='Directa: '+d.tot+' fallos ('+d.ob+' obligatorios, '+d.cap+' de capacidad y '+d.con+' de conflicto). ';
+    m+=d.con>a2.con?'Con 2 vías desaparecen '+(d.con-a2.con)+' fallos de conflicto'+(a2.con?' y quedan '+a2.con:'')+'. ':'Pasar a 2 vías no quita fallos: no había conflictos. ';
+    m+=fa.cap>0?'Quedan '+fa.cap+' de capacidad aun con la caché totalmente asociativa: solo los quita una caché más grande. ':'No hay fallos de capacidad: los datos caben en '+tam+' bytes. ';
+    m+='Los '+d.ob+' obligatorios no dependen de la organización: son la primera vez que se toca cada línea.';
+    $('out').innerHTML='<span>'+m+'</span>';
+  }
+  $('pat').addEventListener('change',dibujar);$('tam').addEventListener('change',dibujar);
+  dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="12-lab-3"]');
+  const $=id=>raiz.querySelector('#c12c-'+id);
+  const nf=(n,d)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return s.join(',');};
+  /* Porcentaje de aciertos: si hubo fallos, nunca se muestra «el 100,0 %» */
+  const pc=(f,n)=>{const v=100*(1-f/n);if(f===0)return 'el '+nf(v,1)+' %';for(const d of [1,2]){const t=nf(v,d);if(!/^100,0+$/.test(t))return 'el '+t+' %';}return 'casi el 100 %';};
+  let conCache=true,lin=16;
+  function traza(n){const t=[];let pc=0,a0=0x100,a1=n;
+    for(;;){t.push({a:pc,k:'I'});if(pc===0x1C)break;
+      if(pc===0)pc=4;else if(pc===4)pc=a1===0?0x1C:8;else if(pc===8){t.push({a:a0,k:'D'});pc=0x0C;}
+      else if(pc===0x0C)pc=0x10;else if(pc===0x10){a0+=4;pc=0x14;}else if(pc===0x14){a1--;pc=0x18;}else pc=4;}
+    return t;}
+  /* La caché del curso: dos cachés (instrucciones y datos) de 8 líneas, correspondencia directa */
+  function simular(T){const C={I:new Array(8).fill(-1),D:new Array(8).fill(-1)};
+    return T.map(x=>{const b=Math.floor(x.a/lin),i=b%8,t=Math.floor(b/8),c=C[x.k];if(c[i]===t)return true;c[i]=t;return false;});}
+  function dibujar(){
+    const n=+$('n').value,pen=+$('p').value;$('n-o').textContent=nf(n,0);$('p-o').textContent=pen+' ciclos';
+    $('con').setAttribute('aria-pressed',conCache);$('sin').setAttribute('aria-pressed',!conCache);
+    raiz.querySelectorAll('[data-lin]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lin===lin?'true':'false'));
+    const T=traza(n),H=simular(T),ni=T.filter(x=>x.k==='I').length,nd=T.length-ni;
+    const fi=T.filter((x,k)=>x.k==='I'&&!H[k]).length,fd=T.filter((x,k)=>x.k==='D'&&!H[k]).length;
+    const sin={e:ni,w:T.length*pen},con={e:ni,w:(fi+fd)*pen};
+    const tot=o=>o.e+o.w,mx=tot(sin),x0=130,x1=560,W=v=>Math.max((x1-x0)*v/mx,v>0?2:0);
+    let s='';
+    [['Sin caché',sin,!conCache],['Con caché',con,conCache]].forEach(([nom,o,on],i)=>{const y=18+i*62;
+      s+='<text x="8" y="'+(y+20)+'" style="font-size:13px" font-weight="'+(on?700:500)+'">'+nom+'</text>'+
+        '<rect x="'+x0+'" y="'+(y+4)+'" width="'+W(o.e)+'" height="26" style="fill:var(--c-tra);opacity:'+(on?1:.45)+'"/>'+
+        '<rect x="'+(x0+W(o.e))+'" y="'+(y+4)+'" width="'+W(o.w)+'" height="26" style="fill:var(--c-fis);opacity:'+(on?1:.45)+'"/>'+
+        '<text x="'+(x0+W(o.e)+W(o.w)+6)+'" y="'+(y+22)+'" style="font-size:12px" font-weight="700">'+nf(tot(o),0)+'</text>'+
+        '<text x="'+x0+'" y="'+(y+46)+'" class="m" style="font-size:11px">'+nf(o.e,0)+' de ejecución + '+nf(o.w,0)+' de espera</text>';});
+    $('svg').innerHTML=s;
+    const lim=Math.min(T.length,160);
+    let tira='';for(let k=0;k<lim;k++){const ok=conCache&&H[k];tira+='<i class="'+(T[k].k==='D'?'d':'')+'" style="background:var('+(ok?'--c-enl':'--c-apl')+')"></i>';}
+    $('tira').innerHTML=tira;
+    const r=tot(sin)/tot(con);
+    let m=(conCache?'<b>Con caché</b>: ':'<b>Sin caché</b>: ')+nf(tot(conCache?con:sin),0)+' ciclos para sumar '+nf(n,0)+' elemento'+(n>1?'s':'')+' ('+nf(T.length,0)+' accesos: '+nf(ni,0)+' instrucciones y '+nf(nd,0)+' datos). ';
+    m+=conCache?'Hay '+fi+' fallo'+(fi===1?'':'s')+' de instrucción y '+fd+' de datos: la caché de instrucciones acierta '+pc(fi,ni)+' y la de datos '+pc(fd,nd)+'. ':'Cada acceso paga los '+pen+' ciclos de la memoria. ';
+    m+='La caché hace el programa '+nf(r,2)+' veces más rápido. La tira muestra '+(lim<T.length?'los primeros '+lim+' de '+nf(T.length,0)+' accesos':'los '+T.length+' accesos')+'.';
+    $('out').innerHTML='<span>'+m+'</span>';
+  }
+  $('con').addEventListener('click',()=>{conCache=true;dibujar();});
+  $('sin').addEventListener('click',()=>{conCache=false;dibujar();});
+  raiz.querySelectorAll('[data-lin]').forEach(b=>b.addEventListener('click',()=>{lin=+b.dataset.lin;dibujar();}));
+  $('n').addEventListener('input',dibujar);$('p').addEventListener('input',dibujar);
+  dibujar();
+})();
+</script>
+</body>
+</html>

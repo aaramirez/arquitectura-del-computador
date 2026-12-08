@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Compuertas lógicas · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="compuertas-logicas">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 03 DE 14</span><h1>Compuertas lógicas y álgebra de Boole</h1><p class="lede">Debajo de cada programa hay miles de millones de interruptores que se abren y se cierran. Este capítulo baja hasta ese interruptor, el transistor, arma con él las compuertas lógicas, les pone el álgebra que inventó George Boole en el siglo XIX y llega a una idea sorprendente: con una sola compuerta, la NAND, se construye cualquier circuito. Esa NAND es la primera pieza del computador del curso.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El transistor como interruptor que se controla con electricidad</h2><div class="prose"><p>El capítulo 2 mostró que todo lo que guarda un computador, números, texto, fotos, son bits: ceros y unos. Falta la otra mitad de la historia: cómo una máquina <b>calcula</b> con esos bits. La respuesta empieza con un objeto que tienes en la pared de tu casa.</p></div><div class="analogia"><b>Imagínalo así</b><p>Un interruptor de luz tiene dos posiciones: abierto, y la lámpara se apaga; cerrado, y la corriente pasa y la lámpara se enciende. Ahora imagina un interruptor que no mueves con el dedo sino con otra corriente eléctrica: cuando llega electricidad a su «palanca», se cierra solo. Con ese truco, la salida de un interruptor puede mover a otro, y ese a otro más. Una cadena de interruptores que se mueven entre sí ya puede tomar decisiones: «enciende la lámpara solo si este y aquel están cerrados».</p></div><div class="prose"><p>El primer interruptor de ese tipo fue el <b>relé</b> (<i>relay</i>): un electroimán que, cuando circula corriente por su bobina, atrae un contacto metálico y cierra otro circuito. Con relés se construyeron las centrales telefónicas automáticas y las primeras calculadoras programables. La Z3 de Konrad Zuse, terminada en Berlín en 1941, tenía unos 2.600 relés. Pero un relé tiene una pieza que se mueve: cambia en milisegundos, hace ruido y se gasta.</p><p>El <b>transistor</b> (<i>transistor</i>) hace lo mismo sin piezas móviles. Como contó el capítulo 1, nació en los Laboratorios Bell en 1947. Lo nuevo aquí es el tipo que domina hoy los chips, el <b>MOSFET</b> (<i>metal–oxide–semiconductor field-effect transistor</i>, transistor de efecto de campo de metal, óxido y semiconductor), demostrado en Bell Labs entre 1959 y 1960 por Mohamed Atalla y Dawon Kahng.</p><p>Un MOSFET tiene tres terminales. Dos son los extremos del camino por donde puede pasar la corriente: la <b>fuente</b> (<i>source</i>) y el <b>drenador</b> (<i>drain</i>). El tercero es la <b>compuerta</b> (<i>gate</i>), que hace de palanca: un voltaje en la compuerta crea, bajo una capa finísima de óxido aislante, un <b>canal</b> (<i>channel</i>) por donde la corriente fluye entre fuente y drenador. Sin voltaje, el canal desaparece y el camino se corta. Lo notable es que la compuerta está aislada: no consume corriente para mantener el interruptor cerrado, solo un poco para cambiarlo.</p><p>Hay dos variantes, y las dos hacen falta:</p><ul><li>El <b>nMOS</b> (<i>n-channel MOS</i>, MOS de canal n) conduce cuando su compuerta tiene un voltaje <b>alto</b>, que es el 1 lógico.</li><li>El <b>pMOS</b> (<i>p-channel MOS</i>, MOS de canal p) conduce cuando su compuerta tiene un voltaje <b>bajo</b>, el 0 lógico. Es el espejo del anterior.</li></ul></div><figure class="fig fig-esquema" id="03-diagrama-1"><div class="lienzo"><svg viewBox="0 0 880 400" style="min-width:680px" role="img" aria-label="Tres interruptores: el interruptor de pared, que mueve una mano; el relé, que mueve un electroimán con una corriente de control, y el transistor MOS, que conduce entre el drenador y la fuente cuando su compuerta tiene un voltaje alto. Abajo, quién controla cada uno, cuánto tarda en cambiar y cuántos caben en un equipo: unos pocos, 2.600 relés en la Z3 de 1941 y 16.000 millones de transistores en un chip de 2020">
+<defs><marker id="m031-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<rect x="20" y="40" width="260" height="230" rx="10" class="caja"/>
+<text x="32" y="30" class="t t-xs t-b k-red">INTERRUPTOR DE PARED</text>
+<rect x="310" y="40" width="260" height="230" rx="10" class="caja"/>
+<text x="322" y="30" class="t t-xs t-b k-red">RELÉ</text>
+<rect x="600" y="40" width="260" height="230" rx="10" class="caja"/>
+<text x="612" y="30" class="t t-xs t-b k-red">TRANSISTOR MOS (nMOS)</text>
+<text x="150" y="66" class="t t-s t-m" text-anchor="middle">fuente</text>
+<path d="M150 72L150 120" class="ln s-red" style="stroke-width:2.4"/>
+<circle cx="150" cy="120" r="3" class="" style="fill:var(--ink)"/>
+<circle cx="150" cy="160" r="3" class="" style="fill:var(--ink)"/>
+<path d="M150 160L176 126" class="ln s-red" style="stroke-width:3"/>
+<path d="M150 160L150 200" class="ln" style="stroke-width:1.6"/>
+<circle cx="150" cy="214" r="14" class="caja" style="stroke:var(--ink)"/>
+<path d="M141 205L159 223M159 205L141 223" class="ln"/>
+<text x="150" y="252" class="t t-s t-m" text-anchor="middle">lámpara</text>
+<text x="88" y="146" class="t t-s">palanca</text>
+<path d="M220 100q-10 10 -30 22" class="ln" marker-end="url(#m031-a)"/>
+<text x="212" y="94" class="t t-s t-b">una mano</text>
+<text x="370" y="66" class="t t-s t-m" text-anchor="middle">control</text>
+<path d="M370 72L370 112" class="ln s-red" style="stroke-width:2.4"/>
+<rect x="352" y="112" width="36" height="60" rx="4" class="c-fis"/>
+<path d="M352 120h36" class="ln" style="stroke:var(--c-fis)"/>
+<path d="M352 131h36" class="ln" style="stroke:var(--c-fis)"/>
+<path d="M352 142h36" class="ln" style="stroke:var(--c-fis)"/>
+<path d="M352 153h36" class="ln" style="stroke:var(--c-fis)"/>
+<path d="M352 164h36" class="ln" style="stroke:var(--c-fis)"/>
+<path d="M370 172L370 222" class="ln s-red" style="stroke-width:2.4"/>
+<text x="370" y="252" class="t t-s t-m" text-anchor="middle">bobina</text>
+<text x="490" y="66" class="t t-s t-m" text-anchor="middle">fuente</text>
+<path d="M490 72L490 120" class="ln" style="stroke-width:1.6"/>
+<circle cx="490" cy="120" r="3" class="" style="fill:var(--ink)"/>
+<circle cx="490" cy="160" r="3" class="" style="fill:var(--ink)"/>
+<path d="M490 160L490 121" class="ln s-red" style="stroke-width:3"/>
+<path d="M490 160L490 222" class="ln" style="stroke-width:1.6"/>
+<text x="490" y="252" class="t t-s t-m" text-anchor="middle">a la carga</text>
+<path d="M392 142L480 142" class="ln ln-d" marker-end="url(#m031-a)"/>
+<text x="436" y="136" class="t t-s" text-anchor="middle">el imán</text>
+<text x="436" y="160" class="t t-s" text-anchor="middle">atrae el contacto</text>
+<text x="750" y="66" class="t t-s" text-anchor="middle">drenador (drain)</text>
+<path d="M750 72L750 112" class="ln s-red" style="stroke-width:2.4"/>
+<path d="M750 112L750 168" class="ln s-red" style="stroke-width:5"/>
+<path d="M736 114L736 166" class="ln" style="stroke:var(--ink);stroke-width:3"/>
+<path d="M640 140L736 140" class="ln s-red" style="stroke-width:2.4"/>
+<text x="640" y="132" class="t t-s">compuerta (gate)</text>
+<text x="640" y="158" class="t t-s t-b k-red">voltaje alto = 1</text>
+<path d="M750 168L750 222" class="ln s-red" style="stroke-width:2.4"/>
+<text x="750" y="240" class="t t-s" text-anchor="middle">fuente (source)</text>
+<text x="760" y="144" class="t t-s t-m">canal</text>
+<text x="626" y="262" class="t t-s t-m">el pMOS hace lo contrario: conduce con 0</text>
+<text x="20" y="300" class="t t-xs t-b t-m">LO CONTROLA</text>
+<text x="150" y="314" class="t t-s" text-anchor="middle">una mano</text>
+<text x="440" y="314" class="t t-s" text-anchor="middle">una corriente</text>
+<text x="730" y="314" class="t t-s" text-anchor="middle">un voltaje</text>
+<text x="20" y="330" class="t t-xs t-b t-m">CAMBIA EN</text>
+<text x="150" y="344" class="t t-s" text-anchor="middle">medio segundo</text>
+<text x="440" y="344" class="t t-s" text-anchor="middle">milisegundos</text>
+<text x="730" y="344" class="t t-s" text-anchor="middle">picosegundos</text>
+<text x="20" y="360" class="t t-xs t-b t-m">EN UN EQUIPO</text>
+<text x="150" y="374" class="t t-s t-b" text-anchor="middle">unos pocos</text>
+<text x="440" y="374" class="t t-s t-b" text-anchor="middle">2.600 (Z3, 1941)</text>
+<text x="730" y="374" class="t t-s t-b" text-anchor="middle">16.000 millones (2020)</text>
+<text x="20" y="392" class="t t-s t-m">Los tres hacen lo mismo: abren o cierran un camino. Lo que cambia es qué los mueve, la velocidad y el tamaño.</text>
+</svg></div><figcaption><b>Tres interruptores que hacen lo mismo.</b> A la izquierda, el interruptor de pared, que mueve una mano. En el medio, el relé: la corriente de control pasa por la bobina, el electroimán atrae el contacto y cierra el circuito de la derecha. A la derecha, el transistor nMOS: un voltaje alto en la compuerta crea el canal entre el drenador y la fuente. Abajo, quién controla cada uno, cuánto tarda en cambiar y cuántos caben en un equipo: unos pocos, 2.600 relés en la Z3 de 1941, 16.000 millones de transistores en el chip M1 que Apple presentó en 2020.</figcaption></figure><div class="prose"><p>En un circuito digital el voltaje no se lee como una cantidad sino como una de dos categorías: cerca de 0 voltios es un <b>0</b>; cerca del voltaje de alimentación, un <b>1</b>. Ese margen es lo que hace robusta a la electrónica digital: un poco de ruido no convierte un 1 en un 0. En un procesador actual la alimentación está alrededor de un voltio.</p><p>El salto de las ideas a los circuitos lo dio Claude Shannon en 1937, en su tesis de maestría del MIT, <i>A Symbolic Analysis of Relay and Switching Circuits</i>: mostró que los circuitos de interruptores se pueden describir y simplificar con el álgebra que George Boole había publicado casi un siglo antes. Desde entonces, diseñar un circuito digital es, en buena parte, hacer álgebra.</p></div></section>
+<section><h2>CMOS: dos transistores que se complementan y por qué casi no consumen en reposo</h2><div class="prose"><p>Con un nMOS y un pMOS se arma la compuerta más simple: el <b>inversor</b> (<i>inverter</i>), que convierte un 1 en 0 y un 0 en 1. El pMOS va arriba, entre la salida y la alimentación; el nMOS va abajo, entre la salida y tierra. Las dos compuertas de los transistores reciben la misma entrada A.</p><ul><li>Si A = 0, el pMOS conduce y el nMOS está abierto: la salida queda unida a la alimentación y vale 1.</li><li>Si A = 1, el nMOS conduce y el pMOS está abierto: la salida queda unida a tierra y vale 0.</li></ul><p>Esta manera de combinar los dos tipos se llama <b>CMOS</b> (<i>complementary metal–oxide–semiconductor</i>, MOS complementario). La propuso Frank Wanlass en Fairchild Semiconductor en 1963 y hoy la usan casi todos los chips digitales del mundo, del procesador de tu teléfono al de un servidor.</p></div><figure class="fig fig-esquema" id="03-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 430" style="min-width:700px" role="img" aria-label="El inversor CMOS en sus dos estados y la compuerta NAND CMOS. Con la entrada en 0 conduce el transistor pMOS de arriba y la salida queda unida al voltaje de alimentación: 1. Con la entrada en 1 conduce el nMOS de abajo y la salida queda unida a tierra: 0. En ninguno de los dos estados hay un camino de la alimentación a tierra, por eso en reposo casi no circula corriente. La NAND usa cuatro transistores: dos pMOS en paralelo arriba y dos nMOS en serie abajo, y su salida solo es 0 cuando A y B son 1">
+<rect x="20" y="40" width="250" height="340" rx="10" class="caja"/>
+<text x="32" y="30" class="t t-xs t-b k-red">INVERSOR CON A = 0</text>
+<text x="140" y="66" class="t t-s t-b" text-anchor="middle">alimentación (1)</text>
+<path d="M100 72L180 72" class="ln" style="stroke:var(--ink);stroke-width:2.5"/>
+<path d="M140 72L140 108" class="ln s-red" style="stroke-width:2.4"/>
+<circle cx="140" cy="108" r="2.5" class="" style="fill:var(--ink)"/>
+<circle cx="140" cy="152" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M140 108L140 152" class="ln s-enl" style="stroke-width:3.5"/>
+<path d="M114 130L132 130" class="ln" style="stroke-width:1.6"/>
+<circle cx="135" cy="130" r="3.5" class="caja" style="stroke:var(--ink)"/>
+<text x="162" y="134" class="t t-s t-b k-enl">pMOS conduce</text>
+<path d="M140 152L140 230" class="ln s-red" style="stroke-width:2.4"/>
+<circle cx="140" cy="190" r="3" class="" style="fill:var(--ink)"/>
+<path d="M140 190L210 190" class="ln s-red" style="stroke-width:2.4"/>
+<text x="216" y="194" class="t t-b k-red">Y = 1</text>
+<circle cx="140" cy="230" r="2.5" class="" style="fill:var(--ink)"/>
+<circle cx="140" cy="274" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M140 274L156 236" class="ln" style="stroke-width:2.5"/>
+<path d="M114 252L132 252" class="ln" style="stroke-width:1.6"/>
+<text x="162" y="256" class="t t-s t-m">nMOS abierto</text>
+<path d="M140 274L140 320" class="ln" style="stroke-width:1.6"/>
+<path d="M100 320L180 320" class="ln" style="stroke:var(--ink);stroke-width:2.5"/>
+<text x="140" y="338" class="t t-s t-b" text-anchor="middle">tierra (0)</text>
+<path d="M50 190L80 190" class="ln" style="stroke-width:1.6"/>
+<path d="M80 130L80 252" class="ln" style="stroke-width:1.6"/>
+<path d="M80 130L114 130" class="ln" style="stroke-width:1.6"/>
+<path d="M80 252L114 252" class="ln" style="stroke-width:1.6"/>
+<text x="34" y="194" class="t t-b">A</text>
+<text x="145" y="366" class="t t-s t-b k-enl" text-anchor="middle">camino a la alimentación</text>
+<rect x="290" y="40" width="250" height="340" rx="10" class="caja"/>
+<text x="302" y="30" class="t t-xs t-b k-red">INVERSOR CON A = 1</text>
+<text x="410" y="66" class="t t-s t-b" text-anchor="middle">alimentación (1)</text>
+<path d="M370 72L450 72" class="ln" style="stroke:var(--ink);stroke-width:2.5"/>
+<path d="M410 72L410 108" class="ln" style="stroke-width:1.6"/>
+<circle cx="410" cy="108" r="2.5" class="" style="fill:var(--ink)"/>
+<circle cx="410" cy="152" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M410 152L426 114" class="ln" style="stroke-width:2.5"/>
+<path d="M384 130L402 130" class="ln" style="stroke-width:1.6"/>
+<circle cx="405" cy="130" r="3.5" class="caja" style="stroke:var(--ink)"/>
+<text x="432" y="134" class="t t-s t-m">pMOS abierto</text>
+<path d="M410 152L410 230" class="ln" style="stroke-width:1.6"/>
+<circle cx="410" cy="190" r="3" class="" style="fill:var(--ink)"/>
+<path d="M410 190L480 190" class="ln" style="stroke-width:1.6"/>
+<text x="486" y="194" class="t t-b ">Y = 0</text>
+<circle cx="410" cy="230" r="2.5" class="" style="fill:var(--ink)"/>
+<circle cx="410" cy="274" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M410 230L410 274" class="ln s-enl" style="stroke-width:3.5"/>
+<path d="M384 252L402 252" class="ln" style="stroke-width:1.6"/>
+<text x="432" y="256" class="t t-s t-b k-enl">nMOS conduce</text>
+<path d="M410 274L410 320" class="ln" style="stroke-width:1.6"/>
+<path d="M370 320L450 320" class="ln" style="stroke:var(--ink);stroke-width:2.5"/>
+<text x="410" y="338" class="t t-s t-b" text-anchor="middle">tierra (0)</text>
+<path d="M320 190L350 190" class="ln s-red" style="stroke-width:2.4"/>
+<path d="M350 130L350 252" class="ln s-red" style="stroke-width:2.4"/>
+<path d="M350 130L384 130" class="ln s-red" style="stroke-width:2.4"/>
+<path d="M350 252L384 252" class="ln s-red" style="stroke-width:2.4"/>
+<text x="304" y="194" class="t t-b">A</text>
+<text x="415" y="366" class="t t-s t-b k-enl" text-anchor="middle">camino a tierra</text>
+<rect x="560" y="40" width="320" height="340" rx="10" class="caja"/>
+<text x="572" y="30" class="t t-xs t-b k-red">NAND CMOS: 4 TRANSISTORES</text>
+<text x="720" y="66" class="t t-s t-b" text-anchor="middle">alimentación (1)</text>
+<path d="M630 72L810 72" class="ln" style="stroke:var(--ink);stroke-width:2.5"/>
+<path d="M660 72L660 108" class="ln" style="stroke-width:1.6"/>
+<circle cx="660" cy="108" r="2.5" class="" style="fill:var(--ink)"/>
+<circle cx="660" cy="152" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M660 152L674 116" class="ln" style="stroke-width:2.5"/>
+<path d="M634 130L652 130" class="ln" style="stroke-width:1.6"/>
+<circle cx="655" cy="130" r="3.5" class="caja" style="stroke:var(--ink)"/>
+<text x="620" y="134" class="t t-b">A</text>
+<path d="M660 152L660 180" class="ln" style="stroke-width:1.6"/>
+<path d="M780 72L780 108" class="ln" style="stroke-width:1.6"/>
+<circle cx="780" cy="108" r="2.5" class="" style="fill:var(--ink)"/>
+<circle cx="780" cy="152" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M780 152L794 116" class="ln" style="stroke-width:2.5"/>
+<path d="M754 130L772 130" class="ln" style="stroke-width:1.6"/>
+<circle cx="775" cy="130" r="3.5" class="caja" style="stroke:var(--ink)"/>
+<text x="740" y="134" class="t t-b">B</text>
+<path d="M780 152L780 180" class="ln" style="stroke-width:1.6"/>
+<path d="M660 180L780 180" class="ln" style="stroke-width:1.6"/>
+<circle cx="720" cy="180" r="3" class="" style="fill:var(--ink)"/>
+<path d="M720 180L720 206" class="ln" style="stroke-width:1.6"/>
+<path d="M720 180L830 180" class="ln" style="stroke-width:1.6"/>
+<text x="836" y="184" class="t t-b">Y</text>
+<circle cx="720" cy="206" r="2.5" class="" style="fill:var(--ink)"/>
+<circle cx="720" cy="250" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M720 250L734 214" class="ln" style="stroke-width:2.5"/>
+<path d="M694 228L712 228" class="ln" style="stroke-width:1.6"/>
+<text x="680" y="232" class="t t-b">A</text>
+<circle cx="720" cy="274" r="2.5" class="" style="fill:var(--ink)"/>
+<circle cx="720" cy="318" r="2.5" class="" style="fill:var(--ink)"/>
+<path d="M720 318L734 282" class="ln" style="stroke-width:2.5"/>
+<path d="M694 296L712 296" class="ln" style="stroke-width:1.6"/>
+<text x="680" y="300" class="t t-b">B</text>
+<path d="M720 250L720 274" class="ln" style="stroke-width:1.6"/>
+<path d="M720 318L720 334" class="ln" style="stroke-width:1.6"/>
+<path d="M680 334L760 334" class="ln" style="stroke:var(--ink);stroke-width:2.5"/>
+<text x="720" y="352" class="t t-s t-b" text-anchor="middle">tierra (0)</text>
+<text x="804" y="112" class="t t-s t-m">en paralelo:</text>
+<text x="804" y="126" class="t t-s t-m">basta un 0</text>
+<text x="750" y="260" class="t t-s t-m">nMOS en serie: hacen</text>
+<text x="750" y="274" class="t t-s t-m">falta A = 1 y B = 1</text>
+<text x="720" y="370" class="t t-s t-b k-enl" text-anchor="middle">Y = 0 solo si A = 1 y B = 1</text>
+<text x="20" y="412" class="t t-s t-m">En reposo, uno de los dos lados siempre está abierto: no hay camino de la alimentación a tierra y casi no circula corriente.</text>
+</svg></div><figcaption><b>El inversor CMOS y la NAND CMOS.</b> Los dos primeros paneles son el mismo inversor con la entrada en 0 y en 1. El transistor que conduce va en verde y el camino que forma, en azul: con A = 0 la salida se une a la alimentación (Y = 1); con A = 1, a tierra (Y = 0). El tercer panel es la NAND: dos pMOS en paralelo arriba, de modo que basta que una entrada sea 0 para que la salida suba, y dos nMOS en serie abajo, de modo que la salida baja solo si A y B son 1. Cuatro transistores en total.</figcaption></figure><div class="prose"><p>Fíjate en lo que <b>no</b> pasa en ninguno de los dos estados: nunca conducen los dos transistores a la vez, así que nunca hay un camino directo de la alimentación a tierra. En reposo, una compuerta CMOS casi no consume corriente, solo una pequeña <b>corriente de fuga</b> (<i>leakage current</i>). La energía se gasta cuando la salida <b>cambia</b>: hay que cargar o descargar la pequeña capacidad eléctrica de los cables y de las compuertas que vienen después. Por eso un procesador consume más cuanto más rápido conmuta y más alto es el voltaje; esa cuenta, y el calor que produce, son tema del capítulo 14.</p><p>La NAND del tercer panel tiene otra lección: en CMOS, las compuertas que salen naturalmente son las que <b>niegan</b>. Una NAND necesita cuatro transistores; una AND, que es una NAND seguida de un inversor, necesita seis. Negar sale gratis; no negar cuesta dos transistores más.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira un inversor y una NAND CMOS funcionando</h3></div><p>El simulador de circuitos de Paul Falstad corre en el navegador, es gratuito y no pide registro. Abre el <a href="https://www.falstad.com/circuit/e-cmosinverter.html" target="_blank" rel="noopener">inversor CMOS</a> y la <a href="https://www.falstad.com/circuit/e-cmosnand.html" target="_blank" rel="noopener">NAND CMOS</a>.</p><ol class="steps"><li><span>En el inversor, haz clic en la entrada de la izquierda para cambiarla entre alto y bajo.</span></li><li><span>Mira los puntos amarillos que se mueven por los cables: representan la corriente.</span></li><li><span>En la NAND, prueba las cuatro combinaciones de A y B.</span></li></ol><p><b>Qué observar:</b> en el inversor, la corriente circula solo durante el instante del cambio y después se detiene: en reposo no hay camino de la alimentación a tierra. En la NAND, la salida baja únicamente cuando las dos entradas están en alto, porque los dos nMOS de abajo están en serie.</p></div></section>
+<section><h2>Las compuertas NOT, AND, OR, XOR, NAND y NOR y sus tablas de verdad</h2><div class="prose"><p>Con transistores se arman las <b>compuertas lógicas</b> (<i>logic gates</i>): circuitos pequeños que reciben uno o más bits y entregan un bit según una regla fija. Cada regla se escribe en una <b>tabla de verdad</b> (<i>truth table</i>), que lista todas las combinaciones de entradas y la salida de cada una. Con dos entradas hay cuatro combinaciones; con tres, ocho; con <span class="math">n</span>, <span class="math">2^n</span>.</p><p>Las seis compuertas básicas:</p><ul><li><b>NOT</b> (<i>inversor</i>): invierte su única entrada. Se escribe <span class="math">A'</span> o <span class="math">\overline{A}</span>.</li><li><b>AND</b> (<i>y</i>): da 1 solo si las dos entradas son 1. Se escribe <span class="math">A \cdot B</span> o simplemente <span class="math">AB</span>.</li><li><b>OR</b> (<i>o</i>): da 1 si al menos una entrada es 1. Se escribe <span class="math">A + B</span>.</li><li><b>XOR</b> (<i>exclusive OR</i>, o exclusivo): da 1 si las entradas son <b>distintas</b>. Se escribe <span class="math">A \oplus B</span>.</li><li><b>NAND</b> (<i>not AND</i>, «y negado»): es una AND negada; da 0 solo si las dos son 1.</li><li><b>NOR</b> (<i>not OR</i>, «o negado»): es una OR negada; da 1 solo si las dos son 0.</li></ul></div><figure class="fig fig-comparacion" id="03-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:700px" role="img" aria-label="Las seis compuertas básicas con su símbolo, su expresión y su tabla de verdad: NOT invierte; AND da 1 solo si las dos entradas son 1; OR da 1 si alguna es 1; XOR da 1 si son distintas; NAND es AND negada y NOR es OR negada. Debajo de cada una, cuántos transistores usa en CMOS: NOT 2, NAND 4, NOR 4, AND 6, OR 6 y XOR entre 8 y 12 según el diseño">
+<rect x="20" y="20" width="272" height="208" rx="10" class="caja"/>
+<text x="34" y="46" class="t t-b">NOT</text>
+<text x="70" y="46" class="t t-s t-m">(inversor)</text>
+<text x="34" y="68" class="t t-mono t-s t-b k-red">Y = A&#x27;</text>
+<path d="M60 114L92 130L60 146z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="96" cy="130" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M38 130L60 130" class="ln" style="stroke-width:1.6"/>
+<text x="30" y="134" class="t t-s t-b" text-anchor="middle">A</text>
+<path d="M100 130L116 130" class="ln" style="stroke-width:1.6"/>
+<text x="120" y="134" class="t t-s t-b">Y</text>
+<text x="188" y="94" class="t t-mono t-s t-b">A</text>
+<text x="244" y="94" class="t t-mono t-s t-b">Y</text>
+<text x="188" y="114" class="t t-mono t-s">0</text>
+<text x="244" y="114" class="t t-mono t-s t-b k-red">1</text>
+<text x="188" y="134" class="t t-mono t-s">1</text>
+<text x="244" y="134" class="t t-mono t-s t-b t-m">0</text>
+<text x="34" y="212" class="t t-s t-m">Transistores en CMOS: 2</text>
+<rect x="312" y="20" width="272" height="208" rx="10" class="caja"/>
+<text x="326" y="46" class="t t-b">AND</text>
+<text x="362" y="46" class="t t-s t-m">(y)</text>
+<text x="326" y="68" class="t t-mono t-s t-b k-red">Y = A·B</text>
+<path d="M352 110h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M330 120L352 120" class="ln" style="stroke-width:1.6"/>
+<text x="322" y="124" class="t t-s t-b" text-anchor="middle">A</text>
+<path d="M330 140L352 140" class="ln" style="stroke-width:1.6"/>
+<text x="322" y="144" class="t t-s t-b" text-anchor="middle">B</text>
+<path d="M394 130L410 130" class="ln" style="stroke-width:1.6"/>
+<text x="414" y="134" class="t t-s t-b">Y</text>
+<text x="480" y="94" class="t t-mono t-s t-b">A B</text>
+<text x="536" y="94" class="t t-mono t-s t-b">Y</text>
+<text x="480" y="114" class="t t-mono t-s">0 0</text>
+<text x="536" y="114" class="t t-mono t-s t-b t-m">0</text>
+<text x="480" y="134" class="t t-mono t-s">0 1</text>
+<text x="536" y="134" class="t t-mono t-s t-b t-m">0</text>
+<text x="480" y="154" class="t t-mono t-s">1 0</text>
+<text x="536" y="154" class="t t-mono t-s t-b t-m">0</text>
+<text x="480" y="174" class="t t-mono t-s">1 1</text>
+<text x="536" y="174" class="t t-mono t-s t-b k-red">1</text>
+<text x="326" y="212" class="t t-s t-m">Transistores en CMOS: 6</text>
+<rect x="604" y="20" width="272" height="208" rx="10" class="caja"/>
+<text x="618" y="46" class="t t-b">OR</text>
+<text x="644" y="46" class="t t-s t-m">(o)</text>
+<text x="618" y="68" class="t t-mono t-s t-b k-red">Y = A + B</text>
+<path d="M644 110q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<path d="M622 120L650 120" class="ln" style="stroke-width:1.6"/>
+<text x="614" y="124" class="t t-s t-b" text-anchor="middle">A</text>
+<path d="M622 140L650 140" class="ln" style="stroke-width:1.6"/>
+<text x="614" y="144" class="t t-s t-b" text-anchor="middle">B</text>
+<path d="M692.4 130L708.4 130" class="ln" style="stroke-width:1.6"/>
+<text x="712.4" y="134" class="t t-s t-b">Y</text>
+<text x="772" y="94" class="t t-mono t-s t-b">A B</text>
+<text x="828" y="94" class="t t-mono t-s t-b">Y</text>
+<text x="772" y="114" class="t t-mono t-s">0 0</text>
+<text x="828" y="114" class="t t-mono t-s t-b t-m">0</text>
+<text x="772" y="134" class="t t-mono t-s">0 1</text>
+<text x="828" y="134" class="t t-mono t-s t-b k-red">1</text>
+<text x="772" y="154" class="t t-mono t-s">1 0</text>
+<text x="828" y="154" class="t t-mono t-s t-b k-red">1</text>
+<text x="772" y="174" class="t t-mono t-s">1 1</text>
+<text x="828" y="174" class="t t-mono t-s t-b k-red">1</text>
+<text x="618" y="212" class="t t-s t-m">Transistores en CMOS: 6</text>
+<rect x="20" y="242" width="272" height="208" rx="10" class="caja"/>
+<text x="34" y="268" class="t t-b">XOR</text>
+<text x="70" y="268" class="t t-s t-m">(o exclusivo)</text>
+<text x="34" y="290" class="t t-mono t-s t-b k-red">Y = A ⊕ B</text>
+<path d="M60 332q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<path d="M53 332q12.32 20 0 40" class="ln" style="stroke:var(--c-red);stroke-width:1.5"/>
+<path d="M38 342L66 342" class="ln" style="stroke-width:1.6"/>
+<text x="30" y="346" class="t t-s t-b" text-anchor="middle">A</text>
+<path d="M38 362L66 362" class="ln" style="stroke-width:1.6"/>
+<text x="30" y="366" class="t t-s t-b" text-anchor="middle">B</text>
+<path d="M108.4 352L124.4 352" class="ln" style="stroke-width:1.6"/>
+<text x="128.4" y="356" class="t t-s t-b">Y</text>
+<text x="188" y="316" class="t t-mono t-s t-b">A B</text>
+<text x="244" y="316" class="t t-mono t-s t-b">Y</text>
+<text x="188" y="336" class="t t-mono t-s">0 0</text>
+<text x="244" y="336" class="t t-mono t-s t-b t-m">0</text>
+<text x="188" y="356" class="t t-mono t-s">0 1</text>
+<text x="244" y="356" class="t t-mono t-s t-b k-red">1</text>
+<text x="188" y="376" class="t t-mono t-s">1 0</text>
+<text x="244" y="376" class="t t-mono t-s t-b k-red">1</text>
+<text x="188" y="396" class="t t-mono t-s">1 1</text>
+<text x="244" y="396" class="t t-mono t-s t-b t-m">0</text>
+<text x="34" y="434" class="t t-s t-m">Transistores en CMOS: 8 a 12</text>
+<rect x="312" y="242" width="272" height="208" rx="10" class="caja"/>
+<text x="326" y="268" class="t t-b">NAND</text>
+<text x="372" y="268" class="t t-s t-m">(y negado)</text>
+<text x="326" y="290" class="t t-mono t-s t-b k-red">Y = (A·B)&#x27;</text>
+<path d="M352 332h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="398" cy="352" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M330 342L352 342" class="ln" style="stroke-width:1.6"/>
+<text x="322" y="346" class="t t-s t-b" text-anchor="middle">A</text>
+<path d="M330 362L352 362" class="ln" style="stroke-width:1.6"/>
+<text x="322" y="366" class="t t-s t-b" text-anchor="middle">B</text>
+<path d="M402 352L418 352" class="ln" style="stroke-width:1.6"/>
+<text x="422" y="356" class="t t-s t-b">Y</text>
+<text x="480" y="316" class="t t-mono t-s t-b">A B</text>
+<text x="536" y="316" class="t t-mono t-s t-b">Y</text>
+<text x="480" y="336" class="t t-mono t-s">0 0</text>
+<text x="536" y="336" class="t t-mono t-s t-b k-red">1</text>
+<text x="480" y="356" class="t t-mono t-s">0 1</text>
+<text x="536" y="356" class="t t-mono t-s t-b k-red">1</text>
+<text x="480" y="376" class="t t-mono t-s">1 0</text>
+<text x="536" y="376" class="t t-mono t-s t-b k-red">1</text>
+<text x="480" y="396" class="t t-mono t-s">1 1</text>
+<text x="536" y="396" class="t t-mono t-s t-b t-m">0</text>
+<text x="326" y="434" class="t t-s t-m">Transistores en CMOS: 4</text>
+<rect x="604" y="242" width="272" height="208" rx="10" class="caja"/>
+<text x="618" y="268" class="t t-b">NOR</text>
+<text x="654" y="268" class="t t-s t-m">(o negado)</text>
+<text x="618" y="290" class="t t-mono t-s t-b k-red">Y = (A + B)&#x27;</text>
+<path d="M644 332q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="696.4" cy="352" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M622 342L650 342" class="ln" style="stroke-width:1.6"/>
+<text x="614" y="346" class="t t-s t-b" text-anchor="middle">A</text>
+<path d="M622 362L650 362" class="ln" style="stroke-width:1.6"/>
+<text x="614" y="366" class="t t-s t-b" text-anchor="middle">B</text>
+<path d="M700.4 352L716.4 352" class="ln" style="stroke-width:1.6"/>
+<text x="720.4" y="356" class="t t-s t-b">Y</text>
+<text x="772" y="316" class="t t-mono t-s t-b">A B</text>
+<text x="828" y="316" class="t t-mono t-s t-b">Y</text>
+<text x="772" y="336" class="t t-mono t-s">0 0</text>
+<text x="828" y="336" class="t t-mono t-s t-b k-red">1</text>
+<text x="772" y="356" class="t t-mono t-s">0 1</text>
+<text x="828" y="356" class="t t-mono t-s t-b t-m">0</text>
+<text x="772" y="376" class="t t-mono t-s">1 0</text>
+<text x="828" y="376" class="t t-mono t-s t-b t-m">0</text>
+<text x="772" y="396" class="t t-mono t-s">1 1</text>
+<text x="828" y="396" class="t t-mono t-s t-b t-m">0</text>
+<text x="618" y="434" class="t t-s t-m">Transistores en CMOS: 4</text>
+<text x="20" y="462" class="t t-s t-m">Las compuertas con burbuja (NOT, NAND, NOR) son las más baratas en CMOS: la negación sale gratis del par de transistores.</text>
+</svg></div><figcaption><b>Las seis compuertas básicas.</b> Cada recuadro trae el símbolo que se usa en los diagramas de circuitos, la expresión algebraica y la tabla de verdad, con los unos de la salida en azul. La burbuja a la salida de NOT, NAND y NOR significa «negado». Debajo, cuántos transistores usa cada una en CMOS: 2 el inversor, 4 la NAND y la NOR, 6 la AND y la OR, y la XOR entre 8 y 12 según el diseño.</figcaption></figure><div class="prose"><p>Las compuertas se leen como frases. Una alarma de auto que suena «si la puerta está abierta Y la alarma está activada» es una AND. La luz del pasillo que se enciende desde cualquiera de dos interruptores de escalera, y que cambia cada vez que mueves uno, es una XOR. Un detector que avisa «si alguna ventana está abierta» es una OR.</p><p>Las compuertas se conectan: la salida de una es la entrada de otra, y así se arman funciones más complejas. El circuito resultante, mientras no tenga lazos que devuelvan una salida hacia atrás, se llama <b>combinacional</b> (<i>combinational</i>) y su salida depende solo de las entradas de ese momento. Es el tema del capítulo 4; los lazos, que dan memoria, son el del capítulo 5.</p></div><div class="lab" id="03-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Simulador de compuertas: conecta interruptores, compuertas y luces, y mira la tabla de verdad que se arma sola</h3></div><p class="hint">Tienes tres interruptores (A, B y C), cuatro compuertas y una luz. Elige el tipo de cada compuerta y de dónde toma sus entradas; elige también qué compuerta enciende la luz. Haz clic en los interruptores para cambiarlos: los cables que llevan un 1 se pintan de azul. La tabla de verdad se calcula sola con las ocho combinaciones y marca la fila actual. Prueba los ejemplos y después arma la función mayoría, que da 1 cuando al menos dos de las tres entradas valen 1.</p><style>
+[id="03-lab-1"] .a3l1-sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+[id="03-lab-1"] .a3l1-sw button[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
+[id="03-lab-1"] .a3l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="03-lab-1"] .a3l1-lienzo{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="03-lab-1"] .a3l1-lienzo svg{display:block;width:100%;min-width:560px;height:auto;font-family:var(--f-display)}
+[id="03-lab-1"] .a3l1-g{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+[id="03-lab-1"] .a3l1-g.off{opacity:.3}
+[id="03-lab-1"] .a3l1-w{fill:none;stroke:var(--muted);stroke-width:1.6}
+[id="03-lab-1"] .a3l1-w.uno{stroke:var(--accent);stroke-width:3}
+[id="03-lab-1"] .a3l1-w.off{opacity:.3}
+[id="03-lab-1"] .a3l1-tx{fill:var(--ink);font-size:13px;font-weight:700}
+[id="03-lab-1"] .a3l1-ts{fill:var(--muted);font-size:11px}
+[id="03-lab-1"] .a3l1-luz{stroke:var(--ink);stroke-width:1.5;fill:var(--paper)}
+[id="03-lab-1"] .a3l1-luz.on{fill:var(--mark);stroke:var(--warm);stroke-width:3}
+[id="03-lab-1"] .a3l1-tabla{overflow-x:auto}
+[id="03-lab-1"] .a3l1-tabla table{border-collapse:collapse;font:500 .82rem var(--f-mono);margin:0}
+[id="03-lab-1"] .a3l1-tabla th,[id="03-lab-1"] .a3l1-tabla td{border:1px solid var(--line);padding:2px 8px;text-align:center}
+[id="03-lab-1"] .a3l1-tabla tr.act td{background:var(--accent-soft);font-weight:700}
+[id="03-lab-1"] .a3l1-tabla td.uno{color:var(--accent);font-weight:700}
+[id="03-lab-1"] .a3l1-tabla td.luz{border-left:2px solid var(--ink)}
+</style>
+<div class="opciones">
+  <label>Ejemplo<select id="a3l1-ej">
+    <option value="and" selected>Una AND de A y B</option>
+    <option value="dem">De Morgan: NOT A, NOT B y una OR</option>
+    <option value="may">Mayoría: 1 si al menos dos valen 1</option>
+    <option value="par">Paridad: A XOR B XOR C</option>
+    <option value="nada">Vacío: arma el tuyo</option>
+  </select></label>
+  <label>La luz se conecta a<select id="a3l1-luzsel"></select></label>
+</div>
+<div class="opciones" id="a3l1-cfg"></div>
+<div class="a3l1-sw" role="group" aria-label="Interruptores de entrada">
+  <span class="a3l1-rot">Interruptores:</span>
+  <button type="button" id="a3l1-A" aria-pressed="false">A = 0</button>
+  <button type="button" id="a3l1-B" aria-pressed="false">B = 0</button>
+  <button type="button" id="a3l1-C" aria-pressed="false">C = 0</button>
+</div>
+<div class="a3l1-lienzo"><svg id="a3l1-svg" viewBox="0 0 720 280" role="img" aria-label="El circuito armado: interruptores a la izquierda, cuatro compuertas en el medio y la luz a la derecha; los cables con 1 van en azul"></svg></div>
+<span class="a3l1-rot">Tabla de verdad que se arma sola (la fila azul es la de los interruptores)</span>
+<div class="a3l1-tabla" id="a3l1-tabla"></div>
+<div class="readout texto" id="a3l1-out" aria-live="polite"></div></div></section>
+<section><h2>Álgebra de Boole: leyes, De Morgan y formas canónicas (el álgebra como retículo está en Matemáticas discretas)</h2><div class="prose"><p>George Boole, un matemático inglés que llegó a ser profesor en Cork, Irlanda, publicó en 1847 <i>The Mathematical Analysis of Logic</i> y en 1854 <i>An Investigation of the Laws of Thought</i>. Quería escribir el razonamiento como ecuaciones. Su <b>álgebra de Boole</b> (<i>Boolean algebra</i>) trabaja con variables que solo valen 0 o 1 y tres operaciones: el producto (AND), la suma (OR) y el complemento (NOT). Ochenta años después, Shannon vio que esas ecuaciones describían exactamente los circuitos de interruptores.</p><p>Las leyes que más se usan para transformar un circuito en otro equivalente son estas:</p><div class="tbl"><table><thead><tr><th>Ley</th><th>Con AND</th><th>Con OR</th></tr></thead><tbody><tr><td>Identidad</td><td><span class="math">A \cdot 1 = A</span></td><td><span class="math">A + 0 = A</span></td></tr><tr><td>Anulación</td><td><span class="math">A \cdot 0 = 0</span></td><td><span class="math">A + 1 = 1</span></td></tr><tr><td>Idempotencia</td><td><span class="math">A \cdot A = A</span></td><td><span class="math">A + A = A</span></td></tr><tr><td>Complemento</td><td><span class="math">A \cdot A' = 0</span></td><td><span class="math">A + A' = 1</span></td></tr><tr><td>Conmutativa</td><td><span class="math">A B = B A</span></td><td><span class="math">A + B = B + A</span></td></tr><tr><td>Asociativa</td><td><span class="math">(AB)C = A(BC)</span></td><td><span class="math">(A+B)+C = A+(B+C)</span></td></tr><tr><td>Distributiva</td><td><span class="math">A(B + C) = AB + AC</span></td><td><span class="math">A + BC = (A+B)(A+C)</span></td></tr><tr><td>Absorción</td><td><span class="math">A(A + B) = A</span></td><td><span class="math">A + AB = A</span></td></tr><tr><td>De Morgan</td><td><span class="math">(AB)' = A' + B'</span></td><td><span class="math">(A + B)' = A' B'</span></td></tr></tbody></table></div><p>Algunas sorprenden si se piensa en números comunes: <span class="math">A + A = A</span> y <span class="math">A + BC = (A+B)(A+C)</span> no valen para la aritmética de la escuela, pero sí aquí, porque <span class="math">1 + 1</span> es 1 («verdadero o verdadero» es verdadero). Cada ley se comprueba con una tabla de verdad: si las dos columnas coinciden en todas las filas, las expresiones son iguales.</p><p>Las <b>leyes de De Morgan</b> (<i>De Morgan's laws</i>), que llevan el nombre del matemático Augustus De Morgan, contemporáneo de Boole, son las más útiles en hardware. Dicen que negar un producto es sumar las negaciones, y al revés. Leídas como circuitos: una NAND es lo mismo que una OR con las dos entradas negadas, y una NOR es una AND con las entradas negadas. Los diseñadores las usan todo el tiempo para «empujar burbujas» por un circuito hasta que quede hecho de las compuertas más baratas.</p><p>Para pasar de una tabla de verdad a un circuito hay un método que siempre funciona. Cada fila donde la salida vale 1 se describe con un <b>mintérmino</b> (<i>minterm</i>): un producto con todas las variables, negadas o no, que vale 1 solo en esa fila. La fila <span class="math">a = 0, b = 1, c = 1</span> es el mintérmino <span class="math">a'bc</span>. La función completa es la suma de sus mintérminos: es la <b>forma canónica de suma de productos</b> (<i>sum of products</i>, SOP), también llamada forma normal disyuntiva. La forma dual, un producto de sumas, sale de las filas con 0. Las dos son únicas para cada función, salvo el orden.</p><p>El ejemplo del capítulo es la <b>función mayoría</b> (<i>majority function</i>) de tres entradas, que vale 1 cuando al menos dos de las tres valen 1. Tiene unos en las filas 011, 101, 110 y 111, así que su forma canónica es</p><div class="math-display">M = a'bc + ab'c + abc' + abc.</div><p>No es un ejemplo de pizarrón. La mayoría es el <b>votador</b> (<i>voter</i>) de la redundancia modular triple, que repite un cálculo en tres circuitos y se queda con el resultado que dan al menos dos, una técnica de los equipos que no pueden fallar, como los de aviones y naves espaciales. Y en el capítulo 4 va a reaparecer como el acarreo de la suma.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Arma las compuertas en Python a partir de una NAND y comprueba De Morgan</h3></div><p>Vas a escribir las compuertas como funciones de Python que solo usan <code>nand</code>, y a comprobar en todas las filas que las leyes de De Morgan se cumplen y que la forma canónica de la mayoría da lo mismo que la simplificada. Solo necesitas Python 3; no instala nada.</p><ol class="steps"><li><span>Guarda este programa como <code>compuertas.py</code> en cualquier carpeta:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""Compuertas lógicas en Python: todo sale de una sola función, nand.</span>
+<span class="ln"></span>
+<span class="ln">Comprueba De Morgan y la función mayoría en todas las combinaciones de entradas.</span>
+<span class="ln">Uso: python compuertas.py</span>
+<span class="ln">"""</span>
+<span class="ln">from itertools import product</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def nand(a, b):</span>
+<span class="ln">    return 1 - (a &amp; b)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def no(a):              # NOT: una NAND con las entradas unidas</span>
+<span class="ln">    return nand(a, a)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def y(a, b):            # AND: NAND y después NOT</span>
+<span class="ln">    return no(nand(a, b))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def o(a, b):            # OR: De Morgan, NAND de las entradas negadas</span>
+<span class="ln">    return nand(no(a), no(b))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def xor(a, b):          # XOR con 4 NAND</span>
+<span class="ln">    n = nand(a, b)</span>
+<span class="ln">    return nand(nand(a, n), nand(b, n))</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">print("A B | NAND AND OR XOR")</span>
+<span class="ln">for a, b in product([0, 1], repeat=2):</span>
+<span class="ln">    print(f"{a} {b} |   {nand(a, b)}   {y(a, b)}   {o(a, b)}   {xor(a, b)}")</span>
+<span class="ln"></span>
+<span class="ln"># De Morgan: (a·b)' = a' + b'   y   (a + b)' = a'·b'</span>
+<span class="ln">dm1 = all(no(y(a, b)) == o(no(a), no(b)) for a, b in product([0, 1], repeat=2))</span>
+<span class="ln">dm2 = all(no(o(a, b)) == y(no(a), no(b)) for a, b in product([0, 1], repeat=2))</span>
+<span class="ln">print("De Morgan se cumple en las 4 filas:", dm1 and dm2)</span>
+<span class="ln"></span>
+<span class="ln"># Mayoría: forma canónica (4 mintérminos) contra la simplificada ab + ac + bc</span>
+<span class="ln">canonica = lambda a, b, c: o(o(y(y(no(a), b), c), y(y(a, no(b)), c)), o(y(y(a, b), no(c)), y(y(a, b), c)))</span>
+<span class="ln">simple = lambda a, b, c: o(o(y(a, b), y(a, c)), y(b, c))</span>
+<span class="ln">iguales = all(canonica(*t) == simple(*t) for t in product([0, 1], repeat=3))</span>
+<span class="ln">print("Mayoría: canónica y simplificada coinciden en las 8 filas:", iguales)</span>
+<span class="ln"></span>
+<span class="ln"># Los mismos operadores, bit a bit, sobre un byte entero</span>
+<span class="ln">a, b = 0b11001010, 0b10100110</span>
+<span class="ln">print(f"a     = {a:08b}\nb     = {b:08b}")</span>
+<span class="ln">print(f"a &amp; b = {a &amp; b:08b}   (AND)\na | b = {a | b:08b}   (OR)\na ^ b = {a ^ b:08b}   (XOR)")</span>
+<span class="ln">print(f"~a    = {~a &amp; 0xFF:08b}   (NOT, recortado a 8 bits)")</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 49 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python compuertas.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 compuertas.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> la tabla repite la de la figura de las seis compuertas aunque el programa solo conoce <code>nand</code>. Las dos comprobaciones dicen <code>True</code>: De Morgan vale en las 4 filas y la mayoría canónica, con 4 mintérminos, coincide con <code>ab + ac + bc</code> en las 8. Al final, los operadores <code>&amp;</code>, <code>|</code>, <code>^</code> y <code>~</code> de Python aplican las mismas compuertas a los 8 bits de un byte a la vez: <code>a &amp; b</code> da <code>10000010</code>. Es lo que hace la ALU (<i>Arithmetic Logic Unit</i>, unidad aritmético-lógica, el circuito de las cuentas) del capítulo 4 con un registro entero.</p></div><div class="prose"><p>El álgebra de Boole también es una estructura matemática por derecho propio, un <b>retículo</b> (<i>lattice</i>) distributivo y complementado, y tiene su lugar en <a href="https://aaramirez.github.io/matematicas-discretas/07-ordenes-parciales.html" target="_blank" rel="noopener">Matemáticas discretas, capítulo 7</a>. Las formas normales y la completitud funcional vistas desde la lógica, con la transformación de Tseitin que usan los resolvedores SAT (<i>satisfiability</i>, satisfacibilidad: los programas que buscan valores que hagan verdadera una fórmula), están en <a href="https://aaramirez.github.io/logica-simbolica/02-tablas-y-formas-normales.html" target="_blank" rel="noopener">Lógica simbólica, capítulo 2</a>. Aquí interesa otra cosa: cuántas compuertas cuesta cada expresión.</p></div></section>
+<section><h2>La NAND es universal: todo circuito se arma con una sola compuerta</h2><div class="prose"><p>La forma canónica prueba algo importante: <b>cualquier</b> tabla de verdad se puede construir con NOT, AND y OR, porque basta escribir sus mintérminos y sumarlos. Se dice que el conjunto {NOT, AND, OR} es <b>funcionalmente completo</b> (<i>functionally complete</i>).</p><p>Ahora viene la sorpresa: la NAND sola también lo es. Si con NAND se puede armar NOT, AND y OR, entonces se puede armar todo:</p><ul><li><b>NOT</b>: una NAND con sus dos entradas unidas. <span class="math">(A \cdot A)' = A'</span>. Una compuerta.</li><li><b>AND</b>: una NAND seguida de una NAND usada como NOT. <span class="math">((AB)')' = AB</span>. Dos compuertas.</li><li><b>OR</b>: niega cada entrada con una NAND y combina las dos negaciones con una tercera. Por De Morgan, <span class="math">(A' B')' = A + B</span>. Tres compuertas.</li></ul><p>Con la misma idea salen la NOR (una OR más un NOT: cuatro NAND) y la XOR, con un arreglo clásico de cuatro NAND. La NOR también es universal, con el mismo argumento dado vuelta. Henry Sheffer publicó la prueba para la NAND en 1913, y por eso a la NAND también se le dice «barra de Sheffer» (<i>Sheffer stroke</i>); Charles Sanders Peirce lo había notado hacia 1880 para la NOR, en notas que no publicó.</p></div><figure class="fig fig-esquema" id="03-diagrama-4"><div class="lienzo"><svg viewBox="0 0 920 500" style="min-width:720px" role="img" aria-label="La NAND es universal: cuatro funciones armadas solo con compuertas NAND. NOT: una NAND con las dos entradas unidas. AND: una NAND seguida de una NAND usada como NOT, 2 compuertas. OR: dos NAND que niegan A y B y una tercera que las combina, por la ley de De Morgan, 3 compuertas. XOR: el arreglo clásico de 4 NAND, donde la primera calcula NAND de A y B y las otras tres combinan ese resultado con cada entrada">
+<rect x="20" y="30" width="420" height="180" rx="10" class="caja"/>
+<text x="32" y="22" class="t t-xs t-b k-red">NOT CON NAND</text>
+<text x="34" y="54" class="t t-mono t-s t-b">NAND(A, A) = (A·A)&#x27; = A&#x27;</text>
+<text x="34" y="196" class="t t-s t-b k-enl">1 compuerta</text>
+<path d="M200 90h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="246" cy="110" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M60 110L170 110" class="ln" style="stroke-width:1.6"/>
+<circle cx="170" cy="110" r="3" class="" style="fill:var(--ink)"/>
+<path d="M170 110L170 100L200 100" class="ln" style="stroke-width:1.6"/>
+<path d="M170 110L170 120L200 120" class="ln" style="stroke-width:1.6"/>
+<text x="48" y="114" class="t t-b" text-anchor="middle">A</text>
+<path d="M250 110L280 110" class="ln" style="stroke-width:1.6"/>
+<text x="286" y="114" class="t t-b">A&#x27;</text>
+<rect x="480" y="30" width="420" height="180" rx="10" class="caja"/>
+<text x="492" y="22" class="t t-xs t-b k-red">AND CON NAND</text>
+<text x="494" y="54" class="t t-mono t-s t-b">NOT(NAND(A, B)) = A·B</text>
+<text x="494" y="196" class="t t-s t-b k-enl">2 compuertas</text>
+<path d="M560 90h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="606" cy="110" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M510 100L560 100" class="ln" style="stroke-width:1.6"/>
+<text x="500" y="104" class="t t-b" text-anchor="middle">A</text>
+<path d="M510 120L560 120" class="ln" style="stroke-width:1.6"/>
+<text x="500" y="124" class="t t-b" text-anchor="middle">B</text>
+<path d="M690 90h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="736" cy="110" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M610 110L660 110" class="ln" style="stroke-width:1.6"/>
+<circle cx="660" cy="110" r="3" class="" style="fill:var(--ink)"/>
+<path d="M660 110L660 100L690 100" class="ln" style="stroke-width:1.6"/>
+<path d="M660 110L660 120L690 120" class="ln" style="stroke-width:1.6"/>
+<path d="M740 110L770 110" class="ln" style="stroke-width:1.6"/>
+<text x="776" y="114" class="t t-b">A·B</text>
+<rect x="20" y="250" width="420" height="230" rx="10" class="caja"/>
+<text x="32" y="242" class="t t-xs t-b k-red">OR CON NAND (DE MORGAN)</text>
+<text x="34" y="274" class="t t-mono t-s t-b">NAND(A&#x27;, B&#x27;) = (A&#x27;·B&#x27;)&#x27; = A + B</text>
+<text x="34" y="466" class="t t-s t-b k-enl">3 compuertas</text>
+<path d="M120 300h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="166" cy="320" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M120 390h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="166" cy="410" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M56 320L96 320" class="ln" style="stroke-width:1.6"/>
+<circle cx="96" cy="320" r="3" class="" style="fill:var(--ink)"/>
+<path d="M96 320L96 310L120 310" class="ln" style="stroke-width:1.6"/>
+<path d="M96 320L96 330L120 330" class="ln" style="stroke-width:1.6"/>
+<text x="46" y="324" class="t t-b" text-anchor="middle">A</text>
+<path d="M56 410L96 410" class="ln" style="stroke-width:1.6"/>
+<circle cx="96" cy="410" r="3" class="" style="fill:var(--ink)"/>
+<path d="M96 410L96 400L120 400" class="ln" style="stroke-width:1.6"/>
+<path d="M96 410L96 420L120 420" class="ln" style="stroke-width:1.6"/>
+<text x="46" y="414" class="t t-b" text-anchor="middle">B</text>
+<path d="M290 345h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="336" cy="365" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M170 320L250 320L250 355L290 355" class="ln" style="stroke-width:1.6"/>
+<path d="M170 410L250 410L250 375L290 375" class="ln" style="stroke-width:1.6"/>
+<text x="196" y="312" class="t t-s t-b">A&#x27;</text>
+<text x="196" y="402" class="t t-s t-b">B&#x27;</text>
+<path d="M340 365L370 365" class="ln" style="stroke-width:1.6"/>
+<text x="376" y="369" class="t t-b">A + B</text>
+<rect x="480" y="250" width="420" height="230" rx="10" class="caja"/>
+<text x="492" y="242" class="t t-xs t-b k-red">XOR CON 4 NAND</text>
+<text x="494" y="274" class="t t-mono t-s t-b">A ⊕ B = NAND(NAND(A, N), NAND(B, N)),  N = NAND(A, B)</text>
+<text x="494" y="466" class="t t-s t-b k-enl">4 compuertas</text>
+<text x="500" y="324" class="t t-b" text-anchor="middle">A</text>
+<text x="500" y="424" class="t t-b" text-anchor="middle">B</text>
+<path d="M600 350h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="646" cy="370" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M700 300h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="746" cy="320" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M700 400h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="746" cy="420" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M810 350h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="856" cy="370" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M512 310L700 310" class="ln" style="stroke-width:1.6"/>
+<path d="M512 430L700 430" class="ln" style="stroke-width:1.6"/>
+<circle cx="560" cy="310" r="3" class="" style="fill:var(--ink)"/>
+<circle cx="575" cy="430" r="3" class="" style="fill:var(--ink)"/>
+<path d="M560 310L560 360L600 360" class="ln" style="stroke-width:1.6"/>
+<path d="M575 430L575 380L600 380" class="ln" style="stroke-width:1.6"/>
+<path d="M650 370L672 370" class="ln" style="stroke-width:1.6"/>
+<circle cx="672" cy="370" r="3" class="" style="fill:var(--ink)"/>
+<path d="M672 370L672 330L700 330" class="ln" style="stroke-width:1.6"/>
+<path d="M672 370L672 410L700 410" class="ln" style="stroke-width:1.6"/>
+<text x="650" y="362" class="t t-s t-b">N</text>
+<path d="M750 320L790 320L790 360L810 360" class="ln" style="stroke-width:1.6"/>
+<path d="M750 420L790 420L790 380L810 380" class="ln" style="stroke-width:1.6"/>
+<path d="M860 370L874 370" class="ln" style="stroke-width:1.6"/>
+<text x="830" y="344" class="t t-b">A ⊕ B</text>
+</svg></div><figcaption><b>La NAND es universal.</b> Cuatro funciones armadas solo con NAND. NOT: una NAND con las entradas unidas. AND: una NAND y otra que la invierte, 2 compuertas. OR: dos NAND que niegan A y B y una tercera que las combina, que por De Morgan da A + B, 3 compuertas. XOR: la primera NAND calcula N = NAND(A, B); las dos siguientes combinan N con cada entrada, y la cuarta une los resultados, 4 compuertas.</figcaption></figure><div class="prose"><p>¿Por qué importa en la práctica? Porque fabricar un solo tipo de pieza es más simple. Una NAND en CMOS usa 4 transistores y es rápida; en muchas bibliotecas de celdas con que se diseñan los chips, la NAND y la NOR son las compuertas de referencia. Y hay un ejemplo histórico célebre: la computadora de guía del Apolo, la que llevó a los astronautas a la Luna, se construyó con un único tipo de circuito integrado, una compuerta NOR de tres entradas (lo cuenta el caso real del final).</p></div><div class="lab" id="03-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Solo con NAND: construye NOT, AND y OR y cuenta cuántas compuertas usó cada una</h3></div><p class="hint">Elige la función que quieres construir. Tienes hasta cuatro compuertas NAND; para cada una, elige de dónde toma sus dos entradas (A, B o la salida de una NAND anterior) y elige cuál es la salida del circuito. La tabla compara tu circuito con la función buscada fila por fila, y el contador dice cuántas NAND usaste de verdad. Intenta igualar el mínimo de cada función: 1 para NOT, 2 para AND, 3 para OR y 4 para NOR y XOR.</p><style>
+[id="03-lab-2"] .a3l2-sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+[id="03-lab-2"] .a3l2-sw button[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
+[id="03-lab-2"] .a3l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="03-lab-2"] .a3l2-lienzo{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="03-lab-2"] .a3l2-lienzo svg{display:block;width:100%;min-width:540px;height:auto;font-family:var(--f-display)}
+[id="03-lab-2"] .a3l2-g{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+[id="03-lab-2"] .a3l2-g.off{opacity:.25}
+[id="03-lab-2"] .a3l2-w{fill:none;stroke:var(--muted);stroke-width:1.6}
+[id="03-lab-2"] .a3l2-w.uno{stroke:var(--accent);stroke-width:3}
+[id="03-lab-2"] .a3l2-w.off{opacity:.25}
+[id="03-lab-2"] .a3l2-tx{fill:var(--ink);font-size:13px;font-weight:700}
+[id="03-lab-2"] .a3l2-ts{fill:var(--muted);font-size:11px}
+[id="03-lab-2"] .a3l2-in{stroke:var(--ink);stroke-width:1.5;fill:var(--paper)}
+[id="03-lab-2"] .a3l2-in.on{fill:var(--mark);stroke:var(--warm);stroke-width:3}
+[id="03-lab-2"] .a3l2-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;align-items:start}
+[id="03-lab-2"] table{border-collapse:collapse;font:500 .85rem var(--f-mono);margin:0}
+[id="03-lab-2"] th,[id="03-lab-2"] td{border:1px solid var(--line);padding:3px 9px;text-align:center}
+[id="03-lab-2"] td.ok{color:var(--good);font-weight:700}
+[id="03-lab-2"] td.mal{color:var(--warm);font-weight:700;background:var(--warm-soft)}
+[id="03-lab-2"] tr.act td{outline:2px solid var(--accent);outline-offset:-2px}
+[id="03-lab-2"] .a3l2-cont{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card)}
+[id="03-lab-2"] .a3l2-cont b{display:block;font:800 1.6rem/1.1 var(--f-display);color:var(--accent)}
+[id="03-lab-2"] .a3l2-cont span{font:500 .8rem var(--f-display);color:var(--muted)}
+</style>
+<div class="opciones">
+  <label>Función que quieres construir<select id="a3l2-meta">
+    <option value="not">NOT A (mínimo: 1 NAND)</option>
+    <option value="and">A AND B (mínimo: 2 NAND)</option>
+    <option value="or">A OR B (mínimo: 3 NAND)</option>
+    <option value="nor">A NOR B (mínimo: 4 NAND)</option>
+    <option value="xor">A XOR B (mínimo: 4 NAND)</option>
+  </select></label>
+  <label>Salida del circuito<select id="a3l2-sal"><option>N1</option><option>N2</option><option>N3</option><option>N4</option></select></label>
+</div>
+<div class="opciones" id="a3l2-cfg"></div>
+<div class="a3l2-sw" role="group" aria-label="Entradas y acciones">
+  <span class="a3l2-rot">Entradas:</span>
+  <button type="button" id="a3l2-A" aria-pressed="false">A = 0</button>
+  <button type="button" id="a3l2-B" aria-pressed="false">B = 0</button>
+  <button type="button" id="a3l2-limpiar">Empezar de nuevo</button>
+  <button type="button" id="a3l2-sol">Ver una solución</button>
+</div>
+<div class="a3l2-lienzo"><svg id="a3l2-svg" viewBox="0 0 680 250" role="img" aria-label="Tu circuito de compuertas NAND, con las entradas A y B a la izquierda y la salida a la derecha; las NAND que no llegan a la salida se atenúan"></svg></div>
+<div class="a3l2-res">
+  <div id="a3l2-tabla"></div>
+  <div class="a3l2-cont"><b id="a3l2-n">0</b><span>NAND conectadas a la salida</span></div>
+  <div class="a3l2-cont"><b id="a3l2-filas">0 de 4</b><span>filas que coinciden con la función buscada</span></div>
+</div>
+<div class="readout texto" id="a3l2-out" aria-live="polite"></div></div></section>
+<section><h2>Simplificar: mapas de Karnaugh y el retardo de propagación</h2><div class="prose"><p>La forma canónica siempre funciona, pero rara vez es la más barata. La mayoría canónica necesita 3 inversores, 4 AND de tres entradas y una OR de cuatro: 8 compuertas. Aplicando el álgebra se llega a</p><div class="math-display">M = ab + ac + bc,</div><p>con 3 AND de dos entradas y una OR: 4 compuertas. La pregunta es cómo encontrar esa versión sin adivinar qué leyes aplicar.</p><p>Una forma visual es el <b>mapa de Karnaugh</b> (<i>Karnaugh map</i>), que publicó Maurice Karnaugh, de Bell Labs, en 1953, mejorando un diagrama de Edward Veitch de 1952. Es la tabla de verdad dibujada como una cuadrícula, con un truco: las filas y las columnas se ordenan en <b>código Gray</b> (<i>Gray code</i>), 00, 01, 11, 10, para que dos casillas vecinas difieran en una sola variable. Así, dos unos vecinos son dos mintérminos que solo difieren en una variable, y por la ley del complemento esa variable desaparece: <span class="math">abc + abc' = ab(c + c') = ab</span>.</p><p>El método es encerrar los unos en <b>grupos</b> rectangulares de 1, 2, 4 u 8 casillas (potencias de dos), lo más grandes posible y los menos posibles, hasta cubrir todos los unos. Los bordes se tocan: la columna de la derecha es vecina de la de la izquierda, como si el mapa fuera un cilindro. Cada grupo se convierte en un producto con las variables que no cambian dentro de él, y la función simplificada es la suma de esos productos. Si algunas combinaciones de entrada nunca ocurren, se marcan como <b>indiferentes</b> (<i>don't care</i>) y se pueden usar o no para agrandar grupos.</p></div><figure class="fig fig-esquema" id="03-diagrama-5"><div class="lienzo"><svg viewBox="0 0 920 400" style="min-width:720px" role="img" aria-label="La función mayoría de tres entradas, de la tabla de verdad al circuito simplificado. La tabla tiene 1 en las filas 011, 101, 110 y 111. La forma canónica suma esos cuatro mintérminos y necesita 3 NOT, 4 AND de tres entradas y una OR de cuatro: 8 compuertas en 3 niveles. El mapa de Karnaugh agrupa los unos vecinos en tres parejas, ab, ac y bc, y el circuito simplificado usa 3 AND y una OR: 4 compuertas en 2 niveles">
+<defs><marker id="m035-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="26" class="t t-xs t-b k-red">1. TABLA DE VERDAD</text>
+<rect x="20" y="36" width="150" height="236" rx="8" class="caja"/>
+<text x="36" y="58" class="t t-mono t-b">a b c</text>
+<text x="132" y="58" class="t t-mono t-b">M</text>
+<text x="36" y="82" class="t t-mono">0 0 0</text>
+<text x="132" y="82" class="t t-mono t-b t-m">0</text>
+<text x="36" y="106" class="t t-mono">0 0 1</text>
+<text x="132" y="106" class="t t-mono t-b t-m">0</text>
+<text x="36" y="130" class="t t-mono">0 1 0</text>
+<text x="132" y="130" class="t t-mono t-b t-m">0</text>
+<rect x="26" y="138" width="138" height="22" rx="4" class="c-red"/>
+<text x="36" y="154" class="t t-mono">0 1 1</text>
+<text x="132" y="154" class="t t-mono t-b k-red">1</text>
+<text x="36" y="178" class="t t-mono">1 0 0</text>
+<text x="132" y="178" class="t t-mono t-b t-m">0</text>
+<rect x="26" y="186" width="138" height="22" rx="4" class="c-red"/>
+<text x="36" y="202" class="t t-mono">1 0 1</text>
+<text x="132" y="202" class="t t-mono t-b k-red">1</text>
+<rect x="26" y="210" width="138" height="22" rx="4" class="c-red"/>
+<text x="36" y="226" class="t t-mono">1 1 0</text>
+<text x="132" y="226" class="t t-mono t-b k-red">1</text>
+<rect x="26" y="234" width="138" height="22" rx="4" class="c-red"/>
+<text x="36" y="250" class="t t-mono">1 1 1</text>
+<text x="132" y="250" class="t t-mono t-b k-red">1</text>
+<text x="20" y="290" class="t t-s t-m">M = 1 si al menos dos</text>
+<text x="20" y="306" class="t t-s t-m">de las tres valen 1</text>
+<text x="200" y="26" class="t t-xs t-b k-red">2. FORMA CANÓNICA (SUMA DE MINTÉRMINOS)</text>
+<rect x="200" y="36" width="330" height="110" rx="8" class="caja"/>
+<text x="214" y="64" class="t t-mono t-b">M = a&#x27;bc + ab&#x27;c + abc&#x27; + abc</text>
+<text x="214" y="92" class="t t-s">3 NOT + 4 AND de 3 entradas + 1 OR de 4</text>
+<text x="214" y="112" class="t t-s t-b k-apl">= 8 compuertas, 3 niveles de retardo</text>
+<text x="214" y="132" class="t t-s t-m">(NOT → AND → OR)</text>
+<text x="200" y="176" class="t t-xs t-b k-red">3. MAPA DE KARNAUGH</text>
+<text x="218" y="200" class="t t-s t-b t-mono">a \ bc</text>
+<text x="292" y="202" class="t t-mono t-s t-b" text-anchor="middle">00</text>
+<text x="352" y="202" class="t t-mono t-s t-b" text-anchor="middle">01</text>
+<text x="412" y="202" class="t t-mono t-s t-b" text-anchor="middle">11</text>
+<text x="472" y="202" class="t t-mono t-s t-b" text-anchor="middle">10</text>
+<text x="242" y="241" class="t t-mono t-s t-b" text-anchor="middle">0</text>
+<rect x="262" y="214" width="60" height="44" rx="0" class="caja"/>
+<text x="292" y="241" class="t t-mono t-b t-m" text-anchor="middle">0</text>
+<rect x="322" y="214" width="60" height="44" rx="0" class="caja"/>
+<text x="352" y="241" class="t t-mono t-b t-m" text-anchor="middle">0</text>
+<rect x="382" y="214" width="60" height="44" rx="0" class="caja"/>
+<text x="412" y="241" class="t t-mono t-b k-red" text-anchor="middle">1</text>
+<rect x="442" y="214" width="60" height="44" rx="0" class="caja"/>
+<text x="472" y="241" class="t t-mono t-b t-m" text-anchor="middle">0</text>
+<text x="242" y="285" class="t t-mono t-s t-b" text-anchor="middle">1</text>
+<rect x="262" y="258" width="60" height="44" rx="0" class="caja"/>
+<text x="292" y="285" class="t t-mono t-b t-m" text-anchor="middle">0</text>
+<rect x="322" y="258" width="60" height="44" rx="0" class="caja"/>
+<text x="352" y="285" class="t t-mono t-b k-red" text-anchor="middle">1</text>
+<rect x="382" y="258" width="60" height="44" rx="0" class="caja"/>
+<text x="412" y="285" class="t t-mono t-b k-red" text-anchor="middle">1</text>
+<rect x="442" y="258" width="60" height="44" rx="0" class="caja"/>
+<text x="472" y="285" class="t t-mono t-b k-red" text-anchor="middle">1</text>
+<rect x="388" y="219" width="48" height="78" rx="14" class="ln" style="stroke:var(--c-enl);stroke-width:2.5"/>
+<rect x="384" y="261" width="116" height="38" rx="14" class="ln" style="stroke:var(--c-apl);stroke-width:2.5"/>
+<rect x="332" y="267" width="100" height="26" rx="10" class="ln" style="stroke:var(--c-tra);stroke-width:2.5"/>
+<text x="262" y="326" class="t t-mono t-b k-enl">bc</text>
+<text x="302" y="326" class="t t-mono t-b k-apl">ab</text>
+<text x="342" y="326" class="t t-mono t-b k-tra">ac</text>
+<text x="262" y="346" class="t t-s t-m">Cada pareja de unos vecinos</text>
+<text x="262" y="362" class="t t-s t-m">pierde la variable que cambia.</text>
+<path d="M535 90L575 90" class="ln" marker-end="url(#m035-a)"/>
+<text x="590" y="26" class="t t-xs t-b k-red">4. CIRCUITO SIMPLIFICADO</text>
+<rect x="590" y="36" width="310" height="300" rx="8" class="caja"/>
+<text x="606" y="64" class="t t-mono t-b">M = ab + ac + bc</text>
+<path d="M680 90h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M626 100L680 100" class="ln" style="stroke-width:1.6"/>
+<text x="616" y="104" class="t t-mono t-s t-b k-apl" text-anchor="middle">a</text>
+<path d="M626 120L680 120" class="ln" style="stroke-width:1.6"/>
+<text x="616" y="124" class="t t-mono t-s t-b k-apl" text-anchor="middle">b</text>
+<path d="M722 110L790 110L790 170L800 170" class="ln" style="stroke-width:1.6"/>
+<path d="M680 160h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M626 170L680 170" class="ln" style="stroke-width:1.6"/>
+<text x="616" y="174" class="t t-mono t-s t-b k-tra" text-anchor="middle">a</text>
+<path d="M626 190L680 190" class="ln" style="stroke-width:1.6"/>
+<text x="616" y="194" class="t t-mono t-s t-b k-tra" text-anchor="middle">c</text>
+<path d="M722 180L790 180L790 180L800 180" class="ln" style="stroke-width:1.6"/>
+<path d="M680 230h22a20 20 0 0 1 0 40h-22z" class="c-red" style="stroke-width:1.5"/>
+<path d="M626 240L680 240" class="ln" style="stroke-width:1.6"/>
+<text x="616" y="244" class="t t-mono t-s t-b k-enl" text-anchor="middle">b</text>
+<path d="M626 260L680 260" class="ln" style="stroke-width:1.6"/>
+<text x="616" y="264" class="t t-mono t-s t-b k-enl" text-anchor="middle">c</text>
+<path d="M722 250L790 250L790 190L800 190" class="ln" style="stroke-width:1.6"/>
+<path d="M800 160q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<path d="M848.4 180L868.4 180" class="ln" style="stroke-width:1.6"/>
+<text x="854.4" y="170" class="t t-mono t-b">M</text>
+<text x="606" y="296" class="t t-s">3 AND + 1 OR = 4 compuertas</text>
+<text x="606" y="316" class="t t-s t-b k-enl">2 niveles de retardo (AND → OR)</text>
+<text x="20" y="384" class="t t-s t-m">El mismo comportamiento con la mitad de las compuertas y un nivel menos: menos área, menos energía y una salida que se asienta antes.</text>
+</svg></div><figcaption><b>La función mayoría, de la tabla al circuito simplificado.</b> ① La tabla de verdad, con los cuatro unos resaltados. ② La forma canónica: cuatro mintérminos, 8 compuertas en 3 niveles. ③ El mapa de Karnaugh, con las columnas en código Gray (00, 01, 11, 10) y tres grupos de dos: bc en verde, ab en rosa y ac en morado. Cada grupo pierde la variable que cambia dentro de él. ④ El circuito simplificado, <span class="math">ab + ac + bc</span>: 4 compuertas en 2 niveles.</figcaption></figure><div class="prose"><p>El mapa es práctico hasta cuatro variables, y con cinco o seis se vuelve difícil de leer. Para funciones más grandes, los programas de <b>síntesis lógica</b> (<i>logic synthesis</i>), que traducen la descripción de un circuito a compuertas, usan algoritmos como el de Quine y McCluskey o heurísticas como Espresso, desarrollada en la Universidad de California en Berkeley en los años ochenta. Ningún diseñador de procesadores minimiza a mano millones de compuertas: escribe el comportamiento en un <b>lenguaje de descripción de hardware</b> (<i>hardware description language</i>, HDL), como Verilog o VHDL (<i>VHSIC Hardware Description Language</i>, el lenguaje de descripción de hardware del programa estadounidense de circuitos integrados de muy alta velocidad, VHSIC), y la herramienta hace este trabajo.</p><p>Simplificar no solo ahorra compuertas: también ahorra <b>tiempo</b>. Una compuerta no cambia su salida al instante; desde que cambia una entrada hasta que la salida se asienta pasa un <b>retardo de propagación</b> (<i>propagation delay</i>). En un chip de compuertas sueltas de los que se usan en los cursos de electrónica es del orden de nanosegundos (milmillonésimas de segundo); dentro de un procesador moderno, de unos pocos picosegundos (ps, billonésimas de segundo) a unas decenas. Las señales de un circuito atraviesan varias compuertas en fila, y lo que tarda el circuito entero lo decide su <b>camino crítico</b> (<i>critical path</i>): la cadena más larga de compuertas entre una entrada y una salida.</p><p>La mayoría canónica tiene tres niveles (NOT, AND y OR); la simplificada, dos. Si cada compuerta tarda lo mismo, la simplificada responde un tercio antes. En el capítulo 4 esta cuenta decide la velocidad de un sumador, y en el 5, la velocidad máxima del reloj de todo el procesador.</p></div><div class="lab" id="03-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Mapa de Karnaugh: marca los unos de una función y mira el circuito simplificado</h3></div><p class="hint">Haz clic en las casillas del mapa para cambiarlas entre 0, 1 e indiferente (X). El laboratorio busca la suma de productos más corta, dibuja sus grupos sobre el mapa y compara el costo con la forma canónica: compuertas, entradas y niveles de retardo. Empieza por la mayoría; después carga el segmento «a» de un visor de siete segmentos, una función de 4 variables con seis combinaciones indiferentes, y mira cuánto ayudan las X.</p><style>
+[id="03-lab-3"] .a3l3-zona{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;align-items:start}
+[id="03-lab-3"] .a3l3-mapa{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto 1fr;gap:4px;max-width:380px}
+[id="03-lab-3"] .a3l3-esq{font:600 .72rem var(--f-mono);color:var(--muted);align-self:end;text-align:center}
+[id="03-lab-3"] .a3l3-cab{display:grid;grid-template-columns:repeat(4,1fr);font:700 .8rem var(--f-mono);text-align:center;color:var(--ink)}
+[id="03-lab-3"] .a3l3-fil{display:grid;font:700 .8rem var(--f-mono);align-items:center;text-align:center}
+[id="03-lab-3"] .a3l3-rej{position:relative}
+[id="03-lab-3"] .a3l3-celdas{display:grid;grid-template-columns:repeat(4,1fr)}
+[id="03-lab-3"] .a3l3-celdas button{aspect-ratio:1.3;border-radius:0;margin:0;font:700 1.15rem var(--f-mono);border:1px solid var(--line);background:var(--card);color:var(--muted);padding:0;position:relative}
+[id="03-lab-3"] .a3l3-celdas button.uno{color:var(--accent)}
+[id="03-lab-3"] .a3l3-celdas button.x{color:var(--warm)}
+[id="03-lab-3"] .a3l3-celdas button small{position:absolute;left:4px;top:2px;font:500 .62rem var(--f-mono);color:var(--muted)}
+[id="03-lab-3"] .a3l3-rej svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+[id="03-lab-3"] .a3l3-expr{font:600 .95rem var(--f-mono);overflow-wrap:anywhere}
+[id="03-lab-3"] table{border-collapse:collapse;font:500 .85rem var(--f-display);width:100%}
+[id="03-lab-3"] th,[id="03-lab-3"] td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:right}
+[id="03-lab-3"] th:first-child,[id="03-lab-3"] td:first-child{text-align:left}
+[id="03-lab-3"] td.mejor{color:var(--good);font-weight:700}
+[id="03-lab-3"] .a3l3-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:6px 0 4px}
+</style>
+<div class="opciones">
+  <label>Función de ejemplo<select id="a3l3-ej">
+    <option value="may">Mayoría de a, b y c (3 variables)</option>
+    <option value="seg">Segmento «a» de un visor de 7 segmentos (4 variables)</option>
+    <option value="par">Paridad de 4 bits: el peor caso (4 variables)</option>
+    <option value="v3">Vacío con 3 variables</option>
+    <option value="v4">Vacío con 4 variables</option>
+  </select></label>
+</div>
+<div class="a3l3-zona">
+  <div>
+    <span class="a3l3-rot">Haz clic en una casilla: 0 → 1 → X → 0</span>
+    <div class="a3l3-mapa">
+      <div class="a3l3-esq" id="a3l3-esq">a \ bc</div>
+      <div class="a3l3-cab" id="a3l3-cab"></div>
+      <div class="a3l3-fil" id="a3l3-fil"></div>
+      <div class="a3l3-rej"><div class="a3l3-celdas" id="a3l3-celdas"></div><svg id="a3l3-svg" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    </div>
+  </div>
+  <div>
+    <span class="a3l3-rot">Suma de productos más corta</span>
+    <div class="a3l3-expr" id="a3l3-expr"></div>
+    <span class="a3l3-rot">Costo del circuito</span>
+    <table><thead><tr><th></th><th>forma canónica</th><th>simplificada</th></tr></thead><tbody id="a3l3-costo"></tbody></table>
+  </div>
+</div>
+<div class="readout texto" id="a3l3-out" aria-live="polite"></div></div></section>
+<section><h2>El computador del curso arranca: una compuerta NAND y nada más</h2><div class="prose"><p>Este curso arma un computador de juguete desde cero, y lo llama siempre <b>el computador del curso</b>. Su primera pieza es la de este capítulo: una compuerta NAND, cuatro transistores CMOS. Todo lo que viene después se construye con ella, sin agregar otro ingrediente.</p></div><figure class="fig fig-esquema" id="03-diagrama-6"><div class="lienzo"><svg viewBox="0 0 920 350" style="min-width:720px" role="img" aria-label="La hoja de ruta del computador del curso. Capítulo 3: una compuerta NAND. Capítulo 4: un sumador de 8 bits y la ALU. Capítulo 5: registros, memoria y reloj. Capítulo 8: un procesador RV32I de un ciclo. Capítulo 9: el mismo procesador segmentado en cinco etapas, IF, ID, EX, MEM y WB. Capítulo 12: con caché. Cada pieza se arma con las del capítulo anterior, y la primera es la de este capítulo">
+<defs><marker id="m036-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<rect x="20" y="70" width="132" height="176" rx="10" class="c-red" style="stroke-width:2.5"/>
+<text x="86" y="58" class="t t-xs t-b k-red" text-anchor="middle">CAP. 3</text>
+<text x="86" y="104" class="t t-s t-b" text-anchor="middle">Compuerta NAND</text>
+<text x="86" y="122" class="t t-s t-b" text-anchor="middle">4 transistores</text>
+<text x="86" y="232" class="t t-s t-b k-red" text-anchor="middle">estás aquí</text>
+<path d="M154 158.0L168 158.0" class="ln" style="stroke-width:1.6" marker-end="url(#m036-a)"/>
+<rect x="170" y="70" width="132" height="176" rx="10" class="caja"/>
+<text x="236" y="58" class="t t-xs t-b t-m" text-anchor="middle">CAP. 4</text>
+<text x="236" y="104" class="t t-s t-b" text-anchor="middle">Sumador y ALU</text>
+<text x="236" y="122" class="t t-s t-b" text-anchor="middle">de 8 bits</text>
+<text x="236" y="232" class="t t-s t-m" text-anchor="middle">suma, resta, AND, OR</text>
+<path d="M304 158.0L318 158.0" class="ln" style="stroke-width:1.6" marker-end="url(#m036-a)"/>
+<rect x="320" y="70" width="132" height="176" rx="10" class="caja"/>
+<text x="386" y="58" class="t t-xs t-b t-m" text-anchor="middle">CAP. 5</text>
+<text x="386" y="104" class="t t-s t-b" text-anchor="middle">Registros, memoria</text>
+<text x="386" y="122" class="t t-s t-b" text-anchor="middle">y reloj</text>
+<text x="386" y="232" class="t t-s t-m" text-anchor="middle">recordar y contar</text>
+<path d="M454 158.0L468 158.0" class="ln" style="stroke-width:1.6" marker-end="url(#m036-a)"/>
+<rect x="470" y="70" width="132" height="176" rx="10" class="caja"/>
+<text x="536" y="58" class="t t-xs t-b t-m" text-anchor="middle">CAP. 8</text>
+<text x="536" y="104" class="t t-s t-b" text-anchor="middle">Procesador RV32I</text>
+<text x="536" y="122" class="t t-s t-b" text-anchor="middle">de un ciclo</text>
+<text x="536" y="232" class="t t-s t-m" text-anchor="middle">registros de 32 bits</text>
+<path d="M604 158.0L618 158.0" class="ln" style="stroke-width:1.6" marker-end="url(#m036-a)"/>
+<rect x="620" y="70" width="132" height="176" rx="10" class="caja"/>
+<text x="686" y="58" class="t t-xs t-b t-m" text-anchor="middle">CAP. 9</text>
+<text x="686" y="104" class="t t-s t-b" text-anchor="middle">Segmentado</text>
+<text x="686" y="122" class="t t-s t-b" text-anchor="middle">IF ID EX MEM WB</text>
+<text x="686" y="232" class="t t-s t-m" text-anchor="middle">5 etapas a la vez</text>
+<path d="M754 158.0L768 158.0" class="ln" style="stroke-width:1.6" marker-end="url(#m036-a)"/>
+<rect x="770" y="70" width="132" height="176" rx="10" class="caja"/>
+<text x="836" y="58" class="t t-xs t-b t-m" text-anchor="middle">CAP. 12</text>
+<text x="836" y="104" class="t t-s t-b" text-anchor="middle">Con caché</text>
+<text x="836" y="122" class="t t-s t-b" text-anchor="middle">memoria rápida</text>
+<text x="836" y="232" class="t t-s t-m" text-anchor="middle">cerca del procesador</text>
+<g transform="translate(0 16)">
+<path d="M52 142h19.8a18 18 0 0 1 0 36h-19.8z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="93.4" cy="160" r="3.6" class="c-red" style="stroke-width:1.5"/>
+<path d="M200 130L272 130L260 190L212 190z" class="c-red" style="stroke-width:1.5"/>
+<text x="236" y="166" class="t t-s t-b" text-anchor="middle">ALU</text>
+<rect x="346" y="140" width="18" height="36" rx="2" class="c-enl"/>
+<rect x="366" y="140" width="18" height="36" rx="2" class="c-enl"/>
+<rect x="386" y="140" width="18" height="36" rx="2" class="c-enl"/>
+<rect x="406" y="140" width="18" height="36" rx="2" class="c-enl"/>
+<rect x="504" y="128" width="64" height="64" rx="6" class="c-tra"/>
+<path d="M512 122v6M512 192v6" class="ln"/>
+<path d="M527 122v6M527 192v6" class="ln"/>
+<path d="M542 122v6M542 192v6" class="ln"/>
+<path d="M557 122v6M557 192v6" class="ln"/>
+<text x="536" y="165" class="t t-s t-b" text-anchor="middle">RV32I</text>
+<rect x="630" y="140" width="22" height="34" rx="3" class="c-apl"/>
+<text x="641" y="161" class="t t-s t-b" text-anchor="middle">I</text>
+<rect x="653" y="140" width="22" height="34" rx="3" class="c-apl"/>
+<text x="664" y="161" class="t t-s t-b" text-anchor="middle">I</text>
+<rect x="676" y="140" width="22" height="34" rx="3" class="c-apl"/>
+<text x="687" y="161" class="t t-s t-b" text-anchor="middle">E</text>
+<rect x="699" y="140" width="22" height="34" rx="3" class="c-apl"/>
+<text x="710" y="161" class="t t-s t-b" text-anchor="middle">M</text>
+<rect x="722" y="140" width="22" height="34" rx="3" class="c-apl"/>
+<text x="733" y="161" class="t t-s t-b" text-anchor="middle">W</text>
+<rect x="792" y="132" width="50" height="56" rx="6" class="c-tra"/>
+<rect x="846" y="146" width="34" height="28" rx="4" class="c-fis"/>
+<text x="863" y="164" class="t t-s t-b" text-anchor="middle">$</text>
+</g>
+<text x="20" y="26" class="t t-xs t-b k-red">EL COMPUTADOR DEL CURSO SE ARMA EN SEIS PASOS</text>
+<text x="20" y="280" class="t t-s">Parte 1 (caps. 3 a 5): compuertas, aritmética y memoria con datos de 8 bits.</text>
+<text x="20" y="302" class="t t-s">Parte 2 en adelante: el procesador RISC-V de 32 bits que ejecuta el programa de la lista (sumar 3, 7, 1, 9 y 5).</text>
+<text x="20" y="330" class="t t-s t-m">Cada caja se construye solo con piezas de la caja anterior. Debajo de todas hay una sola compuerta repetida.</text>
+</svg></div><figcaption><b>La hoja de ruta del computador del curso.</b> Seis pasos, de izquierda a derecha. Capítulo 3: la compuerta NAND. Capítulo 4: un sumador de 8 bits y una ALU que suma, resta, compara y hace AND y OR. Capítulo 5: registros, memoria y reloj. Capítulo 8: un procesador RISC-V (RV32I) de un ciclo, con registros de 32 bits. Capítulo 9: el mismo procesador segmentado en cinco etapas, IF, ID, EX, MEM y WB (buscar, decodificar, ejecutar, acceder a memoria y escribir el resultado). Capítulo 12: con una caché. Cada paso usa solo piezas del anterior.</figcaption></figure><div class="prose"><p>En los capítulos 3 a 5 el computador trabaja con datos de 8 bits, para que los circuitos quepan en la pantalla. Desde el capítulo 8 se vuelve un procesador real de 32 bits que ejecuta un programa pequeño que recorre todo el curso: sumar la lista de números 3, 7, 1, 9 y 5, que da 25. Cuando ese programa corra, cada suma pasará por el sumador del capítulo 4, cada número se guardará en los registros del capítulo 5, y debajo de todo habrá compuertas NAND como las de hoy, conmutando miles de millones de veces por segundo.</p><p>La idea de armar un computador entero desde la NAND tiene un antecedente que vale la pena conocer: el curso y libro <i>The Elements of Computing Systems</i> de Noam Nisan y Shimon Schocken, conocido como <i>Nand2Tetris</i>, que sube desde esa compuerta hasta un sistema que corre un juego de Tetris. Este curso toma el mismo camino, pero llega a un procesador RISC-V real, con <i>pipeline</i> y caché.</p></div><div class="caso"><b>Un caso real</b><p><b>La Luna, con una sola compuerta.</b> La computadora de guía del Apolo (<i>Apollo Guidance Computer</i>), diseñada en el Laboratorio de Instrumentación del MIT en los años sesenta, fue una de las primeras computadoras construidas con circuitos integrados. Su versión Block II, la que voló a la Luna, usaba unos 2.800 chips idénticos, cada uno con dos compuertas NOR de tres entradas: unas 5.600 compuertas iguales. Los diseñadores eligieron un solo tipo de chip porque así podían comprar en volumen, probar a fondo una sola pieza y confiar en su fiabilidad. Todo lo demás, sumadores, registros, contadores, se armó combinando esa NOR, la misma idea de universalidad de este capítulo. El código y la documentación de esa computadora se conservan y se pueden explorar en el proyecto Virtual AGC.</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde viven hoy las compuertas.</b> Nadie dibuja a mano los miles de millones de compuertas de un procesador. Los equipos de diseño describen el comportamiento en Verilog, SystemVerilog o VHDL, y las herramientas de síntesis lógica lo convierten en compuertas tomadas de una <b>biblioteca de celdas</b> (<i>standard cell library</i>) que da el fabricante: NAND, NOR, inversores y unas cuantas compuertas compuestas, cada una con su área, su consumo y su retardo medidos. Las mismas descripciones se pueden cargar en un <b>FPGA</b> (<i>field-programmable gate array</i>, matriz de compuertas programable en campo), un chip reconfigurable que se usa para probar diseños y en equipos de red y de telecomunicaciones. Para aprender, los simuladores Logisim Evolution y CircuitVerse permiten armar circuitos con compuertas en la pantalla.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un transistor MOS es un interruptor que se controla con un voltaje, y dos transistores complementarios, un pMOS y un nMOS, forman un inversor CMOS que casi no consume en reposo. Con cuatro transistores se arma una NAND, y con NAND se arma todo: NOT con una, AND con dos, OR con tres. El álgebra de Boole permite escribir cualquier tabla de verdad como suma de mintérminos y transformarla con leyes como las de De Morgan; el mapa de Karnaugh encuentra una versión más corta, que usa menos compuertas y atraviesa menos niveles, y por eso responde antes. Una sola compuerta, repetida y conectada, basta para construir cualquier función lógica.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué diferencia hay entre un transistor nMOS y uno pMOS?</summary><p>El nMOS conduce cuando su compuerta tiene un voltaje alto (1); el pMOS, cuando tiene un voltaje bajo (0). En CMOS se usan en pareja: el pMOS une la salida a la alimentación y el nMOS a tierra.</p></details><details><summary>¿Por qué una compuerta CMOS casi no consume energía cuando no cambia?</summary><p>Porque en reposo nunca conducen a la vez los transistores de arriba y los de abajo, así que no hay camino de la alimentación a tierra; solo queda una pequeña corriente de fuga. La energía se gasta al conmutar.</p></details><details><summary>Escribe la forma canónica de suma de productos de la XOR de dos entradas.</summary><p><span class="math">A'B + AB'</span>: los unos están en las filas 01 y 10.</p></details><details><summary>¿Cómo se arma una OR solo con NAND y cuántas compuertas hacen falta?</summary><p>Se niega cada entrada con una NAND de entradas unidas y se combinan las dos negaciones con una tercera NAND: <span class="math">(A'B')' = A + B</span> por De Morgan. Tres compuertas.</p></details><details><summary>En un mapa de Karnaugh, ¿por qué las columnas van en el orden 00, 01, 11, 10 y no 00, 01, 10, 11?</summary><p>Para que dos casillas vecinas difieran en una sola variable (código Gray). Así cada grupo de unos vecinos elimina la variable que cambia.</p></details><details><summary>Un circuito tiene un camino de 5 compuertas y otro de 3 entre sus entradas y su salida. ¿Cuál decide cuánto tarda?</summary><p>El de 5, el camino crítico: la salida no está lista hasta que se asienta la señal que atraviesa más compuertas.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un transistor FinFET y por qué los fabricantes dejaron de usar transistores planos alrededor de 2011?<small>Pista: busca «FinFET 22 nm Intel 2011 planar transistor leakage».</small></li><li>¿Qué es un transistor GAAFET (<i>gate-all-around</i>, de compuerta envolvente) y por qué los fabricantes lo adoptan en lugar del FinFET en sus procesos más nuevos?<small>Pista: busca «gate-all-around nanosheet transistor FinFET successor».</small></li><li>¿Qué es un riesgo o <i>glitch</i> en un circuito combinacional y cómo se evita con un mapa de Karnaugh?<small>Pista: busca «static hazard Karnaugh map redundant term».</small></li><li>¿Cómo funciona el método de Quine y McCluskey y por qué su costo crece tan rápido con el número de variables?</li><li>¿Qué es una tabla de consulta (LUT, <i>lookup table</i>) dentro de un FPGA y cómo implementa cualquier función de 4 o 6 entradas?<small>Pista: busca «FPGA LUT 6-input logic element».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.nand2tetris.org/" target="_blank" rel="noopener">Nand2Tetris <small>el curso gratuito de Nisan y Schocken que construye un computador desde la compuerta NAND, en inglés</small></a><a class="vid" href="https://www.falstad.com/circuit/e-cmosnand.html" target="_blank" rel="noopener">Simulador de circuitos de Falstad: NAND CMOS <small>el circuito de transistores de la NAND, en vivo en el navegador, en inglés</small></a><a class="vid" href="https://circuitverse.org/simulator" target="_blank" rel="noopener">CircuitVerse <small>simulador de circuitos digitales en línea para armar compuertas sin instalar nada, en inglés</small></a><a class="vid" href="https://dspace.mit.edu/handle/1721.1/11173" target="_blank" rel="noopener">A Symbolic Analysis of Relay and Switching Circuits <small>la tesis de maestría de Claude Shannon (1937) en el repositorio del MIT, en inglés</small></a><a class="vid" href="https://www.gutenberg.org/ebooks/15114" target="_blank" rel="noopener">An Investigation of the Laws of Thought <small>el libro de George Boole (1854) en el Proyecto Gutenberg, en inglés</small></a><a class="vid" href="https://www.computerhistory.org/siliconengine/complementary-mos-circuit-configuration-is-invented/" target="_blank" rel="noopener">CMOS en la línea de tiempo del Computer History Museum <small>cómo Frank Wanlass propuso CMOS en 1963, en inglés</small></a><a class="vid" href="https://www.ibiblio.org/apollo/" target="_blank" rel="noopener">Virtual AGC <small>el proyecto que conserva el código y la documentación de la computadora del Apolo, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="03-lab-1"]');
+  const $=id=>raiz.querySelector('#a3l1-'+id);
+  const TIPOS=['AND','OR','XOR','NAND','NOR','NOT','—'];
+  const ENT=['A','B','C'];
+  /* Dibujo de una compuerta, la misma geometría que las figuras del curso: (x, y) es el borde izquierdo al centro. */
+  function compuerta(tipo,x,y,cls){
+    const h=40,w=44,top=y-20;let d,xo,ins=[[x,y-10],[x,y+10]],extra='';
+    if(tipo==='AND'||tipo==='NAND'){d=`M${x} ${top}h22a20 20 0 0 1 0 40h-22z`;xo=x+42;}
+    else if(tipo==='NOT'){d=`M${x} ${y-16}L${x+32} ${y}L${x} ${y+16}z`;xo=x+32;ins=[[x,y]];}
+    else{d=`M${x} ${top}q27.3 0 48.4 20q-21.1 20 -48.4 20q12.3 -20 0 -40z`;xo=x+48.4;ins=[[x+6,y-10],[x+6,y+10]];
+      if(tipo==='XOR')extra=`<path d="M${x-7} ${top}q12.3 20 0 40" class="${cls}" style="fill:none"/>`;}
+    let s=`<path d="${d}" class="${cls}"/>`+extra;
+    if(tipo==='NAND'||tipo==='NOR'||tipo==='NOT'){s+=`<circle cx="${xo+4}" cy="${y}" r="4" class="${cls}"/>`;xo+=8;}
+    return {s,out:[xo,y],ins};
+  }
+  const OP={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b,NAND:(a,b)=>1-(a&b),NOR:(a,b)=>1-(a|b),NOT:a=>1-a};
+  const EJ={
+    and:{g:[['AND','A','B'],['—','A','B'],['—','A','B'],['—','A','B']],luz:'G1'},
+    dem:{g:[['NOT','A','A'],['NOT','B','B'],['OR','G1','G2'],['—','A','B']],luz:'G3'},
+    may:{g:[['AND','A','B'],['OR','A','B'],['AND','G2','C'],['OR','G1','G3']],luz:'G4'},
+    par:{g:[['XOR','A','B'],['XOR','G1','C'],['—','A','B'],['—','A','B']],luz:'G2'},
+    nada:{g:[['—','A','B'],['—','A','B'],['—','A','B'],['—','A','B']],luz:'G1'}
+  };
+  let cfg=[],luz='G4',ent={A:0,B:0,C:0};
+  /* Controles: tipo y dos entradas por compuerta; la compuerta k solo puede leer A, B, C y las anteriores. */
+  const cont=$('cfg');
+  for(let k=0;k<4;k++){
+    const fuentes=ENT.concat(Array.from({length:k},(_,j)=>'G'+(j+1)));
+    const op=fuentes.map(f=>`<option>${f}</option>`).join('');
+    const lab=document.createElement('label');
+    lab.innerHTML=`Compuerta G${k+1}<select id="a3l1-t${k}">${TIPOS.map(t=>`<option value="${t}">${t==='—'?'— sin usar':t}</option>`).join('')}</select>`+
+      `<select id="a3l1-x${k}" aria-label="Primera entrada de G${k+1}">${op}</select><select id="a3l1-y${k}" aria-label="Segunda entrada de G${k+1}">${op}</select>`;
+    cont.appendChild(lab);
+  }
+  $('luzsel').innerHTML=['G1','G2','G3','G4','A','B','C'].map(f=>`<option>${f}</option>`).join('');
+  function leer(){cfg=[0,1,2,3].map(k=>[$('t'+k).value,$('x'+k).value,$('y'+k).value]);luz=$('luzsel').value;}
+  function escribir(e){e.g.forEach((g,k)=>{$('t'+k).value=g[0];$('x'+k).value=g[1];$('y'+k).value=g[2];});$('luzsel').value=e.luz;leer();}
+  /* Evalúa el circuito para unas entradas; una compuerta «sin usar» da 0. */
+  function evaluar(v){const val={A:v.A,B:v.B,C:v.C};
+    cfg.forEach((g,k)=>{const t=g[0];val['G'+(k+1)]=t==='—'?0:(t==='NOT'?OP.NOT(val[g[1]]):OP[t](val[g[1]],val[g[2]]));});
+    return val;}
+  /* Qué compuertas llegan de verdad a la luz. */
+  function usadas(){const u=new Set();(function vis(f){if(!f||f[0]!=='G'||u.has(f))return;u.add(f);const g=cfg[+f[1]-1];if(g[0]==='—')return;vis(g[1]);if(g[0]!=='NOT')vis(g[2]);})(luz);return u;}
+  const CONOCIDAS=[[0b11000000,'A AND B'],[0b11111100,'A OR B'],[0b00111100,'A XOR B'],[0b00111111,'A NAND B'],[0b00000011,'A NOR B'],
+    [0b11101000,'la mayoría de A, B y C'],[0b10010110,'la paridad A XOR B XOR C'],[0b10000000,'A AND B AND C'],[0b11111110,'A OR B OR C'],
+    [0b00001111,'NOT A'],[0b11110000,'A'],[0,'la constante 0'],[255,'la constante 1']];
+  function dibujar(){
+    const val=evaluar(ent),u=usadas();
+    const Y={A:60,B:140,C:220},X0=60;const pos={};let s='';
+    ENT.forEach(e=>{pos[e]=[X0,Y[e]];});
+    const GX=[150,270,390,510],GY=[80,190,120,200];
+    const dib=[];
+    cfg.forEach((g,k)=>{const t=g[0]==='—'?'AND':g[0];const c=compuerta(t,GX[k],GY[k],'a3l1-g'+(u.has('G'+(k+1))?'':' off'));dib.push(c);pos['G'+(k+1)]=c.out;});
+    /* cables */
+    cfg.forEach((g,k)=>{if(g[0]==='—')return;const c=dib[k];const fs=g[0]==='NOT'?[g[1]]:[g[1],g[2]];
+      fs.forEach((f,i)=>{const [sx,sy]=pos[f],[dx,dy]=c.ins[i];const mx=dx-14-8*i-3*k;
+        const on=val[f]?' uno':'';const off=u.has('G'+(k+1))?'':' off';
+        s+=`<path class="a3l1-w${on}${off}" d="M${sx} ${sy}H${mx}V${dy}H${dx}"/>`;});});
+    const [lx,ly]=pos[luz];const L=[650,140];
+    if(!(luz[0]==='G'&&cfg[+luz[1]-1][0]==='—'))s+=`<path class="a3l1-w${val[luz]?' uno':''}" d="M${lx} ${ly}H${L[0]-40}V${L[1]}H${L[0]-16}"/>`;
+    dib.forEach((c,k)=>{if(cfg[k][0]!=='—'){s+=c.s;s+=`<text x="${c.out[0]-30}" y="${GY[k]-26}" class="a3l1-ts">G${k+1} = ${val['G'+(k+1)]}</text>`;}
+      else s+=`<text x="${GX[k]}" y="${GY[k]+4}" class="a3l1-ts">G${k+1} sin usar</text>`;});
+    ENT.forEach(e=>{s+=`<rect x="14" y="${Y[e]-14}" width="46" height="28" rx="6" class="a3l1-luz${ent[e]?' on':''}"/><text x="37" y="${Y[e]+5}" text-anchor="middle" class="a3l1-tx">${e}=${ent[e]}</text>`;});
+    s+=`<circle cx="${L[0]}" cy="${L[1]}" r="16" class="a3l1-luz${val[luz]?' on':''}"/><text x="${L[0]}" y="${L[1]+40}" text-anchor="middle" class="a3l1-tx">luz = ${val[luz]}</text>`;
+    $('svg').innerHTML=s;
+    /* tabla */
+    const cols=['G1','G2','G3','G4'].filter((g,k)=>cfg[k][0]!=='—');
+    let h='<table><thead><tr><th>A</th><th>B</th><th>C</th>'+cols.map(c=>`<th>${c}</th>`).join('')+'<th class="luz">luz</th></tr></thead><tbody>';
+    let firma=0,unos=0;
+    for(let r=0;r<8;r++){const v={A:r>>2&1,B:r>>1&1,C:r&1};const w=evaluar(v);if(w[luz]){firma|=1<<(7-r);unos++;}
+      const act=v.A===ent.A&&v.B===ent.B&&v.C===ent.C;
+      h+=`<tr${act?' class="act"':''}><td>${v.A}</td><td>${v.B}</td><td>${v.C}</td>`+cols.map(c=>`<td class="${w[c]?'uno':''}">${w[c]}</td>`).join('')+`<td class="luz${w[luz]?' uno':''}">${w[luz]}</td></tr>`;}
+    $('tabla').innerHTML=h+'</tbody></table>';
+    /* firma en orden de filas 000..111: bit 7 es la fila 000 */
+    let firmaStd=0;for(let r=0;r<8;r++)if(firma>>(7-r)&1)firmaStd|=1<<r;
+    const nombre=(CONOCIDAS.find(c=>c[0]===firmaStd)||[0,null])[1];
+    const nu=u.size-(luz[0]==='G'?0:0);
+    const comp=[...u].filter(g=>cfg[+g[1]-1][0]!=='—').length;
+    $('out').innerHTML='<span>Con A = '+ent.A+', B = '+ent.B+' y C = '+ent.C+' la luz está '+(val[luz]?'<b>encendida</b>':'<b>apagada</b>')+'. En la tabla, la luz se enciende en '+unos+' de las 8 filas'+
+      (nombre?', así que el circuito calcula <b>'+nombre+'</b>':', una función que no está entre las conocidas del laboratorio')+'. Usa '+comp+' compuerta'+(comp===1?'':'s')+' conectada'+(comp===1?'':'s')+' a la luz'+
+      (comp<cfg.filter(g=>g[0]!=='—').length?'; las atenuadas no influyen en la salida':'')+'.</span>';
+    ENT.forEach(e=>{$(e).textContent=e+' = '+ent[e];$(e).setAttribute('aria-pressed',ent[e]?'true':'false');});
+  }
+  ENT.forEach(e=>$(e).addEventListener('click',()=>{ent[e]^=1;dibujar();}));
+  for(let k=0;k<4;k++)['t','x','y'].forEach(p=>$(p+k).addEventListener('change',()=>{leer();dibujar();}));
+  $('luzsel').addEventListener('change',()=>{leer();dibujar();});
+  $('ej').addEventListener('change',()=>{escribir(EJ[$('ej').value]);dibujar();});
+  escribir(EJ.and);dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="03-lab-2"]');
+  const $=id=>raiz.querySelector('#a3l2-'+id);
+  function nand(x,y,cls){const d=`M${x} ${y-20}h22a20 20 0 0 1 0 40h-22z`;return {s:`<path d="${d}" class="${cls}"/><circle cx="${x+46}" cy="${y}" r="4" class="${cls}"/>`,out:[x+50,y],ins:[[x,y-10],[x,y+10]]};}
+  const META={not:{f:(a,b)=>1-a,min:1,nom:'NOT A',sol:[['A','A'],['A','B'],['A','B'],['A','B']],sal:'N1'},
+    and:{f:(a,b)=>a&b,min:2,nom:'A AND B',sol:[['A','B'],['N1','N1'],['A','B'],['A','B']],sal:'N2'},
+    or:{f:(a,b)=>a|b,min:3,nom:'A OR B',sol:[['A','A'],['B','B'],['N1','N2'],['A','B']],sal:'N3'},
+    nor:{f:(a,b)=>1-(a|b),min:4,nom:'A NOR B',sol:[['A','A'],['B','B'],['N1','N2'],['N3','N3']],sal:'N4'},
+    xor:{f:(a,b)=>a^b,min:4,nom:'A XOR B',sol:[['A','B'],['A','N1'],['B','N1'],['N2','N3']],sal:'N4'}};
+  const INICIO=[['A','B'],['A','B'],['A','B'],['A','B']];
+  let cfg=[],sal='N1',ent={A:0,B:0};const mejor={};
+  const cont=$('cfg');
+  for(let k=0;k<4;k++){
+    const op=['A','B'].concat(Array.from({length:k},(_,j)=>'N'+(j+1))).map(f=>`<option>${f}</option>`).join('');
+    const lab=document.createElement('label');
+    lab.innerHTML=`NAND N${k+1}: entradas<select id="a3l2-x${k}" aria-label="Primera entrada de N${k+1}">${op}</select><select id="a3l2-y${k}" aria-label="Segunda entrada de N${k+1}">${op}</select>`;
+    cont.appendChild(lab);
+  }
+  function leer(){cfg=[0,1,2,3].map(k=>[$('x'+k).value,$('y'+k).value]);sal=$('sal').value;}
+  function escribir(c,s){c.forEach((g,k)=>{$('x'+k).value=g[0];$('y'+k).value=g[1];});$('sal').value=s;leer();}
+  function evaluar(a,b){const v={A:a,B:b};cfg.forEach((g,k)=>{v['N'+(k+1)]=1-(v[g[0]]&v[g[1]]);});return v;}
+  function usadas(){const u=new Set();(function vis(f){if(f[0]!=='N'||u.has(f))return;u.add(f);const g=cfg[+f[1]-1];vis(g[0]);vis(g[1]);})(sal);return u;}
+  function dibujar(){
+    const m=META[$('meta').value],u=usadas(),v=evaluar(ent.A,ent.B);
+    const pos={A:[60,70],B:[60,180]},GX=[150,270,390,510],GY=[125,70,180,125];let s='';const d=[];
+    cfg.forEach((g,k)=>{const c=nand(GX[k],GY[k],'a3l2-g'+(u.has('N'+(k+1))?'':' off'));d.push(c);pos['N'+(k+1)]=c.out;});
+    cfg.forEach((g,k)=>{g.forEach((f,i)=>{const [sx,sy]=pos[f],[dx,dy]=d[k].ins[i];const mx=dx-12-8*i-2*k;
+      s+=`<path class="a3l2-w${v[f]?' uno':''}${u.has('N'+(k+1))?'':' off'}" d="M${sx} ${sy}H${mx}V${dy}H${dx}"/>`;});});
+    const [ox,oy]=pos[sal];
+    s+=`<path class="a3l2-w${v[sal]?' uno':''}" d="M${ox} ${oy}H600V125H624"/>`;
+    d.forEach((c,k)=>{s+=c.s+`<text x="${GX[k]+4}" y="${GY[k]-26}" class="a3l2-ts">N${k+1} = ${v['N'+(k+1)]}</text>`;});
+    ['A','B'].forEach(e=>{const y=pos[e][1];s+=`<rect x="12" y="${y-14}" width="48" height="28" rx="6" class="a3l2-in${ent[e]?' on':''}"/><text x="36" y="${y+5}" text-anchor="middle" class="a3l2-tx">${e}=${ent[e]}</text>`;});
+    s+=`<circle cx="640" cy="125" r="16" class="a3l2-in${v[sal]?' on':''}"/><text x="640" y="165" text-anchor="middle" class="a3l2-tx">sale ${v[sal]}</text>`;
+    $('svg').innerHTML=s;
+    let h='<table><thead><tr><th>A</th><th>B</th><th>'+m.nom+'</th><th>tu circuito</th></tr></thead><tbody>',ok=0;
+    for(let r=0;r<4;r++){const a=r>>1,b=r&1,w=evaluar(a,b)[sal],q=m.f(a,b);if(w===q)ok++;
+      h+=`<tr${a===ent.A&&b===ent.B?' class="act"':''}><td>${a}</td><td>${b}</td><td>${q}</td><td class="${w===q?'ok':'mal'}">${w} ${w===q?'✓':'✗'}</td></tr>`;}
+    $('tabla').innerHTML=h+'</tbody></table>';
+    const n=u.size;$('n').textContent=n;$('filas').textContent=ok+' de 4';
+    let msg;
+    if(ok===4){const clave=$('meta').value;if(!mejor[clave]||n<mejor[clave])mejor[clave]=n;
+      msg='<span class="ok">¡Tu circuito calcula '+m.nom+' con '+n+' NAND!</span> '+(n===m.min?'Es el mínimo posible: no hay forma de hacerlo con menos.':'El mínimo es '+m.min+': ¿puedes ahorrar '+(n-m.min===1?'una':(n-m.min)+'')+'?');}
+    else msg='Coinciden '+ok+' de las 4 filas: las marcadas con ✗ en la tabla son las que faltan. Pista: '+
+      ({not:'una NAND con sus dos entradas unidas niega.',and:'una NAND es una AND negada; ¿cómo se deshace esa negación?',or:'por De Morgan, A OR B es NAND de A negada y B negada.',nor:'una NOR es una OR negada: arma la OR y niégala.',xor:'empieza con N1 = NAND(A, B) y combínala con cada entrada.'})[$('meta').value];
+    const logros=Object.keys(mejor).map(k=>META[k].nom+': '+mejor[k]).join(' · ');
+    $('out').innerHTML='<span>'+msg+(logros?' Tus mejores marcas: '+logros+'.':'')+'</span>';
+    ['A','B'].forEach(e=>{$(e).textContent=e+' = '+ent[e];$(e).setAttribute('aria-pressed',ent[e]?'true':'false');});
+  }
+  ['A','B'].forEach(e=>$(e).addEventListener('click',()=>{ent[e]^=1;dibujar();}));
+  for(let k=0;k<4;k++)['x','y'].forEach(p=>$(p+k).addEventListener('change',()=>{leer();dibujar();}));
+  $('sal').addEventListener('change',()=>{leer();dibujar();});
+  $('meta').addEventListener('change',()=>{escribir(INICIO,'N1');dibujar();});
+  $('limpiar').addEventListener('click',()=>{escribir(INICIO,'N1');dibujar();});
+  $('sol').addEventListener('click',()=>{const m=META[$('meta').value];escribir(m.sol,m.sal);dibujar();});
+  escribir(INICIO,'N1');dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="03-lab-3"]');
+  const $=id=>raiz.querySelector('#a3l3-'+id);
+  const GRAY=[0,1,3,2];
+  const COL=['var(--c-enl)','var(--c-apl)','var(--c-tra)','var(--c-fis)','var(--c-red)','var(--warm)','var(--good)','var(--accent)'];
+  let n=3,val=[];/* val[m] = 0, 1 o 2 (indiferente) para el mintérmino m */
+  const EJ={may:[3,[3,5,6,7],[]],seg:[4,[0,2,3,5,6,7,8,9],[10,11,12,13,14,15]],par:[4,[1,2,4,7,8,11,13,14],[]],v3:[3,[],[]],v4:[4,[],[]]};
+  function nombres(){return n===3?['a','b','c']:['w','x','y','z'];}
+  /* Posición en el mapa: 3 variables = 2 filas (a) x 4 columnas (bc); 4 variables = 4 filas (wx) x 4 columnas (yz). */
+  function celda(m){if(n===3)return [m>>2,GRAY.indexOf(m&3)];return [GRAY.indexOf(m>>2),GRAY.indexOf(m&3)];}
+  function minAt(r,c){return n===3?(r<<2)|GRAY[c]:(GRAY[r]<<2)|GRAY[c];}
+  /* Cubos: (valor, máscara de variables libres). Implicantes primos y cobertura mínima con ramificación y poda. */
+  function minimizar(){
+    const N=1<<n,unos=[],ok=m=>val[m]>0;for(let m=0;m<N;m++)if(val[m]===1)unos.push(m);
+    if(!unos.length)return [];
+    const cubos=[];
+    for(let k=0;k<N;k++)for(let v=0;v<N;v++){if(v&k)continue;const cs=[];for(let s=0;s<N;s++)if((s&~k)===0)cs.push(v|s);
+      if(cs.every(ok)&&cs.some(m=>val[m]===1))cubos.push({v,k,cs,set:new Set(cs)});}
+    const primos=cubos.filter(c=>!cubos.some(o=>o!==c&&o.cs.length>c.cs.length&&c.cs.every(m=>o.set.has(m))));
+    const lit=c=>n-c.k.toString(2).split('').filter(x=>x==='1').length;
+    let mejor=null;
+    (function rama(faltan,elegidos){
+      const costo=[elegidos.length,elegidos.reduce((s,c)=>s+lit(c),0)];
+      if(mejor&&(costo[0]>mejor.c[0]||(costo[0]===mejor.c[0]&&costo[1]>=mejor.c[1])))return;
+      if(!faltan.length){mejor={c:costo,sel:elegidos.slice()};return;}
+      let piv=null,cand=null;
+      for(const m of faltan){const cs=primos.filter(p=>p.set.has(m));if(!cand||cs.length<cand.length){cand=cs;piv=m;}}
+      for(const p of cand)rama(faltan.filter(m=>!p.set.has(m)),elegidos.concat([p]));
+    })(unos,[]);
+    return mejor.sel;
+  }
+  function termino(c){const nm=nombres();let s='';for(let i=0;i<n;i++){const b=n-1-i;if(c.k>>b&1)continue;s+=nm[i]+((c.v>>b&1)?'':'′');}return s||'1';}
+  /* Tramos contiguos de un conjunto de posiciones en un ciclo de 4 (el mapa es un cilindro). */
+  function tramos(pos,L){pos=[...new Set(pos)].sort((x,y)=>x-y);if(pos.length===L)return [[0,L-1]];const t=[];let a=pos[0],b=pos[0];
+    for(let i=1;i<pos.length;i++){if(pos[i]===b+1)b=pos[i];else{t.push([a,b]);a=b=pos[i];}}t.push([a,b]);
+    if(t.length>1&&t[0][0]===0&&t[t.length-1][1]===L-1){/* se tocan por el borde: se dibujan como dos rectángulos */}return t;}
+  function dibujar(){
+    const R=n===3?2:4,nm=nombres();
+    $('esq').textContent=n===3?'a \\ bc':'wx \\ yz';
+    $('cab').innerHTML=GRAY.map(g=>`<span>${g.toString(2).padStart(2,'0')}</span>`).join('');
+    $('fil').style.gridTemplateRows=`repeat(${R},1fr)`;
+    $('fil').innerHTML=(n===3?[0,1].map(String):GRAY.map(g=>g.toString(2).padStart(2,'0'))).map(s=>`<span>${s}</span>`).join('');
+    const cel=$('celdas');cel.innerHTML='';
+    for(let r=0;r<R;r++)for(let c=0;c<4;c++){const m=minAt(r,c),b=document.createElement('button');b.type='button';
+      b.className=val[m]===1?'uno':val[m]===2?'x':'';b.innerHTML=`<small>${m}</small>`+(val[m]===1?'1':val[m]===2?'X':'0');
+      b.setAttribute('aria-label','Mintérmino '+m+': '+(val[m]===1?'1':val[m]===2?'indiferente':'0'));
+      b.addEventListener('click',()=>{val[m]=(val[m]+1)%3;dibujar();});cel.appendChild(b);}
+    const sel=minimizar();
+    /* grupos sobre el mapa */
+    const W=400,H=R*80/1.3*1.3;const cw=W/4,ch=(R===2?160:320)/R;const svg=$('svg');svg.setAttribute('viewBox',`0 0 ${W} ${R*ch}`);
+    let s='';
+    sel.forEach((p,i)=>{const rs=p.cs.map(m=>celda(m)[0]),cs=p.cs.map(m=>celda(m)[1]);const tr=tramos(rs,R),tc=tramos(cs,4);const ins=4+i*4;
+      tr.forEach(([r0,r1])=>tc.forEach(([c0,c1])=>{s+=`<rect x="${c0*cw+ins}" y="${r0*ch+ins}" width="${(c1-c0+1)*cw-2*ins}" height="${(r1-r0+1)*ch-2*ins}" rx="14" style="fill:none;stroke:${COL[i%COL.length]};stroke-width:3" vector-effect="non-scaling-stroke"/>`;}));});
+    svg.innerHTML=s;
+    /* expresión y costo */
+    const unos=[];for(let m=0;m<1<<n;m++)if(val[m]===1)unos.push(m);
+    let expr;if(!unos.length)expr='F = 0';else if(sel.length===1&&sel[0].k===(1<<n)-1)expr='F = 1';
+    else expr='F = '+sel.map((p,i)=>`<span style="color:${COL[i%COL.length]}">${termino(p)}</span>`).join(' + ');
+    $('expr').innerHTML=expr;
+    function costo(terms){/* terms: lista de {v,k} */
+      if(!terms.length||(terms.length===1&&terms[0].k===(1<<n)-1))return {g:0,e:0,nv:0,niv:0};
+      const neg=new Set();let and=0,ent=0;
+      terms.forEach(t=>{let l=0;for(let i=0;i<n;i++){const b=n-1-i;if(t.k>>b&1)continue;l++;if(!(t.v>>b&1))neg.add(i);}if(l>1){and++;ent+=l;}});
+      const or=terms.length>1?1:0;if(or)ent+=terms.length;
+      return {g:and+or+neg.size,e:ent+neg.size,nv:neg.size,niv:(neg.size?1:0)+(and?1:0)+or};}
+    const ca=costo(unos.map(m=>({v:m,k:0}))),si=costo(sel);
+    const fila=(t,a,b)=>`<tr><td>${t}</td><td>${a}</td><td class="${b<a?'mejor':''}">${b}</td></tr>`;
+    $('costo').innerHTML=fila('términos',unos.length,sel.length)+fila('compuertas (con los NOT)',ca.g,si.g)+fila('entradas de compuerta',ca.e,si.e)+fila('niveles de retardo',ca.niv,si.niv);
+    const nx=val.filter(x=>x===2).length;
+    let msg;
+    if(!unos.length)msg='El mapa no tiene unos: la función es la constante 0 y no necesita ninguna compuerta. Haz clic en las casillas para marcar unos.';
+    else msg='La función tiene '+unos.length+' uno'+(unos.length>1?'s':'')+(nx?' y '+nx+' casilla'+(nx>1?'s':'')+' indiferente'+(nx>1?'s':''):'')+'. La forma canónica necesita '+ca.g+' compuertas en '+ca.niv+' niveles; la simplificada, '+si.g+' en '+si.niv+
+      (si.g<ca.g?', un ahorro de '+Math.round(100*(1-si.g/ca.g))+' % de compuertas.':', ninguna mejora: ningún par de unos es vecino, el caso en que el mapa no ayuda.')+
+      (nx?' Las X se usaron solo donde agrandan un grupo.':'');
+    if(ejActual==='seg')msg+=' Aquí w, x, y y z son los 4 bits del dígito, w el más alto: no confundir con el segmento «a», que es la salida F.';
+    $('out').innerHTML='<span>'+msg+'</span>';
+  }
+  let ejActual='may';
+  function cargar(k){ejActual=k;const e=EJ[k];n=e[0];val=new Array(1<<n).fill(0);e[1].forEach(m=>val[m]=1);e[2].forEach(m=>val[m]=2);dibujar();}
+  $('ej').addEventListener('change',()=>cargar($('ej').value));
+  cargar('may');
+})();
+</script>
+</body>
+</html>

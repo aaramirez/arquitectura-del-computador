@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Circuitos secuenciales · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="circuitos-secuenciales">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 05 DE 14</span><h1>Circuitos secuenciales: el reloj y la memoria</h1><p class="lede">La unidad aritmético-lógica (ALU) del capítulo 4 sabe sumar, pero olvida el resultado en cuanto cambian sus entradas. Este capítulo le da memoria al computador del curso: un lazo de dos compuertas que guarda un bit, un reloj que pone a todo el circuito de acuerdo, registros, el contador que recorre el programa, una máquina de estados que controla el semáforo del cruce de Centro y las celdas de SRAM y DRAM con que se construyen las memorias reales.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Recordar con un lazo: el cerrojo SR</h2><div class="prose"><p>El programa de la lista suma 3, 7, 1, 9 y 5. La ALU (<i>arithmetic logic unit</i>, unidad aritmético-lógica) del capítulo 4 sabe hacer cada suma, pero no puede hacer el programa: cuando llega el 9, alguien tiene que recordar que el total iba en 11, y cuando sale el 20, alguien tiene que guardarlo para la vuelta siguiente. Un circuito combinacional no recuerda nada; su salida depende solo de las entradas de ahora. Hace falta otro tipo de circuito.</p></div><div class="analogia"><b>Imagínalo así</b><p>Compara un timbre con un interruptor de luz. Mientras aprietas el timbre, suena; cuando lo sueltas, se calla: no recuerda que lo apretaste. El interruptor de luz, en cambio, lo empujas una vez y la luz <b>se queda</b> encendida hasta que lo empujes al otro lado. El interruptor tiene memoria: su estado depende de lo que le hiciste antes, no de lo que le estás haciendo ahora. Para que un circuito electrónico se comporte como el interruptor y no como el timbre, basta un truco: que su salida vuelva a entrar en él.</p></div><div class="prose"><p>Un <b>circuito secuencial</b> (<i>sequential circuit</i>) es uno cuya salida depende de las entradas y también de su <b>estado</b> (<i>state</i>), lo que guarda de antes. El ingrediente que lo hace posible es la <b>realimentación</b> (<i>feedback</i>): un lazo en el que la salida de una compuerta vuelve, directa o indirectamente, a su propia entrada.</p><p>El circuito de memoria más simple es el <b>cerrojo SR</b> (<i>SR latch</i>), con dos compuertas NOR cruzadas: la salida de cada una es una de las entradas de la otra. Las entradas libres se llaman S, de <i>set</i> (poner en 1), y R, de <i>reset</i> (poner en 0), y las salidas son <span class="math">Q</span> y su negación <span class="math">Q'</span>. Recuerda que una NOR da 1 solo si sus dos entradas son 0.</p><ul><li><b>S = 1, R = 0</b>: la NOR de abajo recibe un 1 y da <span class="math">Q' = 0</span>; ese 0 llega a la NOR de arriba, que con R = 0 tiene sus dos entradas en 0 y da <span class="math">Q = 1</span>. El cerrojo queda en 1.</li><li><b>S = 0, R = 0</b>: es el caso interesante. Si <span class="math">Q</span> valía 1, entra a la NOR de abajo y la mantiene en 0, y ese 0 mantiene a la de arriba en 1. El lazo se sostiene solo: el cerrojo <b>guarda</b> el bit. Si valía 0, el mismo razonamiento lo mantiene en 0.</li><li><b>S = 0, R = 1</b>: la NOR de arriba da <span class="math">Q = 0</span> y el cerrojo queda en 0.</li><li><b>S = 1, R = 1</b>: las dos NOR dan 0, y <span class="math">Q</span> y <span class="math">Q'</span> dejan de ser opuestos. Peor: si después S y R vuelven a 0 al mismo tiempo, las dos compuertas intentan cambiar a la vez y el lazo puede <b>oscilar</b> o quedar un rato en un valor intermedio. Por eso esta combinación se considera prohibida.</li></ul></div><figure class="fig fig-esquema" id="05-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 380" style="min-width:700px" role="img" aria-label="El cerrojo SR con dos compuertas NOR cruzadas. La NOR de arriba recibe R y la salida de la de abajo y da Q; la de abajo recibe S y Q y da Q negada. El lazo hace que el circuito recuerde: con S y R en 0, Q se queda como estaba. La figura muestra el estado después de un set: S = 0, R = 0, Q = 1. A la derecha, la tabla: S = 1 pone Q en 1, R = 1 pone Q en 0, los dos en 0 guardan y los dos en 1 están prohibidos">
+<text x="20" y="26" class="t t-xs t-b k-red">CERROJO SR (SR LATCH) CON DOS NOR: GUARDANDO UN 1</text>
+<rect x="20" y="36" width="500" height="320" rx="10" class="caja"/>
+<path d="M220 90q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="272.4" cy="110" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M220 250q27.28 0 48.4 20q-21.12 20 -48.4 20q12.32 -20 0 -40z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="272.4" cy="270" r="4" class="c-red" style="stroke-width:1.5"/>
+<path d="M60 100L226 100" class="ln" style="stroke-width:1.6"/>
+<text x="50" y="104" class="t t-mono t-b" text-anchor="end">R = 0</text>
+<path d="M60 280L226 280" class="ln" style="stroke-width:1.6"/>
+<text x="50" y="284" class="t t-mono t-b" text-anchor="end">S = 0</text>
+<path d="M276.4 110L440 110" class="ln s-red" style="stroke-width:2.4"/>
+<text x="448" y="114" class="t t-mono t-b k-red">Q = 1</text>
+<path d="M276.4 270L440 270" class="ln" style="stroke-width:1.6"/>
+<text x="448" y="274" class="t t-mono t-b">Q&#x27; = 0</text>
+<circle cx="330" cy="110" r="3" class="" style="fill:var(--ink)"/>
+<path d="M330 110L330 190L180 210L180 260L226 260" class="ln s-red" style="stroke-width:2.4"/>
+<circle cx="360" cy="270" r="3" class="" style="fill:var(--ink)"/>
+<path d="M360 270L360 170L160 190L160 120L226 120" class="ln" style="stroke-width:1.6"/>
+<text x="380" y="196" class="t t-s t-b k-apl">el lazo:</text>
+<text x="380" y="212" class="t t-s t-m">cada salida</text>
+<text x="380" y="228" class="t t-s t-m">alimenta a la otra</text>
+<text x="40" y="336" class="t t-s">Q = 1 entra a la NOR de abajo y la mantiene en 0; Q&#x27; = 0 deja a la de arriba en 1.</text>
+<text x="550" y="26" class="t t-xs t-b k-red">QUÉ HACE CADA ENTRADA</text>
+<rect x="550" y="36" width="330" height="250" rx="10" class="caja"/>
+<text x="570" y="64" class="t t-mono t-b">S  R</text>
+<text x="640" y="64" class="t t-s t-b">Q siguiente</text>
+<text x="570" y="98" class="t t-mono">0  0</text>
+<text x="640" y="98" class="t t-s t-b k-apl">Q (guarda)</text>
+<text x="570" y="138" class="t t-mono">1  0</text>
+<text x="640" y="138" class="t t-s t-b k-red">1 (set)</text>
+<text x="570" y="178" class="t t-mono">0  1</text>
+<text x="640" y="178" class="t t-s t-b">0 (reset)</text>
+<text x="570" y="218" class="t t-mono">1  1</text>
+<text x="640" y="218" class="t t-s t-b k-warm">prohibido</text>
+<text x="570" y="262" class="t t-s t-m">S y R en 1 dan Q = Q&#x27; = 0, y al soltarlos</text>
+<text x="570" y="278" class="t t-s t-m">a la vez el lazo puede oscilar.</text>
+<text x="550" y="316" class="t t-s">S = set (poner en 1)</text>
+<text x="550" y="336" class="t t-s">R = reset (poner en 0)</text>
+</svg></div><figcaption><b>El cerrojo SR con dos NOR.</b> A la izquierda, el circuito guardando un 1 después de un <i>set</i>: S = 0, R = 0, <span class="math">Q = 1</span> (cable azul) y <span class="math">Q' = 0</span>. Los cables que cruzan en el medio son el lazo: <span class="math">Q</span> entra a la NOR de abajo y <span class="math">Q'</span> a la de arriba. A la derecha, la tabla: S = 1 pone <span class="math">Q</span> en 1, R = 1 lo pone en 0, los dos en 0 guardan el valor anterior y los dos en 1 están prohibidos.</figcaption></figure><div class="prose"><p>El primer circuito de este tipo, con tubos de vacío, lo describieron William Eccles y F. W. Jordan en 1918, y por eso al cerrojo también se le llama <b><i>flip-flop</i> de Eccles-Jordan</b>. Es la unidad mínima de memoria: un bit que se queda donde lo pusiste mientras haya energía.</p></div><div class="lab" id="05-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Cerrojo en cámara lenta: activa S y R y mira cómo el lazo retiene el bit</h3></div><p class="hint">Activa S o R con los botones y avanza de a un retardo de compuerta con «Paso», o deja correr el tiempo. Cada compuerta recalcula su salida en cada paso con lo que había en sus entradas en el paso anterior. Mira el diagrama de tiempos de abajo: después de soltar S, <span class="math">Q</span> sigue en 1. Al final, prueba el caso prohibido: S y R en 1 y después los dos en 0 a la vez.</p><style>
+[id="05-lab-1"] .a5l1-sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}
+[id="05-lab-1"] .a5l1-sw button[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
+[id="05-lab-1"] .a5l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+[id="05-lab-1"] .a5l1-lienzo{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="05-lab-1"] .a5l1-lienzo svg{display:block;width:100%;min-width:560px;height:auto;font-family:var(--f-display)}
+[id="05-lab-1"] .a5l1-g{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
+[id="05-lab-1"] .a5l1-w{fill:none;stroke:var(--muted);stroke-width:1.6}
+[id="05-lab-1"] .a5l1-w.uno{stroke:var(--accent);stroke-width:3.2}
+[id="05-lab-1"] .a5l1-t{fill:var(--ink);font-size:13px;font-weight:700}
+[id="05-lab-1"] .a5l1-m{fill:var(--muted);font-size:11px}
+[id="05-lab-1"] .a5l1-uno{fill:var(--accent)}
+[id="05-lab-1"] .a5l1-ond{fill:none;stroke-width:2.2}
+[id="05-lab-1"] .a5l1-rej{stroke:var(--grid);stroke-width:1}
+[id="05-lab-1"] .a5l1-ahora{fill:var(--warm-soft);stroke:none}
+</style>
+<div class="a5l1-sw" role="group" aria-label="Entradas del cerrojo">
+  <span class="a5l1-rot">Entradas:</span>
+  <button type="button" id="a5l1-S" aria-pressed="false">S = 0</button>
+  <button type="button" id="a5l1-R" aria-pressed="false">R = 0</button>
+  <button type="button" id="a5l1-ambas">S y R a la vez</button>
+  <button type="button" id="a5l1-reset">Reiniciar (Q = 0)</button>
+</div>
+<div class="btns" role="group" aria-label="Controles del tiempo">
+  <button type="button" class="primary" id="a5l1-paso">Paso ▶ (un retardo)</button><button type="button" id="a5l1-play" aria-pressed="false">▶ Reproducir</button>
+</div>
+<div class="a5l1-lienzo"><svg id="a5l1-svg" viewBox="0 0 760 440" role="img" aria-label="Arriba, el cerrojo SR con dos NOR cruzadas y sus cables, en azul los que valen 1; abajo, el diagrama de tiempos de S, R, Q y Q negada en los últimos pasos"></svg></div>
+<div class="readout texto" id="a5l1-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Un cerrojo hecho con NAND en el simulador de Falstad</h3></div><p>El simulador de circuitos de Paul Falstad es gratuito y no pide registro. Abre su <a href="https://www.falstad.com/circuit/e-nandff.html" target="_blank" rel="noopener">cerrojo SR</a>, que en lugar de dos NOR usa dos NAND.</p><ol class="steps"><li><span>Haz clic en la entrada <i>set</i> y mira las salidas.</span></li><li><span>Haz clic otra vez en <i>set</i> para soltarla y mira si <span class="math">Q</span> cambia.</span></li><li><span>Repite con la entrada <i>reset</i>.</span></li></ol><p><b>Qué observar:</b> con NAND las entradas funcionan al revés que con NOR: el cerrojo se pone en 1 cuando <i>set</i> baja a 0, y guarda cuando las dos entradas están en alto. Después de soltar <i>set</i>, <span class="math">Q</span> se queda en 1: el lazo recuerda. Es el mismo circuito de la figura con las compuertas cambiadas por De Morgan.</p></div></section>
+<section><h2>El reloj: un pulso que pone a todos de acuerdo</h2><div class="prose"><p>Un cerrojo guarda un bit, pero en un procesador hay miles de cerrojos y miles de caminos combinacionales entre ellos, cada uno con su propio retardo. Si cada cerrojo cambiara cuando le llegan sus entradas, el circuito sería un caos: algunos usarían valores viejos, otros valores nuevos y otros valores a medio calcular.</p></div><div class="analogia"><b>Imagínalo así</b><p>En un bote de remo con ocho remeros, cada uno podría remar a su propio ritmo, y el bote avanzaría en zigzag. Por eso hay un timonel que marca el compás: todos meten el remo en el agua al mismo tiempo. Entre un golpe y otro, cada remero se prepara a su manera; lo que importa es que el golpe sea simultáneo. El reloj de un procesador es ese timonel.</p></div><div class="prose"><p>El <b>reloj</b> (<i>clock</i>) es una señal que sube y baja con un ritmo fijo. El tiempo de una subida a la siguiente es el <b>periodo</b> (<i>period</i>), y cuántos periodos caben en un segundo es la <b>frecuencia</b> (<i>frequency</i>), que se mide en hercios: un procesador de 3,4 GHz tiene un reloj que hace 3.400 millones de ciclos por segundo, con un periodo de <span class="math">1 / (3{,}4 \times 10^9)</span> segundos, unos 294 picosegundos. El reloj nace de un cristal de cuarzo que vibra a una frecuencia estable y relativamente baja, y un circuito llamado <b>PLL</b> (<i>phase-locked loop</i>, lazo de enganche de fase) la multiplica hasta la frecuencia del procesador.</p><p>La regla que impone orden es esta: <b>los elementos de memoria solo cambian en un instante preciso del reloj</b>, normalmente el <b>flanco de subida</b> (<i>rising edge</i>), cuando la señal pasa de 0 a 1. Entre un flanco y el siguiente, los circuitos combinacionales tienen tiempo de calcular; en el flanco, todos los registros copian a la vez lo que calcularon. Es el <b>diseño síncrono</b> (<i>synchronous design</i>), y casi todos los procesadores lo usan.</p></div><figure class="fig fig-esquema" id="05-diagrama-2"><div class="lienzo"><svg viewBox="0 0 940 400" style="min-width:720px" role="img" aria-label="Las señales de un flip-flop D con su reloj. El reloj sube y baja con un periodo fijo; a 3,4 GHz el periodo es de 294 picosegundos. La entrada D cambia varias veces, pero la salida Q solo copia el valor de D en cada flanco de subida del reloj, marcado con una flecha. Alrededor de cada flanco hay una ventana sombreada, el tiempo de preparación antes y el de mantenimiento después, en la que D no debe cambiar. Abajo, la regla: el periodo tiene que ser mayor que el retardo del registro, más el del camino combinacional más lento, más el tiempo de preparación">
+<defs><marker id="m052-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="m052-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="100" y="64" class="t t-mono t-b" text-anchor="end">reloj</text>
+<text x="100" y="144" class="t t-mono t-b" text-anchor="end">D</text>
+<text x="100" y="224" class="t t-mono t-b" text-anchor="end">Q</text>
+<path d="M120 80L120 80L120 40L185.0 40L185.0 80L250 80L250 40L315.0 40L315.0 80L380 80L380 40L445.0 40L445.0 80L510 80L510 40L575.0 40L575.0 80L640 80L640 40L705.0 40L705.0 80L770 80" class="ln s-red" style="stroke-width:2.2"/>
+<rect x="236" y="108" width="22" height="140" rx="2" class="c-fis" style="opacity:.55;stroke:none"/>
+<path d="M250 34L250 26" class="ln s-red" style="stroke-width:2" marker-end="url(#m052-r)"/>
+<rect x="366" y="108" width="22" height="140" rx="2" class="c-fis" style="opacity:.55;stroke:none"/>
+<path d="M380 34L380 26" class="ln s-red" style="stroke-width:2" marker-end="url(#m052-r)"/>
+<rect x="496" y="108" width="22" height="140" rx="2" class="c-fis" style="opacity:.55;stroke:none"/>
+<path d="M510 34L510 26" class="ln s-red" style="stroke-width:2" marker-end="url(#m052-r)"/>
+<rect x="626" y="108" width="22" height="140" rx="2" class="c-fis" style="opacity:.55;stroke:none"/>
+<path d="M640 34L640 26" class="ln s-red" style="stroke-width:2" marker-end="url(#m052-r)"/>
+<path d="M120 160L169 160M169 160L169 120M169 120L291 120M291 120L291 160M291 160L331 160M331 160L331 120M331 120L461 120M461 120L461 160M461 160L543 160M543 160L543 120M543 120L770 120" class="ln" style="stroke:var(--ink);stroke-width:2"/>
+<path d="M120 240L250 240M250 240L250 200M250 200L380 200M380 200L510 200M510 200L510 240M510 240L640 240M640 240L640 200M640 200L770 200" class="ln s-apl" style="stroke-width:2.4"/>
+<path d="M250 96L380 96" class="ln" marker-end="url(#m052-a)" marker-start="url(#m052-a)"/>
+<text x="315" y="92" class="t t-s t-b" text-anchor="middle">periodo = 1 / frecuencia</text>
+<text x="494" y="270" class="t t-s t-m" text-anchor="middle">preparación | mantenimiento</text>
+<text x="780" y="64" class="t t-s t-b k-red">3,4 GHz → 294 ps</text>
+<text x="780" y="144" class="t t-s">D cambia cuando quiere</text>
+<text x="780" y="224" class="t t-s t-b k-apl">Q cambia solo en ↑</text>
+<rect x="20" y="296" width="880" height="90" rx="10" class="caja"/>
+<text x="36" y="322" class="t t-xs t-b k-red">EL RELOJ MÁS RÁPIDO POSIBLE</text>
+<text x="36" y="346" class="t t-mono t-s t-b">periodo ≥ retardo del registro + camino combinacional más lento + tiempo de preparación</text>
+<text x="36" y="370" class="t t-s">Con 20 ps por compuerta y solo el sumador de 64 bits en el camino: en cascada, 128 × 20 = 2.560 ps (unos 390 MHz); con el árbol de prefijos, 14 × 20 = 280 ps (unos 3,6 GHz).</text>
+</svg></div><figcaption><b>Un flip-flop D y su reloj.</b> Arriba, el reloj, con flechas en los flancos de subida. En el medio, la entrada D, que cambia cuando quiere. Abajo, la salida Q, que solo copia el valor de D en cada flanco y lo mantiene hasta el siguiente. Las franjas claras alrededor de cada flanco son la ventana en la que D no debe cambiar: el tiempo de preparación antes y el de mantenimiento después. En el recuadro, la regla del reloj más rápido posible, con el sumador de 64 bits del capítulo 4 como ejemplo.</figcaption></figure><div class="prose"><p>El reloj no puede ir tan rápido como se quiera. Entre dos flancos, la señal tiene que salir de un registro, atravesar el circuito combinacional más lento que haya hasta el registro siguiente y llegar con un margen antes del flanco, el <b>tiempo de preparación</b> (<i>setup time</i>); y no puede cambiar enseguida después del flanco, durante el <b>tiempo de mantenimiento</b> (<i>hold time</i>). Por eso:</p><div class="math-display">T_{\text{reloj}} \;\ge\; t_{\text{registro}} + t_{\text{camino más lento}} + t_{\text{preparación}}.</div><p>Aquí se juntan los capítulos 3 y 4. Si cada compuerta tarda 20 picosegundos y el camino más lento de un procesador fuera su sumador de 64 bits, en cascada tardaría <span class="math">128 \times 20 = 2.560</span> ps y el reloj no podría pasar de unos 390 MHz; con el árbol de prefijos, <span class="math">14 \times 20 = 280</span> ps, el reloj podría acercarse a los 3,6 GHz (sin contar los tiempos del registro). La velocidad de todo el procesador la decide su camino más lento. El capítulo 8 vuelve sobre esta cuenta, y el 9 la usa para justificar la segmentación (<i>pipeline</i>), la línea de montaje de instrucciones.</p><p>Si una señal cambia justo dentro de la ventana prohibida, el flip-flop puede quedar un rato en un valor intermedio, ni 0 ni 1, antes de decidirse: se llama <b>metaestabilidad</b> (<i>metastability</i>). Pasa sobre todo con señales que vienen de afuera, como una tecla, que no conocen el reloj del procesador, y por eso esas señales se hacen pasar por dos flip-flops seguidos antes de usarlas.</p></div></section>
+<section><h2>El flip-flop D y el registro</h2><div class="prose"><p>Al cerrojo SR le faltan dos cosas para ser útil: evitar la combinación prohibida y obedecer al reloj. Las dos se resuelven agregando dos AND.</p><p>El <b>cerrojo D</b> (<i>D latch</i>) tiene una sola entrada de dato, D, y la entrada del reloj. Las AND mandan <span class="math">S = D \cdot \text{reloj}</span> y <span class="math">R = D' \cdot \text{reloj}</span> al cerrojo SR. Mientras el reloj vale 1, el cerrojo es <b>transparente</b> (<i>transparent</i>): Q sigue a D. Cuando el reloj baja a 0, las dos AND dan 0 y el cerrojo guarda el último valor. Como S y R nunca valen 1 a la vez, la combinación prohibida desaparece.</p><p>Pero un cerrojo transparente tiene un problema dentro de un procesador. Imagina el registro donde se guarda el total de la lista, conectado a la entrada de la ALU que suma 5. Mientras el reloj está en 1, el total nuevo pasaría por el cerrojo, volvería a la ALU, se le sumaría 5 otra vez, volvería al cerrojo… El resultado dependería de cuánto dura el pulso del reloj.</p><p>La solución es el <b>flip-flop D</b> (<i>D flip-flop</i>), que cambia solo en el <b>instante</b> del flanco. La versión clásica es la <b>maestro-esclavo</b> (<i>master-slave</i>): dos cerrojos D en serie, el primero (maestro) transparente cuando el reloj vale 0 y el segundo (esclavo) cuando vale 1. Mientras el reloj está en 0, el maestro escucha a D y el esclavo guarda; cuando el reloj sube, el maestro se cierra con el valor que tenía y el esclavo lo copia. La salida cambia una sola vez por ciclo, en el flanco de subida.</p><p>Un <b>registro</b> (<i>register</i>) son varios flip-flops D que comparten el reloj: ocho para un registro de 8 bits, 32 para uno de 32. Casi siempre tiene además una entrada de <b>carga</b> (<i>load</i> o <i>enable</i>): con un multiplexor del capítulo 4 delante de cada flip-flop, si la carga vale 1 el registro toma el dato nuevo en el flanco, y si vale 0 vuelve a guardar el que ya tenía.</p></div><figure class="fig fig-esquema" id="05-diagrama-3"><div class="lienzo"><svg viewBox="0 0 940 420" style="min-width:740px" role="img" aria-label="Del cerrojo D al registro. A la izquierda, el cerrojo D: dos AND dejan pasar D y su negación hacia un cerrojo SR solo mientras el reloj vale 1. En el medio, el flip-flop D maestro-esclavo: dos cerrojos en serie, el maestro abierto con el reloj en 0 y el esclavo con el reloj en 1, de modo que la salida solo cambia en el flanco de subida. A la derecha, un registro de 8 bits: ocho flip-flops con el mismo reloj y una señal de carga que, con un multiplexor por bit, decide si guardan el dato nuevo o el que ya tenían">
+<text x="20" y="26" class="t t-xs t-b k-red">1. CERROJO D (D LATCH)</text>
+<rect x="20" y="36" width="280" height="250" rx="10" class="caja"/>
+<path d="M110 83h18.7a17 17 0 0 1 0 34h-18.7z" class="c-red" style="stroke-width:1.5"/>
+<path d="M110 193h18.7a17 17 0 0 1 0 34h-18.7z" class="c-red" style="stroke-width:1.5"/>
+<path d="M60 211.2L77.6 220L60 228.8z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="79.8" cy="220" r="2.2" class="c-red" style="stroke-width:1.5"/>
+<path d="M36 90L90 90L110 91.5" class="ln" style="stroke-width:1.6"/>
+<text x="32" y="94" class="t t-mono t-b" text-anchor="end">D</text>
+<circle cx="46" cy="90" r="3" class="" style="fill:var(--ink)"/>
+<path d="M46 90L46 220L60 220" class="ln" style="stroke-width:1.6"/>
+<path d="M82 220L96 220L110 218.5" class="ln" style="stroke-width:1.6"/>
+<path d="M36 155L96 155" class="ln" style="stroke-width:1.6"/>
+<text x="32" y="159" class="t t-mono t-s t-b" text-anchor="end">reloj</text>
+<circle cx="96" cy="155" r="3" class="" style="fill:var(--ink)"/>
+<path d="M96 155L96 108.5L110 108.5" class="ln" style="stroke-width:1.6"/>
+<path d="M96 155L96 201.5L110 201.5" class="ln" style="stroke-width:1.6"/>
+<rect x="200" y="80" width="80" height="150" rx="8" class="c-tra"/>
+<text x="240" y="150" class="t t-s t-b" text-anchor="middle">cerrojo</text>
+<text x="240" y="166" class="t t-s t-b" text-anchor="middle">SR</text>
+<path d="M145.7 100L200 100" class="ln" style="stroke-width:1.6"/>
+<text x="186" y="94" class="t t-mono t-s t-b" text-anchor="middle">S</text>
+<path d="M145.7 210L200 210" class="ln" style="stroke-width:1.6"/>
+<text x="186" y="204" class="t t-mono t-s t-b" text-anchor="middle">R</text>
+<path d="M280 120L296 120" class="ln" style="stroke-width:1.6"/>
+<text x="288" y="112" class="t t-mono t-s t-b" text-anchor="middle">Q</text>
+<text x="34" y="262" class="t t-s">reloj = 1: Q sigue a D (transparente)</text>
+<text x="34" y="278" class="t t-s">reloj = 0: Q guarda el último valor</text>
+<text x="320" y="26" class="t t-xs t-b k-red">2. FLIP-FLOP D (MAESTRO-ESCLAVO)</text>
+<rect x="320" y="36" width="280" height="250" rx="10" class="caja"/>
+<rect x="350" y="80" width="90" height="100" rx="8" class="c-tra"/>
+<rect x="480" y="80" width="90" height="100" rx="8" class="c-tra"/>
+<text x="395" y="124" class="t t-s t-b" text-anchor="middle">cerrojo D</text>
+<text x="395" y="142" class="t t-s t-m" text-anchor="middle">maestro</text>
+<text x="525" y="124" class="t t-s t-b" text-anchor="middle">cerrojo D</text>
+<text x="525" y="142" class="t t-s t-m" text-anchor="middle">esclavo</text>
+<path d="M332 110L350 110" class="ln" style="stroke-width:1.6"/>
+<text x="330" y="102" class="t t-mono t-s t-b">D</text>
+<path d="M440 110L480 110" class="ln" style="stroke-width:1.6"/>
+<path d="M570 110L592 110" class="ln" style="stroke-width:1.6"/>
+<text x="582" y="102" class="t t-mono t-s t-b" text-anchor="middle">Q</text>
+<path d="M334 220L525 220L525 180" class="ln" style="stroke-width:1.6"/>
+<circle cx="395" cy="220" r="3" class="" style="fill:var(--ink)"/>
+<path d="M386 192.8L400.4 200L386 207.2z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="402.2" cy="200" r="1.8" class="c-red" style="stroke-width:1.5"/>
+<path d="M395 220L395 212" class="ln" style="stroke-width:1.6"/>
+<path d="M395 190L395 180" class="ln" style="stroke-width:1.6"/>
+<text x="334" y="238" class="t t-mono t-s t-b">reloj</text>
+<text x="334" y="262" class="t t-s">reloj = 0: el maestro escucha a D</text>
+<text x="334" y="278" class="t t-s t-b k-apl">↑: el esclavo copia al maestro</text>
+<text x="620" y="26" class="t t-xs t-b k-red">3. REGISTRO DE 8 BITS CON CARGA</text>
+<rect x="620" y="36" width="300" height="250" rx="10" class="caja"/>
+<rect x="636" y="110" width="28" height="70" rx="4" class="c-enl"/>
+<text x="650" y="150" class="t t-s t-b" text-anchor="middle">FF</text>
+<path d="M650 76L650 110" class="ln" style="stroke-width:1.6"/>
+<text x="650" y="70" class="t t-mono t-s" text-anchor="middle">D7</text>
+<path d="M650 180L650 206" class="ln" style="stroke-width:1.6"/>
+<text x="650" y="220" class="t t-mono t-s" text-anchor="middle">Q7</text>
+<rect x="671" y="110" width="28" height="70" rx="4" class="c-enl"/>
+<text x="685" y="150" class="t t-s t-b" text-anchor="middle">FF</text>
+<path d="M685 76L685 110" class="ln" style="stroke-width:1.6"/>
+<text x="685" y="70" class="t t-mono t-s" text-anchor="middle">D6</text>
+<path d="M685 180L685 206" class="ln" style="stroke-width:1.6"/>
+<text x="685" y="220" class="t t-mono t-s" text-anchor="middle">Q6</text>
+<rect x="706" y="110" width="28" height="70" rx="4" class="c-enl"/>
+<text x="720" y="150" class="t t-s t-b" text-anchor="middle">FF</text>
+<path d="M720 76L720 110" class="ln" style="stroke-width:1.6"/>
+<text x="720" y="70" class="t t-mono t-s" text-anchor="middle">D5</text>
+<path d="M720 180L720 206" class="ln" style="stroke-width:1.6"/>
+<text x="720" y="220" class="t t-mono t-s" text-anchor="middle">Q5</text>
+<rect x="741" y="110" width="28" height="70" rx="4" class="c-enl"/>
+<text x="755" y="150" class="t t-s t-b" text-anchor="middle">FF</text>
+<path d="M755 76L755 110" class="ln" style="stroke-width:1.6"/>
+<text x="755" y="70" class="t t-mono t-s" text-anchor="middle">D4</text>
+<path d="M755 180L755 206" class="ln" style="stroke-width:1.6"/>
+<text x="755" y="220" class="t t-mono t-s" text-anchor="middle">Q4</text>
+<rect x="776" y="110" width="28" height="70" rx="4" class="c-enl"/>
+<text x="790" y="150" class="t t-s t-b" text-anchor="middle">FF</text>
+<path d="M790 76L790 110" class="ln" style="stroke-width:1.6"/>
+<text x="790" y="70" class="t t-mono t-s" text-anchor="middle">D3</text>
+<path d="M790 180L790 206" class="ln" style="stroke-width:1.6"/>
+<text x="790" y="220" class="t t-mono t-s" text-anchor="middle">Q3</text>
+<rect x="811" y="110" width="28" height="70" rx="4" class="c-enl"/>
+<text x="825" y="150" class="t t-s t-b" text-anchor="middle">FF</text>
+<path d="M825 76L825 110" class="ln" style="stroke-width:1.6"/>
+<text x="825" y="70" class="t t-mono t-s" text-anchor="middle">D2</text>
+<path d="M825 180L825 206" class="ln" style="stroke-width:1.6"/>
+<text x="825" y="220" class="t t-mono t-s" text-anchor="middle">Q2</text>
+<rect x="846" y="110" width="28" height="70" rx="4" class="c-enl"/>
+<text x="860" y="150" class="t t-s t-b" text-anchor="middle">FF</text>
+<path d="M860 76L860 110" class="ln" style="stroke-width:1.6"/>
+<text x="860" y="70" class="t t-mono t-s" text-anchor="middle">D1</text>
+<path d="M860 180L860 206" class="ln" style="stroke-width:1.6"/>
+<text x="860" y="220" class="t t-mono t-s" text-anchor="middle">Q1</text>
+<rect x="881" y="110" width="28" height="70" rx="4" class="c-enl"/>
+<text x="895" y="150" class="t t-s t-b" text-anchor="middle">FF</text>
+<path d="M895 76L895 110" class="ln" style="stroke-width:1.6"/>
+<text x="895" y="70" class="t t-mono t-s" text-anchor="middle">D0</text>
+<path d="M895 180L895 206" class="ln" style="stroke-width:1.6"/>
+<text x="895" y="220" class="t t-mono t-s" text-anchor="middle">Q0</text>
+<path d="M630 192L910 192" class="ln" style="stroke-width:1.6"/>
+<text x="636" y="250" class="t t-s">reloj común: los 8 bits cambian juntos</text>
+<text x="636" y="268" class="t t-s t-m">carga = 0: cada FF vuelve a guardar su Q</text>
+<text x="636" y="56" class="t t-mono t-s t-b k-tra">carga</text>
+<rect x="20" y="310" width="900" height="96" rx="10" class="c-red"/>
+<text x="36" y="336" class="t t-xs t-b k-red">POR QUÉ HACE FALTA EL FLANCO</text>
+<text x="36" y="360" class="t t-s">Si el registro del total fuera transparente, total + 5 volvería a entrar a la ALU mientras el reloj está en 1, y se sumaría</text>
+<text x="36" y="380" class="t t-s">una y otra vez. Con el flip-flop, el total se actualiza una sola vez por ciclo, en el instante del flanco.</text>
+</svg></div><figcaption><b>Del cerrojo D al registro.</b> ① El cerrojo D: dos AND dejan pasar D y su negación hacia un cerrojo SR solo mientras el reloj vale 1. ② El flip-flop D maestro-esclavo: dos cerrojos en serie con el reloj invertido para el maestro; la salida cambia solo en el flanco de subida. ③ Un registro de 8 bits: ocho flip-flops con el mismo reloj y una señal de carga. Abajo, por qué el registro del total necesita un flip-flop y no un cerrojo transparente.</figcaption></figure><div class="prose"><p>Con registros, el computador del curso ya puede hacer el programa de la lista: un registro guarda el total, la ALU le suma el número siguiente y, en el flanco, el registro toma el resultado. Cinco flancos, cinco sumas: 3, 10, 11, 20 y 25.</p></div></section>
+<section><h2>Contadores y el contador de programa</h2><div class="prose"><p>Un <b>contador</b> (<i>counter</i>) es un registro con un sumador que le suma 1 a su propio valor: en cada flanco, el registro toma «lo que tenía más 1». Es la combinación más simple de las dos mitades del curso hasta ahora: un circuito combinacional (el sumador) y uno secuencial (el registro) en un lazo. Un contador de 8 bits cuenta de 0 a 255 y vuelve a 0, porque el sumador desborda: es la aritmética modular del capítulo 2 hecha circuito.</p><p>El contador más importante del computador es el <b>contador de programa</b> (<i>program counter</i>, <b>PC</b>), el registro que guarda la dirección de la instrucción que se está ejecutando. En RISC-V, el conjunto de instrucciones del curso (capítulo 6), cada instrucción ocupa 4 bytes, así que el PC no suma 1 sino 4: después de la instrucción de la dirección 0x08 viene la de 0x0C. Y no siempre cuenta: cuando una instrucción salta, el PC tiene que tomar la dirección de destino. Por eso delante del registro hay un multiplexor que elige entre <span class="math">\text{PC} + 4</span> y el destino del salto.</p></div><figure class="fig fig-esquema" id="05-diagrama-4"><div class="lienzo"><svg viewBox="0 0 940 420" style="min-width:740px" role="img" aria-label="El contador de programa del computador del curso. El registro PC guarda la dirección de la instrucción actual y la manda a la memoria de instrucciones. Un sumador calcula PC más 4, y un multiplexor elige entre PC más 4 y la dirección de destino de un salto; en el siguiente flanco del reloj, el PC toma el valor elegido. A la derecha, los valores del PC al ejecutar el programa de la lista: 0x00, la vuelta de 0x04 a 0x18 cinco veces, 0x04 una vez más y 0x1C: 33 instrucciones">
+<defs><marker id="m054-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker></defs>
+<text x="20" y="26" class="t t-xs t-b k-red">PC = REGISTRO + SUMADOR + MULTIPLEXOR</text>
+<rect x="20" y="36" width="520" height="340" rx="10" class="caja"/>
+<rect x="150" y="160" width="70" height="80" rx="8" class="c-enl"/>
+<text x="185" y="205" class="t t-b" text-anchor="middle">PC</text>
+<path d="M177 240l8 -8l8 8" class="ln" style="stroke-width:1.4"/>
+<path d="M185 270L185 240" class="ln" style="stroke-width:1.6"/>
+<text x="185" y="284" class="t t-mono t-s" text-anchor="middle">reloj</text>
+<rect x="300" y="230" width="120" height="110" rx="8" class="c-tra"/>
+<text x="360" y="274" class="t t-s t-b" text-anchor="middle">memoria de</text>
+<text x="360" y="290" class="t t-s t-b" text-anchor="middle">instrucciones</text>
+<path d="M220 200L260 200L260 285L300 285" class="ln" style="stroke-width:1.6"/>
+<text x="266" y="270" class="t t-s t-m">dirección</text>
+<path d="M420 285L470 285" class="ln" style="stroke-width:1.6"/>
+<text x="476" y="280" class="t t-s">instrucción</text>
+<path d="M300 70L360 70L370 100L360 130L300 130z" class="c-red" style="stroke-width:1.5"/>
+<text x="334" y="105" class="t t-b" text-anchor="middle">+</text>
+<circle cx="260" cy="200" r="3" class="" style="fill:var(--ink)"/>
+<path d="M260 200L260 85L300 85" class="ln" style="stroke-width:1.6"/>
+<path d="M270 115L300 115" class="ln" style="stroke-width:1.6"/>
+<text x="264" y="119" class="t t-mono t-b" text-anchor="end">4</text>
+<path d="M60 140L90 156L90 224L60 240z" class="c-tra" style="stroke-width:1.5"/>
+<text x="66" y="166" class="t t-s t-b">0</text>
+<text x="66" y="226" class="t t-s t-b">1</text>
+<path d="M370 100L400 100L400 54L40 54L40 160L60 160" class="ln" style="stroke-width:1.6"/>
+<text x="300" y="48" class="t t-mono t-s t-b">PC + 4</text>
+<path d="M30 220L60 220" class="ln" style="stroke-width:1.6"/>
+<text x="26" y="252" class="t t-s t-m">destino</text>
+<text x="26" y="266" class="t t-s t-m">de salto</text>
+<path d="M90 190L150 190" class="ln" style="stroke-width:1.6"/>
+<path d="M75 290L75 232" class="ln" style="stroke-width:1.6"/>
+<text x="75" y="306" class="t t-s t-b k-tra" text-anchor="middle">¿saltar?</text>
+<text x="40" y="352" class="t t-s">Cada flanco: PC ← (saltar ? destino : PC + 4). Las instrucciones de RISC-V ocupan 4 bytes.</text>
+<text x="560" y="26" class="t t-xs t-b k-red">EL PC EN EL PROGRAMA DE LA LISTA</text>
+<rect x="560" y="36" width="360" height="340" rx="10" class="caja"/>
+<rect x="572" y="47" width="196" height="20" rx="4" class="caja"/>
+<text x="580" y="62" class="t t-mono t-s t-b">0x00</text>
+<text x="622" y="62" class="t t-mono t-s">addi a2, x0, 0</text>
+<rect x="572" y="69" width="196" height="20" rx="4" class="c-red"/>
+<text x="580" y="84" class="t t-mono t-s t-b">0x04</text>
+<text x="622" y="84" class="t t-mono t-s">beq a1, x0, fin</text>
+<rect x="572" y="91" width="196" height="20" rx="4" class="c-red"/>
+<text x="580" y="106" class="t t-mono t-s t-b">0x08</text>
+<text x="622" y="106" class="t t-mono t-s">lw t0, 0(a0)</text>
+<rect x="572" y="113" width="196" height="20" rx="4" class="c-red"/>
+<text x="580" y="128" class="t t-mono t-s t-b">0x0C</text>
+<text x="622" y="128" class="t t-mono t-s">add a2, a2, t0</text>
+<rect x="572" y="135" width="196" height="20" rx="4" class="c-red"/>
+<text x="580" y="150" class="t t-mono t-s t-b">0x10</text>
+<text x="622" y="150" class="t t-mono t-s">addi a0, a0, 4</text>
+<rect x="572" y="157" width="196" height="20" rx="4" class="c-red"/>
+<text x="580" y="172" class="t t-mono t-s t-b">0x14</text>
+<text x="622" y="172" class="t t-mono t-s">addi a1, a1, -1</text>
+<rect x="572" y="179" width="196" height="20" rx="4" class="c-red"/>
+<text x="580" y="194" class="t t-mono t-s t-b">0x18</text>
+<text x="622" y="194" class="t t-mono t-s">j bucle</text>
+<rect x="572" y="201" width="196" height="20" rx="4" class="caja"/>
+<text x="580" y="216" class="t t-mono t-s t-b">0x1C</text>
+<text x="622" y="216" class="t t-mono t-s">ebreak</text>
+<path d="M774 190q24 -60 0 -110" class="ln s-red" style="stroke-width:2" marker-end="url(#m054-r)"/>
+<text x="804" y="130" class="t t-s t-b k-red">5 vueltas</text>
+<text x="804" y="146" class="t t-s t-m">de 6</text>
+<text x="804" y="162" class="t t-s t-m">instrucciones</text>
+<text x="572" y="254" class="t t-s t-b">Valores del PC, ciclo a ciclo:</text>
+<text x="572" y="276" class="t t-mono t-s">00 04 08 0C 10 14 18 | 04 08 … 18 (×5)</text>
+<text x="572" y="296" class="t t-mono t-s">y al final: 04 (beq salta) → 1C (ebreak)</text>
+<text x="572" y="326" class="t t-s t-b k-red">1 + 5 × 6 + 2 = 33 instrucciones;</text>
+<text x="572" y="344" class="t t-s">6 veces el multiplexor elige «destino».</text>
+</svg></div><figcaption><b>El contador de programa del computador del curso.</b> A la izquierda, el circuito: el registro PC manda su valor a la memoria de instrucciones y a un sumador que calcula <span class="math">\text{PC} + 4</span>; un multiplexor elige entre <span class="math">\text{PC} + 4</span> y el destino de un salto, y en el flanco siguiente el PC toma el valor elegido. A la derecha, el programa de la lista con sus direcciones, de 0x00 a 0x1C, y la vuelta de 0x04 a 0x18 que se repite cinco veces. Abajo, los valores del PC: 33 instrucciones en total, y 6 veces el multiplexor elige el destino.</figcaption></figure><div class="prose"><p>Siguiendo el PC se ve el programa entero. Empieza en 0x00 (<code>addi a2, x0, 0</code>, total = 0). Después recorre 0x04, 0x08, 0x0C, 0x10, 0x14 y 0x18 una vez por cada número de la lista; en 0x18, <code>j bucle</code> hace que el multiplexor elija el destino 0x04 en lugar de 0x1C. Después de la quinta vuelta, en 0x04, <code>beq</code> encuentra que no quedan números y salta a 0x1C, donde <code>ebreak</code> termina. En total: <span class="math">1 + 5 \times 6 + 2 = 33</span> instrucciones, y 6 veces el multiplexor elige el destino: los 5 <code>j</code> y el último <code>beq</code>. En el capítulo 8 cada una de esas 33 instrucciones dura un ciclo de reloj.</p></div></section>
+<section><h2>Máquinas de estados finitos en hardware: Moore y Mealy (la teoría de autómatas está en Teoría de la computación)</h2><div class="prose"><p>Un registro y un circuito combinacional que calcula su siguiente valor forman, en general, una <b>máquina de estados finitos</b> (<i>finite state machine</i>, <b>FSM</b>): un sistema que en cada momento está en uno de un número finito de estados y que, en cada flanco del reloj, pasa a otro según una regla. El contador es una máquina de estados muy simple. El ejemplo del capítulo es otra más visible: el semáforo del cruce de Centro de Ciudad Ejemplo.</p><p>El cruce tiene dos direcciones, norte-sur (<code>ns</code>) y este-oeste (<code>eo</code>), y cada una tiene su luz: roja, amarilla o verde. La regla de seguridad es una sola: <b>nunca verde en las dos direcciones a la vez</b>. El curso de Lógica simbólica verifica este mismo semáforo en su <a href="https://aaramirez.github.io/logica-simbolica/12-verificacion-de-modelos.html" target="_blank" rel="noopener">capítulo 12</a>, con un modelo de 5 estados alcanzables, porque ahí, desde rojo-rojo, el controlador puede abrir cualquiera de las dos direcciones. Un circuito no puede «elegir»: tiene que hacer siempre lo mismo, y para ser justo tiene que <b>alternar</b>. Por eso su versión determinista tiene <b>6 estados</b>, con dos rojo-rojo distintos según a quién le toca abrir:</p><div class="tbl"><table><thead><tr><th>Estado</th><th>ns</th><th>eo</th><th>Siguiente</th></tr></thead><tbody><tr><td>E0: rojo-rojo, abre ns</td><td>rojo</td><td>rojo</td><td>E1</td></tr><tr><td>E1</td><td>verde</td><td>rojo</td><td>E2</td></tr><tr><td>E2</td><td>amarillo</td><td>rojo</td><td>E3</td></tr><tr><td>E3: rojo-rojo, abre eo</td><td>rojo</td><td>rojo</td><td>E4</td></tr><tr><td>E4</td><td>rojo</td><td>verde</td><td>E5</td></tr><tr><td>E5</td><td>rojo</td><td>amarillo</td><td>E0</td></tr></tbody></table></div><p>Para llevar esto a hardware hay tres pasos. Primero, se <b>codifican</b> los estados en bits: seis estados caben en 3 bits, así que el registro de estado tiene 3 flip-flops, <span class="math">q_2 q_1 q_0</span>, y en binario E0 es 000 y E5 es 101. Segundo, se escribe la <b>lógica de siguiente estado</b> como tablas de verdad de los tres bits y se simplifican con los métodos del capítulo 3, aprovechando que los códigos 110 y 111 nunca aparecen (son indiferentes). Con este código, la máquina resulta ser un contador módulo 6, y por ejemplo <span class="math">q_0</span> simplemente se invierte en cada ciclo: <span class="math">q_0^{+} = q_0'</span>. Tercero, se escribe la <b>lógica de salida</b>: qué luces se encienden en cada estado. Con los indiferentes, la luz verde de este-oeste es <span class="math">q_2 q_0'</span> y la amarilla, <span class="math">q_2 q_0</span>.</p></div><figure class="fig fig-esquema" id="05-diagrama-5"><div class="lienzo"><svg viewBox="0 0 940 460" style="min-width:740px" role="img" aria-label="El semáforo del cruce de Centro como máquina de Moore de 6 estados. Los estados forman un ciclo: E0 rojo-rojo que abre norte-sur, E1 norte-sur verde, E2 norte-sur amarillo, E3 rojo-rojo que abre este-oeste, E4 este-oeste verde, E5 este-oeste amarillo y de vuelta a E0. Nunca hay dos verdes. Cada estado tiene un código de 3 bits, de 000 a 101. Abajo, el circuito de una máquina de Moore: la lógica de siguiente estado, el registro de estado de 3 flip-flops con el reloj y la lógica de salida que enciende las luces">
+<defs><marker id="m055-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<path d="M289.8 77.0L321.0 107.0" class="ln" style="stroke-width:1.8" marker-end="url(#m055-a)"/>
+<path d="M362.6 159.0L362.6 219.0" class="ln" style="stroke-width:1.8" marker-end="url(#m055-a)"/>
+<path d="M322.7 272.0L291.6 302.0" class="ln" style="stroke-width:1.8" marker-end="url(#m055-a)"/>
+<path d="M210.2 303.0L179.0 273.0" class="ln" style="stroke-width:1.8" marker-end="url(#m055-a)"/>
+<path d="M137.4 221.0L137.4 161.0" class="ln" style="stroke-width:1.8" marker-end="url(#m055-a)"/>
+<path d="M177.3 108.0L208.4 78.0" class="ln" style="stroke-width:1.8" marker-end="url(#m055-a)"/>
+<rect x="206" y="28" width="88" height="64" rx="10" class="caja" style="stroke:var(--ink)"/>
+<text x="216" y="48" class="t t-s t-b">E0</text>
+<text x="284" y="48" class="t t-mono t-s t-m" text-anchor="end">000</text>
+<circle cx="232" cy="72" r="9" class="c-apl"/>
+<circle cx="268" cy="72" r="9" class="c-apl"/>
+<text x="190" y="64" class="t t-s t-b k-tra" text-anchor="end">abre ns</text>
+<rect x="318.583" y="93" width="88" height="64" rx="10" class="caja" style="stroke:var(--ink)"/>
+<text x="328.583" y="113" class="t t-s t-b">E1</text>
+<text x="396.583" y="113" class="t t-mono t-s t-m" text-anchor="end">001</text>
+<circle cx="344.583" cy="137" r="9" class="c-enl"/>
+<circle cx="380.583" cy="137" r="9" class="c-apl"/>
+<rect x="318.583" y="223" width="88" height="64" rx="10" class="caja" style="stroke:var(--ink)"/>
+<text x="328.583" y="243" class="t t-s t-b">E2</text>
+<text x="396.583" y="243" class="t t-mono t-s t-m" text-anchor="end">010</text>
+<circle cx="344.583" cy="267" r="9" class="c-fis"/>
+<circle cx="380.583" cy="267" r="9" class="c-apl"/>
+<rect x="206" y="288" width="88" height="64" rx="10" class="caja" style="stroke:var(--ink)"/>
+<text x="216" y="308" class="t t-s t-b">E3</text>
+<text x="284" y="308" class="t t-mono t-s t-m" text-anchor="end">011</text>
+<circle cx="232" cy="332" r="9" class="c-apl"/>
+<circle cx="268" cy="332" r="9" class="c-apl"/>
+<text x="190" y="324" class="t t-s t-b k-tra" text-anchor="end">abre eo</text>
+<rect x="93.4167" y="223" width="88" height="64" rx="10" class="caja" style="stroke:var(--ink)"/>
+<text x="103.417" y="243" class="t t-s t-b">E4</text>
+<text x="171.417" y="243" class="t t-mono t-s t-m" text-anchor="end">100</text>
+<circle cx="119.417" cy="267" r="9" class="c-apl"/>
+<circle cx="155.417" cy="267" r="9" class="c-enl"/>
+<rect x="93.4167" y="93" width="88" height="64" rx="10" class="caja" style="stroke:var(--ink)"/>
+<text x="103.417" y="113" class="t t-s t-b">E5</text>
+<text x="171.417" y="113" class="t t-mono t-s t-m" text-anchor="end">101</text>
+<circle cx="119.417" cy="137" r="9" class="c-apl"/>
+<circle cx="155.417" cy="137" r="9" class="c-fis"/>
+<text x="250" y="186" class="t t-s t-m" text-anchor="middle">luz izquierda: ns</text>
+<text x="250" y="202" class="t t-s t-m" text-anchor="middle">luz derecha: eo</text>
+<text x="20" y="26" class="t t-xs t-b k-red">6 ESTADOS, UNA TRANSICIÓN POR CICLO</text>
+<text x="520" y="26" class="t t-xs t-b k-red">CÓDIGOS Y LUCES</text>
+<rect x="520" y="36" width="400" height="196" rx="10" class="caja"/>
+<text x="534" y="60" class="t t-s t-b">estado</text>
+<text x="600" y="60" class="t t-mono t-s t-b">q2 q1 q0</text>
+<text x="690" y="60" class="t t-s t-b">ns</text>
+<text x="780" y="60" class="t t-s t-b">eo</text>
+<text x="860" y="60" class="t t-s t-b">sigue</text>
+<text x="534" y="84" class="t t-s t-b">E0</text>
+<text x="606" y="84" class="t t-mono t-s">0 0 0</text>
+<text x="690" y="84" class="t t-s ">rojo</text>
+<text x="780" y="84" class="t t-s ">rojo</text>
+<text x="860" y="84" class="t t-s">E1</text>
+<text x="534" y="108" class="t t-s t-b">E1</text>
+<text x="606" y="108" class="t t-mono t-s">0 0 1</text>
+<text x="690" y="108" class="t t-s t-b k-enl">verde</text>
+<text x="780" y="108" class="t t-s ">rojo</text>
+<text x="860" y="108" class="t t-s">E2</text>
+<text x="534" y="132" class="t t-s t-b">E2</text>
+<text x="606" y="132" class="t t-mono t-s">0 1 0</text>
+<text x="690" y="132" class="t t-s ">amarillo</text>
+<text x="780" y="132" class="t t-s ">rojo</text>
+<text x="860" y="132" class="t t-s">E3</text>
+<text x="534" y="156" class="t t-s t-b">E3</text>
+<text x="606" y="156" class="t t-mono t-s">0 1 1</text>
+<text x="690" y="156" class="t t-s ">rojo</text>
+<text x="780" y="156" class="t t-s ">rojo</text>
+<text x="860" y="156" class="t t-s">E4</text>
+<text x="534" y="180" class="t t-s t-b">E4</text>
+<text x="606" y="180" class="t t-mono t-s">1 0 0</text>
+<text x="690" y="180" class="t t-s ">rojo</text>
+<text x="780" y="180" class="t t-s t-b k-enl">verde</text>
+<text x="860" y="180" class="t t-s">E5</text>
+<text x="534" y="204" class="t t-s t-b">E5</text>
+<text x="606" y="204" class="t t-mono t-s">1 0 1</text>
+<text x="690" y="204" class="t t-s ">rojo</text>
+<text x="780" y="204" class="t t-s ">amarillo</text>
+<text x="860" y="204" class="t t-s">E0</text>
+<text x="520" y="262" class="t t-xs t-b k-red">EL CIRCUITO (MÁQUINA DE MOORE)</text>
+<rect x="520" y="272" width="400" height="170" rx="10" class="caja"/>
+<rect x="534" y="300" width="110" height="70" rx="8" class="c-red"/>
+<text x="589" y="330" class="t t-s t-b" text-anchor="middle">lógica de</text>
+<text x="589" y="346" class="t t-s t-b" text-anchor="middle">siguiente estado</text>
+<rect x="670" y="300" width="90" height="70" rx="8" class="c-enl"/>
+<text x="715" y="330" class="t t-s t-b" text-anchor="middle">registro</text>
+<text x="715" y="346" class="t t-s t-m" text-anchor="middle">3 flip-flops</text>
+<rect x="786" y="300" width="110" height="70" rx="8" class="c-red"/>
+<text x="841" y="330" class="t t-s t-b" text-anchor="middle">lógica de</text>
+<text x="841" y="346" class="t t-s t-b" text-anchor="middle">salida → luces</text>
+<path d="M644 335L668 335" class="ln" style="stroke-width:1.6" marker-end="url(#m055-a)"/>
+<path d="M760 335L784 335" class="ln" style="stroke-width:1.6" marker-end="url(#m055-a)"/>
+<path d="M765 335L765 392L560 392L560 372" class="ln" style="stroke-width:1.6" marker-end="url(#m055-a)"/>
+<text x="660" y="408" class="t t-s t-m" text-anchor="middle">estado actual (q2 q1 q0)</text>
+<path d="M715 288l-6 -6m6 6l6 -6M715 288L715 300" class="ln" style="stroke-width:1.4"/>
+<text x="724" y="290" class="t t-s t-m">reloj</text>
+<text x="534" y="432" class="t t-s t-b k-enl">Moore: las luces dependen solo del estado.</text>
+<text x="20" y="380" class="t t-s t-m">Lógica simbólica verifica un modelo de 5 estados alcanzables, porque</text>
+<text x="20" y="398" class="t t-s t-m">desde rojo-rojo puede abrir cualquiera de las dos direcciones; el circuito</text>
+<text x="20" y="416" class="t t-s t-m">tiene que alternar, y por eso separa rojo-rojo en dos estados: E0 y E3.</text>
+</svg></div><figcaption><b>El semáforo del cruce de Centro como máquina de estados.</b> A la izquierda, los 6 estados en ciclo, cada uno con su código de 3 bits y sus dos luces: la de la izquierda es norte-sur y la de la derecha, este-oeste. E0 y E3 son los dos rojo-rojo: el primero abre norte-sur y el segundo, este-oeste. A la derecha, la tabla de códigos y luces, y el circuito de una máquina de Moore: la lógica de siguiente estado, el registro de 3 flip-flops con el reloj y la lógica de salida que enciende las luces.</figcaption></figure><div class="prose"><p>Hay dos maneras de conectar las salidas, y llevan el nombre de quienes las describieron:</p><ul><li>En una <b>máquina de Moore</b> (<i>Moore machine</i>), propuesta por Edward Moore en 1956, las salidas dependen <b>solo del estado</b>. El semáforo es de Moore: mirando el estado se sabe qué luces están encendidas. Las salidas cambian únicamente en los flancos del reloj, lo que las hace estables.</li><li>En una <b>máquina de Mealy</b> (<i>Mealy machine</i>), descrita por George Mealy en 1955, las salidas dependen del estado <b>y de las entradas</b> de ese momento. Si el cruce tuviera un botón para peatones y la luz «espere» se encendiera en cuanto alguien lo aprieta, sin esperar al siguiente flanco, esa salida sería de Mealy. Responde antes, pero si la entrada tiene ruido, la salida también.</li></ul><p>Las dos tienen el mismo poder: cualquier máquina de Mealy se puede convertir en una de Moore, en general con más estados. La teoría de los autómatas finitos, qué lenguajes reconocen y cómo se minimizan, está en <a href="https://aaramirez.github.io/teoria-de-la-computacion/temario.html" target="_blank" rel="noopener">Teoría de la computación</a>. En hardware, las máquinas de estados están en todas partes: en la unidad de control del procesador (capítulo 8), en los controladores de memoria, en los protocolos de comunicación, como el USB (<i>Universal Serial Bus</i>, el de los cables de periféricos) o Ethernet (la red por cable), y en los microcontroladores de los <a href="https://aaramirez.github.io/sistemas-embebidos/temario.html" target="_blank" rel="noopener">sistemas embebidos</a>.</p></div><div class="lab" id="05-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Un semáforo como máquina de estados: dibuja los estados y mira el circuito que resulta, ciclo a ciclo</h3></div><p class="hint">Cada uno de los 6 estados tiene sus luces y su estado siguiente, y puedes cambiar los dos con las listas: así «dibujas» la máquina. Elige también la codificación de los estados. El laboratorio dibuja el diagrama, calcula las ecuaciones simplificadas del circuito y cuenta sus compuertas; con «Paso» avanzas un flanco del reloj y ves el semáforo cambiar. Si alguna combinación produce dos verdes o deja estados inalcanzables, te avisa. Prueba el error típico: que E2 salte directo a E4.</p><style>
+[id="05-lab-2"] .a5l2-est{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:8px;margin:6px 0}
+[id="05-lab-2"] .a5l2-est fieldset{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;font:600 .78rem var(--f-display);color:var(--muted);min-width:0}
+[id="05-lab-2"] .a5l2-est legend{font:700 .8rem var(--f-display);color:var(--ink);padding:0 4px}
+[id="05-lab-2"] .a5l2-est select{padding:3px 4px;font-size:.82rem}
+[id="05-lab-2"] .a5l2-zona{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+[id="05-lab-2"] .a5l2-lienzo{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="05-lab-2"] .a5l2-lienzo svg{display:block;width:100%;min-width:320px;height:auto;font-family:var(--f-display)}
+[id="05-lab-2"] .a5l2-nodo{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+[id="05-lab-2"] .a5l2-nodo.act{fill:var(--accent-soft);stroke:var(--accent);stroke-width:3}
+[id="05-lab-2"] .a5l2-nodo.inal{stroke-dasharray:4 3;opacity:.55}
+[id="05-lab-2"] .a5l2-nodo.mal{stroke:var(--warm);stroke-width:3}
+[id="05-lab-2"] .a5l2-fl{stroke:var(--muted);stroke-width:1.6;fill:none}
+[id="05-lab-2"] .a5l2-t{fill:var(--ink);font-size:13px;font-weight:700}
+[id="05-lab-2"] .a5l2-m{fill:var(--muted);font-size:11px}
+[id="05-lab-2"] .a5l2-off{fill:var(--paper);stroke:var(--line)}
+[id="05-lab-2"] .a5l2-rojo{fill:var(--c-apl);stroke:var(--c-apl)}
+[id="05-lab-2"] .a5l2-amarillo{fill:var(--c-fis);stroke:var(--c-fis)}
+[id="05-lab-2"] .a5l2-verde{fill:var(--c-enl);stroke:var(--c-enl)}
+[id="05-lab-2"] .a5l2-poste{fill:var(--ink);opacity:.85}
+[id="05-lab-2"] .a5l2-ec{font:500 .82rem var(--f-mono);background:var(--paper);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre;line-height:1.5;margin:0}
+[id="05-lab-2"] .a5l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:6px 0 4px}
+</style>
+<div class="opciones">
+  <label>Máquina<select id="a5l2-pre">
+    <option value="ok">La correcta: 6 estados que alternan</option>
+    <option value="salto">Error típico: E2 salta directo a E4</option>
+    <option value="vv">Error: E1 con las dos luces en verde</option>
+    <option value="corto">Sin rojo-rojo: E2 va a E4 y E5 a E1</option>
+  </select></label>
+  <label>Codificación de los estados<select id="a5l2-cod">
+    <option value="bin">Binaria: 3 flip-flops (000 a 101)</option>
+    <option value="gray">Gray: 3 flip-flops, un bit cambia por paso</option>
+    <option value="hot">One-hot: 6 flip-flops, uno encendido</option>
+  </select></label>
+</div>
+<span class="a5l2-rot">Dibuja la máquina: luces y estado siguiente de cada estado</span>
+<div class="a5l2-est" id="a5l2-est"></div>
+<div class="btns" role="group" aria-label="Reloj">
+  <button type="button" id="a5l2-ini">⏮ Volver a E0</button><button type="button" class="primary" id="a5l2-paso">Flanco del reloj ▶</button><button type="button" id="a5l2-play" aria-pressed="false">▶ Reproducir</button>
+</div>
+<div class="a5l2-zona">
+  <div class="a5l2-lienzo"><svg id="a5l2-svg" viewBox="0 0 520 380" role="img" aria-label="El diagrama de estados con el estado actual resaltado y, a la derecha, las luces del cruce para norte-sur y este-oeste"></svg></div>
+  <div>
+    <span class="a5l2-rot">El circuito que resulta</span>
+    <pre class="a5l2-ec" id="a5l2-ec"></pre>
+  </div>
+</div>
+<div class="readout texto" id="a5l2-out" aria-live="polite"></div></div></section>
+<section><h2>Memoria: SRAM con seis transistores y DRAM con un capacitor que se descarga</h2><div class="prose"><p>Un flip-flop guarda un bit con unos veinte transistores o más. Para los registros del procesador, que son pocos, está bien. Pero una memoria de 16 GB tiene más de 137.000 millones de bits, y ahí cada transistor cuenta. Las memorias reales usan celdas mucho más pequeñas, de dos tipos.</p><p>La <b>SRAM</b> (<i>static random-access memory</i>, memoria estática de acceso aleatorio) guarda cada bit con <b>seis transistores</b>. Cuatro forman dos inversores CMOS (<i>complementary metal-oxide-semiconductor</i>, la tecnología de transistores complementarios de los chips actuales) cruzados: la salida de cada uno entra al otro, el mismo lazo del cerrojo, reducido al mínimo. Los otros dos son <b>transistores de acceso</b> (<i>access transistors</i>) que conectan la celda a dos <b>líneas de bit</b> (<i>bit lines</i>) cuando se activa la <b>línea de palabra</b> (<i>word line</i>) de su fila. Es «estática» porque mientras haya alimentación el lazo sostiene el bit sin que nadie haga nada. Es rápida, y por eso con ella se hacen los registros y las cachés del procesador (capítulo 12).</p><p>La <b>DRAM</b> (<i>dynamic random-access memory</i>, memoria dinámica) guarda cada bit con <b>un transistor y un capacitor</b>. El bit es la carga eléctrica del capacitor: cargado es 1, descargado es 0. El transistor es la puerta que lo conecta a la línea de bit cuando se activa la línea de palabra. La inventó Robert Dennard en IBM en 1966 (la patente es de 1968), y el primer chip comercial fue el Intel 1103, de 1970.</p><p>La celda de DRAM tiene dos problemas que la hacen «dinámica»:</p><ul><li><b>La carga se escapa.</b> El capacitor es diminuto y pierde carga poco a poco por fugas; en unos milisegundos o segundos, un 1 se vuelve indistinguible de un 0. Por eso la DRAM se <b>refresca</b> (<i>refresh</i>): cada fila se lee y se reescribe periódicamente. La norma de JEDEC (<i>Joint Electron Device Engineering Council</i>), el organismo que estandariza las memorias DDR (<i>double data rate</i>, doble tasa de datos, porque transfieren en los dos flancos del reloj), pide refrescar todas las celdas cada <b>64 milisegundos</b> a temperatura normal; el controlador lo hace mandando un comando de refresco cada 7,8 microsegundos, y mientras dura, esa parte de la memoria no atiende al procesador.</li><li><b>Leer destruye el dato.</b> La carga del capacitor es tan pequeña que, al conectarlo a la línea de bit, se reparte y se pierde. Un <b>amplificador sensor</b> (<i>sense amplifier</i>) detecta la pequeña diferencia de voltaje, decide si era 0 o 1 y vuelve a escribir el valor.</li></ul></div><figure class="fig fig-esquema" id="05-diagrama-6"><div class="lienzo"><svg viewBox="0 0 920 430" style="min-width:720px" role="img" aria-label="Las celdas de memoria SRAM y DRAM. La celda SRAM tiene seis transistores: dos inversores cruzados, que forman un lazo y guardan el bit mientras haya alimentación, y dos transistores de acceso que la conectan a las líneas de bit cuando se activa la línea de palabra. La celda DRAM tiene un transistor y un capacitor: el bit es la carga del capacitor, que se escapa poco a poco y hay que refrescar cada 64 milisegundos. Abajo, la comparación: transistores por bit, refresco, velocidad, densidad y dónde se usa cada una">
+<text x="20" y="26" class="t t-xs t-b k-red">SRAM: 6 TRANSISTORES (6T)</text>
+<rect x="20" y="36" width="430" height="240" rx="10" class="caja"/>
+<path d="M60 60L60 250" class="ln" style="stroke:var(--c-tra);stroke-width:2"/>
+<text x="60" y="266" class="t t-mono t-s t-b k-tra" text-anchor="middle">BL</text>
+<path d="M410 60L410 250" class="ln" style="stroke:var(--c-tra);stroke-width:2"/>
+<text x="410" y="266" class="t t-mono t-s t-b k-tra" text-anchor="middle">BL&#x27;</text>
+<path d="M40 80L430 80" class="ln" style="stroke:var(--c-red);stroke-width:2"/>
+<text x="240" y="72" class="t t-s t-b k-red" text-anchor="middle">línea de palabra (word line)</text>
+<rect x="100" y="140" width="30" height="30" rx="4" class="c-enl"/>
+<text x="115" y="160" class="t t-s t-b" text-anchor="middle">T</text>
+<path d="M115 80L115 140" class="ln"/>
+<rect x="340" y="140" width="30" height="30" rx="4" class="c-enl"/>
+<text x="355" y="160" class="t t-s t-b" text-anchor="middle">T</text>
+<path d="M355 80L355 140" class="ln"/>
+<path d="M60 155L100 155" class="ln" style="stroke-width:1.6"/>
+<path d="M370 155L410 155" class="ln" style="stroke-width:1.6"/>
+<path d="M190 117.2L215.6 130L190 142.8z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="218.8" cy="130" r="3.2" class="c-red" style="stroke-width:1.5"/>
+<path d="M262 177.2L287.6 190L262 202.8z" class="c-red" style="stroke-width:1.5"/>
+<circle cx="290.8" cy="190" r="3.2" class="c-red" style="stroke-width:1.5"/>
+<path d="M130 155L160 155L160 130L190 130" class="ln s-red" style="stroke-width:2.4"/>
+<path d="M222 130L300 130L300 155L340 155" class="ln" style="stroke-width:1.6"/>
+<circle cx="300" cy="140" r="3" class="" style="fill:var(--ink)"/>
+<path d="M300 140L310 140L310 214L240 214L240 190L262 190" class="ln" style="stroke-width:1.6"/>
+<path d="M294 190L320 190L320 228L170 228L170 155" class="ln s-red" style="stroke-width:2.4"/>
+<circle cx="170" cy="155" r="3" class="" style="fill:var(--ink)"/>
+<text x="240" y="250" class="t t-s t-b k-apl" text-anchor="middle">lazo: guarda el bit</text>
+<text x="240" y="268" class="t t-s t-m" text-anchor="middle">4 transistores en el lazo + 2 de acceso</text>
+<text x="470" y="26" class="t t-xs t-b k-red">DRAM: 1 TRANSISTOR + 1 CAPACITOR (1T1C)</text>
+<rect x="470" y="36" width="430" height="240" rx="10" class="caja"/>
+<path d="M530 60L530 250" class="ln" style="stroke:var(--c-tra);stroke-width:2"/>
+<text x="530" y="266" class="t t-s t-b k-tra" text-anchor="middle">línea de bit</text>
+<path d="M490 80L870 80" class="ln" style="stroke:var(--c-red);stroke-width:2"/>
+<text x="700" y="72" class="t t-s t-b k-red" text-anchor="middle">línea de palabra</text>
+<rect x="590" y="140" width="34" height="34" rx="4" class="c-enl"/>
+<text x="607" y="162" class="t t-s t-b" text-anchor="middle">T</text>
+<path d="M607 80L607 140" class="ln"/>
+<path d="M530 157L590 157" class="ln" style="stroke-width:1.6"/>
+<path d="M624 157L690 157L690 180" class="ln" style="stroke-width:1.6"/>
+<path d="M666 180L714 180" class="ln" style="stroke:var(--ink);stroke-width:3"/>
+<path d="M666 192L714 192" class="ln" style="stroke:var(--ink);stroke-width:3"/>
+<rect x="670" y="168" width="40" height="10" rx="1" class="c-fis" style="stroke:none"/>
+<path d="M690 192L690 226" class="ln" style="stroke-width:1.6"/>
+<path d="M674 226L706 226" class="ln" style="stroke:var(--ink);stroke-width:2"/>
+<text x="726" y="178" class="t t-s t-b">capacitor: el bit es</text>
+<text x="726" y="194" class="t t-s t-b">su carga eléctrica</text>
+<text x="726" y="214" class="t t-s k-apl t-b">la carga se escapa:</text>
+<text x="726" y="230" class="t t-s k-apl t-b">refresco cada 64 ms</text>
+<text x="30" y="304" class="t t-s"></text>
+<text x="230" y="304" class="t t-s t-b">SRAM</text>
+<text x="560" y="304" class="t t-s t-b">DRAM</text>
+<text x="30" y="326" class="t t-s t-b">transistores por bit</text>
+<text x="230" y="326" class="t t-s">6</text>
+<text x="560" y="326" class="t t-s">1 y un capacitor</text>
+<text x="30" y="348" class="t t-s t-b">guarda el bit con</text>
+<text x="230" y="348" class="t t-s">un lazo, mientras haya energía</text>
+<text x="560" y="348" class="t t-s">carga, que se escapa</text>
+<text x="30" y="370" class="t t-s t-b">necesita refresco</text>
+<text x="230" y="370" class="t t-s">no</text>
+<text x="560" y="370" class="t t-s">sí, cada 64 ms (JEDEC)</text>
+<text x="30" y="392" class="t t-s t-b">velocidad y densidad</text>
+<text x="230" y="392" class="t t-s">más rápida, menos bits por mm²</text>
+<text x="560" y="392" class="t t-s">más lenta, muchos más bits por mm²</text>
+<text x="30" y="414" class="t t-s t-b">dónde se usa</text>
+<text x="230" y="414" class="t t-s">registros y cachés</text>
+<text x="560" y="414" class="t t-s">memoria principal (DDR, LPDDR)</text>
+</svg></div><figcaption><b>Las celdas de SRAM y DRAM.</b> A la izquierda, la SRAM de 6 transistores: dos inversores cruzados forman el lazo que guarda el bit, y dos transistores de acceso (T) lo conectan a las líneas de bit BL y BL' cuando se activa la línea de palabra. A la derecha, la DRAM: un transistor y un capacitor; el bit es la carga, que se escapa y se refresca cada 64 ms. Abajo, la comparación: transistores por bit, cómo guarda el bit, refresco, velocidad y densidad, y dónde se usa cada una.</figcaption></figure><div class="prose"><p>El intercambio es el del capítulo 4, ahora con la memoria: la SRAM es rápida pero grande (seis transistores por bit); la DRAM es lenta y necesita refresco, pero cabe muchísimo más en el mismo silicio. Por eso un computador tiene unos pocos megabytes de SRAM en sus cachés y muchos gigabytes de DRAM en su memoria principal. Cuánto tarda cada una en responder lo mide el capítulo 11.</p></div><div class="lab" id="05-lab-3"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La celda de DRAM: mira el capacitor perder la carga y el refresco que la salva</h3></div><p class="hint">Una fila de 16 celdas de DRAM guarda un patrón de bits; cada barra es la carga de un capacitor, y la línea punteada es el umbral que usa el amplificador sensor para decidir si es un 1. Pulsa «Reproducir» y mira la carga escaparse. Mueve el intervalo de refresco y la temperatura: en este modelo, cada 10 °C la carga se escapa el doble de rápido. Busca el intervalo más largo que no pierde ningún bit a 85 °C, y compáralo con los 64 ms de la norma.</p><style>
+[id="05-lab-3"] .a5l3-lienzo{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+[id="05-lab-3"] .a5l3-lienzo svg{display:block;width:100%;min-width:560px;height:auto;font-family:var(--f-display)}
+[id="05-lab-3"] .a5l3-cap{fill:var(--paper);stroke:var(--line);stroke-width:1.2}
+[id="05-lab-3"] .a5l3-q{fill:var(--accent)}
+[id="05-lab-3"] .a5l3-q.baja{fill:var(--c-fis)}
+[id="05-lab-3"] .a5l3-perdido{fill:var(--warm-soft);stroke:var(--warm);stroke-width:2}
+[id="05-lab-3"] .a5l3-umbral{stroke:var(--warm);stroke-width:1.5;stroke-dasharray:5 4}
+[id="05-lab-3"] .a5l3-t{fill:var(--ink);font-size:13px;font-weight:700}
+[id="05-lab-3"] .a5l3-m{fill:var(--muted);font-size:11px}
+[id="05-lab-3"] .a5l3-w{fill:var(--warm);font-weight:700}
+[id="05-lab-3"] .a5l3-ej{stroke:var(--ink);stroke-width:1.2}
+[id="05-lab-3"] .a5l3-rej{stroke:var(--grid);stroke-width:1}
+[id="05-lab-3"] .a5l3-curva{fill:none;stroke:var(--accent);stroke-width:2.2}
+[id="05-lab-3"] .a5l3-ref{stroke:var(--good);stroke-width:1.4;stroke-dasharray:2 3}
+</style>
+<div class="ctls">
+  <label class="ctl">Intervalo de refresco <output id="a5l3-rfo">64 ms</output><input type="range" id="a5l3-rf" min="0" max="7" step="1" value="2"></label>
+  <label class="ctl">Temperatura <output id="a5l3-tco">45 °C</output><input type="range" id="a5l3-tc" min="25" max="95" step="5" value="45"></label>
+</div>
+<div class="btns" role="group" aria-label="Controles del tiempo">
+  <button type="button" id="a5l3-ini">⏮ Escribir el patrón de nuevo</button><button type="button" class="primary" id="a5l3-paso">+ 10 ms ▶</button><button type="button" id="a5l3-play" aria-pressed="false">▶ Reproducir</button>
+</div>
+<div class="a5l3-lienzo"><svg id="a5l3-svg" viewBox="0 0 760 430" role="img" aria-label="Arriba, dieciséis capacitores de una fila de DRAM con su carga como barras y el umbral del amplificador sensor; abajo, la carga de la celda más débil en el tiempo, con los refrescos que la devuelven al máximo"></svg></div>
+<div class="readout texto" id="a5l3-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira el reloj y la memoria de tu equipo</h3></div><p>Vas a preguntarle al sistema operativo la frecuencia de tu procesador y el tipo y la velocidad de tu memoria, que ya sabes que es DRAM. Son comandos de solo lectura.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_Processor | Select-Object Name, MaxClockSpeed, CurrentClockSpeed, ExtClock</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Get-CimInstance Win32_PhysicalMemory | Select-Object Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sysctl -n machdep.cpu.brand_string</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>system_profiler SPMemoryDataType</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>lscpu</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>grep MHz /proc/cpuinfo</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>free -h</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> la frecuencia del procesador, en megahercios. Un Intel Core i7-6700, por ejemplo, informa 3.408 MHz: 3,4 GHz es su frecuencia base, con un periodo de unos 0,29 ns; con turbo llega a 4,0 GHz, la que usa el capítulo 11. En Windows, <code>ExtClock</code> es el reloj base, típicamente 100 MHz: el PLL lo multiplica por 34 para llegar a 3.400 MHz. En Linux, si ejecutas <code>grep MHz /proc/cpuinfo</code> varias veces, verás que cada núcleo cambia de frecuencia según la carga. En la memoria, el tipo es DRAM: DDR4 o DDR5 en equipos de escritorio (en Windows, <code>SMBIOSMemoryType</code> 26 es DDR4 y 34 es DDR5) o LPDDR, la versión de bajo consumo (<i>low power</i>), en portátiles y equipos de Apple. La velocidad, como 2400 o 3200, son millones de transferencias por segundo. En Linux, <code>free -h</code> solo muestra el tamaño de la memoria: el tipo y la velocidad están en una tabla del firmware que sin permisos de administrador no se puede leer. En los Mac con procesador Apple, el sistema no informa la frecuencia del procesador.</p></div></section>
+<section><h2>Cómo se direcciona una memoria: filas, columnas y el banco de registros</h2><div class="prose"><p>Una memoria de millones de celdas no puede tener un cable por celda. Se organiza como una <b>matriz</b> (<i>array</i>) de filas y columnas, y la <b>dirección</b> (<i>address</i>) se parte en dos: unos bits eligen la fila y otros, la columna.</p><p>Con una memoria de juguete de 256 bits en 16 filas por 16 columnas, la dirección tiene 8 bits: los 4 de arriba son la fila y los 4 de abajo, la columna. Para leer la dirección 0x5A, que es <span class="math">0101\,1010</span>:</p><ol class="steps"><li><span>La dirección se parte: fila <span class="math">0101 = 5</span>, columna <span class="math">1010 = 10</span>.</span></li><li><span>Un <b>decodificador de filas</b> (<i>row decoder</i>), como el del capítulo 4, activa la línea de palabra de la fila 5.</span></li><li><span>Los 16 bits de esa fila pasan a la vez a los amplificadores sensores.</span></li><li><span>Un <b>multiplexor de columnas</b> (<i>column multiplexer</i>) elige el bit de la columna 10.</span></li><li><span>Ese bit sale de la memoria.</span></li><li><span>En una DRAM, los amplificadores reescriben la fila completa, porque leerla la descargó.</span></li></ol></div><figure class="fig fig-flujo" id="05-diagrama-7"><div class="lienzo"><svg viewBox="0 0 940 470" style="min-width:740px" role="img" aria-label="Cómo se lee una palabra de una memoria de 16 filas por 16 columnas. Uno: la dirección de 8 bits, 0x5A, se parte en fila 5 y columna 10. Dos: el decodificador de filas enciende la línea de palabra de la fila 5. Tres: los 16 bits de esa fila pasan a los amplificadores sensores. Cuatro: el multiplexor de columnas elige el bit de la columna 10. Cinco: el dato sale. Seis: en una DRAM, los amplificadores reescriben la fila, porque leerla la descargó. A la derecha, el banco de registros del procesador del curso: 32 registros de 32 bits con dos puertos de lectura y uno de escritura">
+<text x="20" y="26" class="t t-xs t-b k-red">LEER LA DIRECCIÓN 0x5A = 0101 1010: FILA 5, COLUMNA 10</text>
+<path d="M90 60L130 80L130 296L90 316z" class="c-tra" style="stroke-width:1.5"/>
+<text x="110" y="182" class="t t-s t-b" text-anchor="middle">deco</text>
+<text x="110" y="198" class="t t-s t-b" text-anchor="middle">filas</text>
+<path d="M40 188L90 188" class="ln" style="stroke-width:1.6"/>
+<text x="36" y="180" class="t t-mono t-s t-b" text-anchor="start">0101</text>
+<path d="M130 68L160 68" class="ln" style="stroke-width:1"/>
+<rect x="161" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="61" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="61" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 84L160 84" class="ln" style="stroke-width:1"/>
+<rect x="161" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="77" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="77" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 100L160 100" class="ln" style="stroke-width:1"/>
+<rect x="161" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="93" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="93" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 116L160 116" class="ln" style="stroke-width:1"/>
+<rect x="161" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="109" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="109" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 132L160 132" class="ln" style="stroke-width:1"/>
+<rect x="161" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="125" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="125" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 148L160 148" class="ln s-red" style="stroke-width:2.4"/>
+<rect x="161" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="177" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="193" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="209" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="225" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="241" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="257" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="273" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="289" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="305" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="321" y="141" width="14" height="14" rx="2" class="c-apl"/>
+<rect x="337" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="353" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="369" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="385" y="141" width="14" height="14" rx="2" class="c-red"/>
+<rect x="401" y="141" width="14" height="14" rx="2" class="c-red"/>
+<path d="M130 164L160 164" class="ln" style="stroke-width:1"/>
+<rect x="161" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="157" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="157" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 180L160 180" class="ln" style="stroke-width:1"/>
+<rect x="161" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="173" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="173" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 196L160 196" class="ln" style="stroke-width:1"/>
+<rect x="161" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="189" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="189" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 212L160 212" class="ln" style="stroke-width:1"/>
+<rect x="161" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="205" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="205" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 228L160 228" class="ln" style="stroke-width:1"/>
+<rect x="161" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="221" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="221" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 244L160 244" class="ln" style="stroke-width:1"/>
+<rect x="161" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="237" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="237" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 260L160 260" class="ln" style="stroke-width:1"/>
+<rect x="161" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="253" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="253" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 276L160 276" class="ln" style="stroke-width:1"/>
+<rect x="161" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="269" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="269" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 292L160 292" class="ln" style="stroke-width:1"/>
+<rect x="161" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="285" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="285" width="14" height="14" rx="2" class="caja"/>
+<path d="M130 308L160 308" class="ln" style="stroke-width:1"/>
+<rect x="161" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="177" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="193" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="209" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="225" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="241" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="257" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="273" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="289" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="305" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="321" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="337" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="353" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="369" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="385" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="401" y="301" width="14" height="14" rx="2" class="caja"/>
+<rect x="160" y="328" width="256" height="24" rx="4" class="c-enl"/>
+<text x="288" y="344" class="t t-s t-b" text-anchor="middle">amplificadores sensores (16)</text>
+<path d="M160 368L416 368L386 404L190 404z" class="c-tra" style="stroke-width:1.5"/>
+<text x="288" y="390" class="t t-s t-b" text-anchor="middle">multiplexor de columnas</text>
+<path d="M456 386L401 386" class="ln" style="stroke-width:1.6"/>
+<text x="460" y="390" class="t t-mono t-s t-b">1010</text>
+<path d="M288 404L288 428" class="ln s-red" style="stroke-width:2.4"/>
+<text x="296" y="426" class="t t-s t-b k-red">dato</text>
+<text x="40" y="166" class="t t-b k-apl">①</text>
+<text x="136" y="138" class="t t-b k-apl">②</text>
+<text x="424" y="330" class="t t-b k-apl">③</text>
+<text x="138" y="392" class="t t-b k-apl">④</text>
+<text x="264" y="426" class="t t-b k-apl">⑤</text>
+<text x="424" y="358" class="t t-b k-apl">⑥</text>
+<text x="450" y="60" class="t t-s">① la dirección se parte: 4 bits de fila, 4 de columna</text>
+<text x="450" y="82" class="t t-s">② el decodificador enciende una línea de palabra</text>
+<text x="450" y="104" class="t t-s">③ toda la fila pasa a los amplificadores</text>
+<text x="450" y="126" class="t t-s">④ el multiplexor elige la columna</text>
+<text x="450" y="148" class="t t-s">⑤ el bit sale de la memoria</text>
+<text x="450" y="170" class="t t-s">⑥ DRAM: la lectura descargó la fila; se reescribe</text>
+<text x="450" y="210" class="t t-s t-m">Una fila entera se lee de una vez: leer la vecina</text>
+<text x="450" y="226" class="t t-s t-m">de la misma fila es más barato (capítulo 11).</text>
+<text x="450" y="248" class="t t-xs t-b k-red">EL BANCO DE REGISTROS (RV32I): 32 × 32 BITS</text>
+<rect x="450" y="256" width="470" height="196" rx="10" class="caja"/>
+<rect x="600" y="276" width="150" height="150" rx="8" class="c-enl"/>
+<path d="M600 296L750 296" class="ln"/>
+<path d="M600 318L750 318" class="ln"/>
+<path d="M600 340L750 340" class="ln"/>
+<path d="M600 362L750 362" class="ln"/>
+<path d="M600 384L750 384" class="ln"/>
+<text x="675" y="292" class="t t-mono t-s t-b" text-anchor="middle">x0 = 0 siempre</text>
+<text x="675" y="314" class="t t-mono t-s" text-anchor="middle">x1</text>
+<text x="675" y="336" class="t t-mono t-s" text-anchor="middle">…</text>
+<text x="675" y="358" class="t t-mono t-s" text-anchor="middle">x31</text>
+<text x="675" y="396" class="t t-s t-b" text-anchor="middle">32 registros</text>
+<text x="675" y="412" class="t t-s t-b" text-anchor="middle">de 32 bits</text>
+<path d="M780 280L810 292L810 320L780 332z" class="c-tra" style="stroke-width:1.5"/>
+<path d="M750 306L780 306" class="ln" style="stroke-width:1.6"/>
+<path d="M810 306L834 306" class="ln" style="stroke-width:1.6"/>
+<text x="838" y="304" class="t t-s t-b">dato 1</text>
+<text x="838" y="320" class="t t-mono t-s t-m">rs1 (5 bits)</text>
+<path d="M780 350L810 362L810 390L780 402z" class="c-tra" style="stroke-width:1.5"/>
+<path d="M750 376L780 376" class="ln" style="stroke-width:1.6"/>
+<path d="M810 376L834 376" class="ln" style="stroke-width:1.6"/>
+<text x="838" y="374" class="t t-s t-b">dato 2</text>
+<text x="838" y="390" class="t t-mono t-s t-m">rs2 (5 bits)</text>
+<path d="M550 316L580 328L580 384L550 396z" class="c-tra" style="stroke-width:1.5"/>
+<path d="M580 356L600 356" class="ln" style="stroke-width:1.6"/>
+<text x="466" y="348" class="t t-mono t-s">rd (5 bits)</text>
+<text x="466" y="364" class="t t-s">+ dato a escribir</text>
+<text x="466" y="432" class="t t-s t-m">lectura: multiplexores; escritura: decodificador</text>
+<text x="466" y="288" class="t t-s t-b k-tra">2 lecturas y</text>
+<text x="466" y="304" class="t t-s t-b k-tra">1 escritura por ciclo</text>
+</svg></div><figcaption><b>Cómo se lee una memoria y cómo es el banco de registros.</b> A la izquierda, una memoria de 16 por 16 leyendo la dirección 0x5A, con los pasos numerados: ① la dirección se parte en fila 5 y columna 10, ② el decodificador enciende la fila 5 (en azul), ③ la fila completa pasa a los amplificadores sensores, ④ el multiplexor elige la columna 10 (en rosa), ⑤ el dato sale y ⑥ en una DRAM la fila se reescribe. Abajo a la derecha, el banco de registros del procesador del curso: 32 registros de 32 bits, con x0 siempre en 0, dos puertos de lectura con multiplexores (rs1 y rs2) y un puerto de escritura con decodificador (rd).</figcaption></figure><div class="prose"><p>Esta organización explica algo que va a importar en la parte 3 del curso: como una fila entera llega a los amplificadores de una sola vez, leer otro bit de la <b>misma</b> fila es mucho más barato que abrir una fila nueva. Las memorias DDR aprovechan eso entregando varios datos seguidos de la fila abierta, y los programas que recorren la memoria en orden lo aprovechan sin saberlo (capítulo 11). En un chip DDR real, una fila tiene miles de bits y la memoria se divide además en varios <b>bancos</b> (<i>banks</i>) que trabajan en paralelo.</p><p>El procesador tiene su propia memoria pequeñísima y rapidísima: el <b>banco de registros</b> (<i>register file</i>). En el procesador RV32I del curso (la base de enteros de 32 bits de RISC-V) son 32 registros de 32 bits, de <code>x0</code> a <code>x31</code>, hechos con flip-flops o con celdas parecidas a las de SRAM. El registro <code>x0</code> es especial: siempre vale 0, y escribir en él no tiene efecto. Como una instrucción como <code>add a2, a2, t0</code> necesita leer dos registros y escribir uno, el banco tiene <b>dos puertos de lectura</b> y <b>uno de escritura</b>:</p><ul><li>Cada puerto de lectura es un multiplexor de 32 a 1, gobernado por un número de 5 bits que viene de la instrucción (<span class="math">2^5 = 32</span>): <code>rs1</code> y <code>rs2</code>.</li><li>El puerto de escritura es un decodificador de 5 a 32, gobernado por <code>rd</code>, que activa la carga de un solo registro; el dato se guarda en el flanco del reloj.</li></ul><p>En los capítulos 3 a 5 el computador del curso usa 8 bits; desde el capítulo 8, este banco de registros de 32 bits es el que guarda <code>a0</code>, <code>a1</code>, <code>a2</code> y <code>t0</code> mientras corre el programa de la lista.</p></div><div class="caso"><b>Un caso real</b><p><b>Rowhammer: cuando las celdas de DRAM se molestan.</b> En 2014, investigadores de la Universidad Carnegie Mellon y de Intel publicaron que, en muchos módulos DDR3 de la época, leer una fila de DRAM cientos de miles de veces seguidas, antes de que llegara el refresco, hacía que algunas celdas de las filas <b>vecinas</b> perdieran su carga y cambiaran de valor. La causa es física: las celdas son tan pequeñas y están tan juntas que abrir y cerrar una fila una y otra vez perturba a las de al lado. Al año siguiente, el Project Zero de Google mostró que el efecto, bautizado <i>Rowhammer</i>, permitía a un programa común cambiar bits de memoria que no le pertenecían y ganar privilegios en el sistema. Los fabricantes respondieron refrescando más a menudo y agregando circuitos que cuentan los accesos a cada fila. Es un recordatorio de que el bit de la DRAM es, en el fondo, una carga eléctrica que se escapa (la explotación está en <a href="https://aaramirez.github.io/seguridad-informatica/temario.html" target="_blank" rel="noopener">Seguridad informática</a>).</p></div><div class="ml"><b>En la práctica</b><p><b>Dónde viven los circuitos secuenciales.</b> Cada núcleo de un procesador actual tiene decenas de miles de flip-flops en sus registros y en las etapas de su <i>pipeline</i>, todos gobernados por el mismo reloj, que se distribuye por el chip con una red de cables diseñada para que el flanco llegue a todas partes casi al mismo tiempo. Los fabricantes publican la capacidad de las cachés de SRAM de cada modelo, y los módulos de memoria llevan su tipo de DRAM (DDR4, DDR5, LPDDR5) y su velocidad en millones de transferencias por segundo. Los controladores de memoria del procesador, que deciden cuándo refrescar y qué filas abrir, son máquinas de estados como la del semáforo, con muchos más estados.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Dos NOR cruzadas forman un cerrojo que guarda un bit. Con dos AND más el cerrojo obedece a una entrada de dato, y con dos cerrojos en serie se obtiene un flip-flop D que cambia solo en el flanco del reloj. Varios flip-flops forman un registro; un registro y un sumador, un contador como el PC, que en el programa de la lista recorre 33 instrucciones; un registro y lógica combinacional, una máquina de estados como el semáforo del cruce de Centro, con 6 estados y nunca dos verdes. El reloj pone a todos de acuerdo, y su periodo lo fija el camino combinacional más lento. Las memorias grandes usan celdas mínimas: SRAM de 6 transistores, rápida, y DRAM de un transistor y un capacitor, densa pero con una carga que se escapa y se refresca cada 64 ms. Un lazo de realimentación convierte un circuito que calcula en uno que recuerda; el reloj decide cuándo.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>En un cerrojo SR con NOR, ¿qué pasa con Q si S y R valen 0?</summary><p>Q conserva el valor que tenía: el lazo entre las dos compuertas lo sostiene.</p></details><details><summary>¿Qué diferencia hay entre un cerrojo D y un flip-flop D?</summary><p>El cerrojo es transparente mientras el reloj vale 1 (Q sigue a D todo ese tiempo); el flip-flop copia D solo en el instante del flanco de subida.</p></details><details><summary>Un procesador funciona a 2,5 GHz. ¿Cuánto dura su ciclo de reloj?</summary><p><span class="math">1 / (2{,}5 \times 10^9)</span> s = 0,4 ns = 400 ps.</p></details><details><summary>Si el camino combinacional más lento de un circuito tarda 500 ps y el registro y el tiempo de preparación suman 100 ps, ¿cuál es la frecuencia máxima?</summary><p>El periodo mínimo es 600 ps, así que la frecuencia máxima es <span class="math">1 / 600\text{ ps} \approx 1{,}67</span> GHz.</p></details><details><summary>¿Por qué el semáforo del circuito tiene 6 estados y el modelo de Lógica simbólica 5?</summary><p>Porque el circuito es determinista y tiene que alternar las direcciones: necesita distinguir el rojo-rojo que abre norte-sur del que abre este-oeste. El modelo de Lógica simbólica permite elegir cualquiera de las dos desde un solo rojo-rojo.</p></details><details><summary>¿Por qué la DRAM necesita refresco y la SRAM no?</summary><p>La DRAM guarda el bit como carga en un capacitor, que se escapa por fugas; la SRAM lo guarda en un lazo de dos inversores que se sostiene solo mientras haya alimentación.</p></details><details><summary>¿Cuántos bits de selección necesita cada puerto de lectura de un banco de 32 registros?</summary><p>5, porque <span class="math">2^5 = 32</span>.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es el desplazamiento del reloj (<i>clock skew</i>) y por qué el flanco no llega a todos los flip-flops de un chip al mismo tiempo?<small>Pista: busca «clock skew clock tree H-tree».</small></li><li>¿Qué es el <i>clock gating</i> y cuánta energía ahorra apagar el reloj de las partes del chip que no se usan?<small>Pista: busca «clock gating dynamic power».</small></li><li>¿Cómo funciona un sincronizador de dos flip-flops y por qué reduce, pero no elimina, la metaestabilidad?</li><li>¿Qué significan las cifras de latencia de un módulo DDR, como CL16, y cómo se convierten a nanosegundos?<small>Pista: busca «CAS latency CL nanoseconds DDR4 3200».</small></li><li>¿Qué es la memoria flash y en qué se parece y se diferencia de una celda de DRAM?<small>Pista: busca «floating gate transistor flash memory cell».</small></li><li>¿Qué es la codificación <i>one-hot</i> de una máquina de estados y por qué se usa tanto en los FPGA?</li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://www.falstad.com/circuit/e-nandff.html" target="_blank" rel="noopener">Simulador de circuitos de Falstad: cerrojo SR <small>el cerrojo con dos NAND, en vivo en el navegador, en inglés</small></a><a class="vid" href="https://www.falstad.com/circuit/e-counter.html" target="_blank" rel="noopener">Simulador de circuitos de Falstad: contador <small>un contador de 4 bits hecho con flip-flops, en inglés</small></a><a class="vid" href="https://www.ibm.com/history/dram" target="_blank" rel="noopener">La DRAM en la historia de IBM <small>cómo Robert Dennard inventó la celda de un transistor, en inglés</small></a><a class="vid" href="https://www.nand2tetris.org/" target="_blank" rel="noopener">Nand2Tetris <small>el proyecto 3 del curso construye registros, memoria y el contador de programa desde un flip-flop, en inglés</small></a><a class="vid" href="https://eater.net/8bit" target="_blank" rel="noopener">Build an 8-bit computer from scratch, de Ben Eater <small>registros, reloj y contador de programa armados en protoboard, en videos, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-1"]');
+  const $=id=>raiz.querySelector('#a5l1-'+id);
+  const NP=30;
+  let S=0,R=0,Q=0,Qn=1,paso=0,hist=[],t=null;
+  const nor=(a,b)=>1-(a|b);
+  function registrar(){hist.push({S,R,Q,Qn});if(hist.length>NP)hist.shift();}
+  /* Un retardo de compuerta: las dos NOR calculan a la vez con los valores del paso anterior. */
+  function avanzar(){const q=nor(R,Qn),qn=nor(S,Q);Q=q;Qn=qn;paso++;registrar();dibujar();}
+  function norSVG(x,y){return `<path d="M${x} ${y-20}q27.3 0 48.4 20q-21.1 20 -48.4 20q12.3 -20 0 -40z" class="a5l1-g"/><circle cx="${x+52.4}" cy="${y}" r="4" class="a5l1-g"/>`;}
+  function estado(){
+    if(S&&R)return 'S y R valen 1: las dos NOR dan 0, así que Q y Q′ valen 0 a la vez. Es la combinación prohibida: Q deja de ser lo opuesto de Q′.';
+    const n=hist.length;const osc=n>=4&&hist.slice(-4).every((h,i,a)=>i===0||h.Q!==a[i-1].Q)&&Q===Qn;
+    if(osc)return '<b>¡El lazo oscila!</b> Q y Q′ cambian juntas en cada paso: 0, 1, 0, 1… Las dos compuertas soltaron el 1 al mismo tiempo y cada una deshace a la otra. En un circuito real terminaría cayendo hacia un lado al azar: es la metaestabilidad.';
+    const estable=nor(R,Qn)===Q&&nor(S,Q)===Qn;
+    if(!estable)return 'Las señales todavía se están propagando por el lazo: avanza otro paso.';
+    if(S)return 'S = 1 pone el cerrojo en 1 (set): Q = 1 y Q′ = 0, estable.';
+    if(R)return 'R = 1 pone el cerrojo en 0 (reset): Q = 0 y Q′ = 1, estable.';
+    return 'S = 0 y R = 0: el cerrojo <b>guarda</b> Q = '+Q+'. Nadie lo está empujando; el lazo entre las dos NOR sostiene el bit.';
+  }
+  function dibujar(){
+    let s='';
+    /* circuito: NOR de arriba (R, Q′) -> Q; NOR de abajo (Q, S) -> Q′ */
+    const x=260,yA=80,yB=200;
+    s+=norSVG(x,yA)+norSVG(x,yB);
+    const w=(v,d)=>`<path class="a5l1-w${v?' uno':''}" d="${d}"/>`;
+    s+=w(R,`M90 ${yA-10}H${x+6}`)+w(S,`M90 ${yB+10}H${x+6}`);
+    s+=w(Q,`M${x+57} ${yA}H560`)+w(Qn,`M${x+57} ${yB}H560`);
+    s+=w(Q,`M400 ${yA}V120L210 160V${yB-10}H${x+6}`)+w(Qn,`M430 ${yB}V160L190 120V${yA+10}H${x+6}`);
+    s+=`<circle cx="400" cy="${yA}" r="3.5" style="fill:var(--ink)"/><circle cx="430" cy="${yB}" r="3.5" style="fill:var(--ink)"/>`;
+    s+=`<text x="40" y="${yA-6}" class="a5l1-t ${R?'a5l1-uno':''}">R=${R}</text><text x="40" y="${yB+14}" class="a5l1-t ${S?'a5l1-uno':''}">S=${S}</text>`;
+    s+=`<text x="570" y="${yA+5}" class="a5l1-t ${Q?'a5l1-uno':''}">Q = ${Q}</text><text x="570" y="${yB+5}" class="a5l1-t ${Qn?'a5l1-uno':''}">Q′ = ${Qn}</text>`;
+    s+=`<text x="660" y="${(yA+yB)/2}" class="a5l1-m" text-anchor="middle">paso ${paso}</text>`;
+    /* diagrama de tiempos */
+    const X0=70,DX=(740-X0)/NP,señ=[['S','S','var(--c-tra)'],['R','R','var(--c-fis)'],['Q','Q','var(--c-red)'],['Qn','Q′','var(--c-apl)']];
+    const Y0=270;
+    s+=`<rect x="${X0+(hist.length-1)*DX}" y="${Y0-18}" width="${DX}" height="${4*36+4}" class="a5l1-ahora"/>`;
+    señ.forEach(([k,n,c],i)=>{const yb=Y0+i*36,y1=yb-12,y0=yb+8;s+=`<text x="${X0-12}" y="${yb+4}" text-anchor="end" class="a5l1-t">${n}</text><line x1="${X0}" x2="740" y1="${y0}" y2="${y0}" class="a5l1-rej"/>`;
+      let d='';hist.forEach((h,j)=>{const y=h[k]?y1:y0,xa=X0+j*DX;d+=(j?`L${xa} ${y}`:`M${xa} ${y}`)+`L${xa+DX} ${y}`;});
+      s+=`<path d="${d}" class="a5l1-ond" style="stroke:${c}"/>`;});
+    s+=`<text x="${X0}" y="${Y0+4*36+8}" class="a5l1-m">los últimos ${NP} pasos; cada columna es un retardo de compuerta y la sombreada es el paso actual</text>`;
+    $('svg').innerHTML=s;
+    $('S').textContent='S = '+S;$('S').setAttribute('aria-pressed',S?'true':'false');
+    $('R').textContent='R = '+R;$('R').setAttribute('aria-pressed',R?'true':'false');
+    $('out').innerHTML='<span>Paso '+paso+'. '+estado()+'</span>';
+  }
+  function parar(){if(t){clearInterval(t);t=null;}$('play').textContent='▶ Reproducir';$('play').setAttribute('aria-pressed','false');}
+  $('S').addEventListener('click',()=>{S^=1;registrar();dibujar();});
+  $('R').addEventListener('click',()=>{R^=1;registrar();dibujar();});
+  $('ambas').addEventListener('click',()=>{const v=S&&R?0:1;S=R=v;registrar();dibujar();});
+  $('reset').addEventListener('click',()=>{parar();S=R=0;Q=0;Qn=1;paso=0;hist=[];registrar();dibujar();});
+  $('paso').addEventListener('click',()=>{parar();avanzar();});
+  $('play').addEventListener('click',()=>{if(t){parar();return;}$('play').textContent='⏸ Pausa';$('play').setAttribute('aria-pressed','true');t=setInterval(avanzar,450);});
+  registrar();dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-2"]');
+  const $=id=>raiz.querySelector('#a5l2-'+id);
+  const LUZ=['rojo','amarillo','verde'];
+  const PRE={
+    ok:[['rojo','rojo',1],['verde','rojo',2],['amarillo','rojo',3],['rojo','rojo',4],['rojo','verde',5],['rojo','amarillo',0]],
+    salto:[['rojo','rojo',1],['verde','rojo',2],['amarillo','rojo',4],['rojo','rojo',4],['rojo','verde',5],['rojo','amarillo',0]],
+    vv:[['rojo','rojo',1],['verde','verde',2],['amarillo','rojo',3],['rojo','rojo',4],['rojo','verde',5],['rojo','amarillo',0]],
+    corto:[['rojo','rojo',1],['verde','rojo',2],['amarillo','rojo',4],['rojo','rojo',4],['rojo','verde',5],['rojo','amarillo',1]]
+  };
+  const COD={bin:[0,1,2,3,4,5],gray:[0,1,3,2,6,7]};
+  let M=[],act=0,ciclo=0,t=null;
+  /* Controles de cada estado */
+  const cont=$('est');
+  for(let k=0;k<6;k++){const fs=document.createElement('fieldset');
+    const op=LUZ.map(l=>`<option>${l}</option>`).join('');
+    fs.innerHTML=`<legend>E${k}</legend>ns<select id="a5l2-ns${k}" aria-label="Luz norte-sur en E${k}">${op}</select>eo<select id="a5l2-eo${k}" aria-label="Luz este-oeste en E${k}">${op}</select>sigue<select id="a5l2-sg${k}" aria-label="Estado siguiente de E${k}">${[0,1,2,3,4,5].map(j=>`<option value="${j}">E${j}</option>`).join('')}</select>`;
+    cont.appendChild(fs);}
+  function leer(){M=[0,1,2,3,4,5].map(k=>[$('ns'+k).value,$('eo'+k).value,+$('sg'+k).value]);}
+  function escribir(p){p.forEach((e,k)=>{$('ns'+k).value=e[0];$('eo'+k).value=e[1];$('sg'+k).value=e[2];});leer();}
+  /* Minimización exacta de suma de productos con indiferentes (n ≤ 3 variables). */
+  function minimizar(n,unos,dcs){const N=1<<n,U=new Set(unos),D=new Set(dcs),ok=m=>U.has(m)||D.has(m);if(!unos.length)return null;
+    const cubos=[];for(let k=0;k<N;k++)for(let v=0;v<N;v++){if(v&k)continue;const cs=[];for(let s=0;s<N;s++)if((s&~k)===0)cs.push(v|s);if(cs.every(ok)&&cs.some(m=>U.has(m)))cubos.push({v,k,cs,set:new Set(cs)});}
+    const pr=cubos.filter(c=>!cubos.some(o=>o.cs.length>c.cs.length&&c.cs.every(m=>o.set.has(m))));
+    const lit=c=>n-[...c.k.toString(2)].filter(x=>x==='1').length;let mejor=null;
+    (function rama(f,e){const c=[e.length,e.reduce((s,x)=>s+lit(x),0)];if(mejor&&(c[0]>mejor.c[0]||(c[0]===mejor.c[0]&&c[1]>=mejor.c[1])))return;
+      if(!f.length){mejor={c,sel:e.slice()};return;}let cand=null;for(const m of f){const cs=pr.filter(p=>p.set.has(m));if(!cand||cs.length<cand.length)cand=cs;}
+      for(const p of cand)rama(f.filter(m=>!p.set.has(m)),e.concat([p]));})(unos,[]);return mejor.sel;}
+  const VN=['q2','q1','q0'];
+  function texto(sel){if(sel===null)return '0';if(sel.length===1&&sel[0].k===7)return '1';
+    return sel.map(c=>{let s='';for(let i=0;i<3;i++){const b=2-i;if(c.k>>b&1)continue;s+=VN[i]+((c.v>>b&1)?'':'′');}return s;}).join(' + ');}
+  function costo(sel,neg){if(!sel||(sel.length===1&&sel[0].k===7))return 0;let g=0;sel.forEach(c=>{let l=0;for(let i=0;i<3;i++){const b=2-i;if(c.k>>b&1)continue;l++;if(!(c.v>>b&1))neg.add(i);}if(l>1)g++;});return g+(sel.length>1?1:0);}
+  /* Estados alcanzables desde E0 y estados con dos verdes. */
+  function analizar(){const al=new Set([0]);let x=0;for(let i=0;i<12;i++){x=M[x][2];al.add(x);}
+    const vv=[...al].filter(k=>M[k][0]==='verde'&&M[k][1]==='verde');
+    const verdeAmarillo=[...al].filter(k=>(M[k][0]!=='rojo'&&M[k][1]!=='rojo'));
+    /* cambio inseguro: de una dirección no roja a la otra no roja sin pasar por rojo-rojo */
+    const salto=[...al].filter(k=>{const j=M[k][2];return M[k][0]!=='rojo'&&M[j][1]!=='rojo'||M[k][1]!=='rojo'&&M[j][0]!=='rojo';});
+    return {al,vv,verdeAmarillo,salto};}
+  function ecuaciones(){
+    const cod=$('cod').value;let s='',gates=0,ff;
+    const luces=[['nsR',0,'rojo'],['nsA',0,'amarillo'],['nsV',0,'verde'],['eoR',1,'rojo'],['eoA',1,'amarillo'],['eoV',1,'verde']];
+    if(cod==='hot'){ff=6;s+='Registro: 6 flip-flops, E0 a E5 (uno en 1)\n\nSiguiente estado:\n';
+      for(let i=0;i<6;i++){const de=[0,1,2,3,4,5].filter(k=>M[k][2]===i);s+=`  E${i}⁺ = ${de.length?de.map(k=>'E'+k).join(' + '):'0'}\n`;if(de.length>1)gates++;}
+      s+='\nLuces:\n';luces.forEach(([n,d,l])=>{const de=[0,1,2,3,4,5].filter(k=>M[k][d]===l);s+=`  ${n} = ${de.length?de.map(k=>'E'+k).join(' + '):'0'}\n`;if(de.length>1)gates++;});
+    }else{ff=3;const C=COD[cod],dcs=[0,1,2,3,4,5,6,7].filter(c=>!C.includes(c));const neg=new Set();
+      s+=`Registro: 3 flip-flops q2 q1 q0\nCódigos: ${C.map((c,k)=>'E'+k+'='+c.toString(2).padStart(3,'0')).join(' ')}\n\nSiguiente estado:\n`;
+      for(let b=2;b>=0;b--){const unos=[0,1,2,3,4,5].filter(k=>C[M[k][2]]>>b&1).map(k=>C[k]);const sel=minimizar(3,unos,dcs);s+=`  q${b}⁺ = ${texto(sel)}\n`;gates+=costo(sel,neg);}
+      s+='\nLuces:\n';luces.forEach(([n,d,l])=>{const unos=[0,1,2,3,4,5].filter(k=>M[k][d]===l).map(k=>C[k]);const sel=minimizar(3,unos,dcs);s+=`  ${n} = ${texto(sel)}\n`;gates+=costo(sel,neg);});
+      gates+=neg.size;}
+    s+=`\nTotal: ${ff} flip-flops y ${gates} compuertas`+(cod==='hot'?' OR':' (AND, OR y NOT)');
+    $('ec').textContent=s;return {ff,gates};
+  }
+  function dibujar(){
+    const an=analizar(),c=ecuaciones();
+    const cx=170,cy=190,R=130,P=[];for(let k=0;k<6;k++){const a=(-90+k*60)*Math.PI/180;P.push([cx+R*Math.cos(a),cy+R*Math.sin(a)]);}
+    let s=`<defs><marker id="a5l2-fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>`;
+    for(let k=0;k<6;k++){const j=M[k][2],[x1,y1]=P[k],[x2,y2]=P[j];
+      if(j===k){s+=`<path class="a5l2-fl" d="M${x1-10} ${y1-30}q10 -30 20 0" marker-end="url(#a5l2-fl)"/>`;continue;}
+      const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy*10,ny=ux*10;
+      s+=`<path class="a5l2-fl" d="M${x1+ux*40+nx} ${y1+uy*30+ny}L${x2-ux*42+nx} ${y2-uy*32+ny}" marker-end="url(#a5l2-fl)"/>`;}
+    const col={rojo:'a5l2-rojo',amarillo:'a5l2-amarillo',verde:'a5l2-verde'};
+    for(let k=0;k<6;k++){const [x,y]=P[k];const cls='a5l2-nodo'+(k===act?' act':'')+(an.al.has(k)?'':' inal')+(an.vv.includes(k)?' mal':'');
+      s+=`<rect x="${x-38}" y="${y-28}" width="76" height="56" rx="10" class="${cls}"/><text x="${x-28}" y="${y-8}" class="a5l2-t">E${k}</text>`;
+      s+=`<circle cx="${x-12}" cy="${y+12}" r="8" class="${col[M[k][0]]}"/><circle cx="${x+14}" cy="${y+12}" r="8" class="${col[M[k][1]]}"/>`;}
+    s+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" class="a5l2-m">izquierda: ns</text><text x="${cx}" y="${cy+12}" text-anchor="middle" class="a5l2-m">derecha: eo</text>`;
+    /* semáforos */
+    [['ns',0,380],['eo',1,450]].forEach(([n,d,x])=>{s+=`<rect x="${x}" y="80" width="44" height="130" rx="10" class="a5l2-poste"/>`;
+      LUZ.forEach((l,i)=>{s+=`<circle cx="${x+22}" cy="${104+i*40}" r="15" class="${M[act][d]===l?col[l]:'a5l2-off'}"/>`;});
+      s+=`<text x="${x+22}" y="234" text-anchor="middle" class="a5l2-t">${n}</text>`;});
+    s+=`<text x="415" y="262" text-anchor="middle" class="a5l2-m">ciclo ${ciclo}, estado E${act}</text>`;
+    $('svg').innerHTML=s;
+    const inal=[0,1,2,3,4,5].filter(k=>!an.al.has(k));let msg;
+    if(an.vv.length)msg='<b class="warn">Peligro:</b> en E'+an.vv.join(' y E')+' las dos direcciones están en verde, y ese estado es alcanzable. Un verificador de modelos lo encontraría en '+(()=>{let x=0,i=0;while(!an.vv.includes(x)&&i<12){x=M[x][2];i++;}return i;})()+' pasos.';
+    else if(an.salto.length)msg='<b class="warn">Cuidado:</b> no hay dos verdes, pero desde E'+an.salto.join(', E')+' una dirección pasa de amarillo o verde a que la otra abra sin un rojo-rojo en medio: los autos que cruzan en amarillo se encuentran con los que arrancan.';
+    else msg='La máquina es segura: ningún estado alcanzable tiene dos verdes y siempre hay un rojo-rojo entre una dirección y la otra.';
+    msg+=' '+(inal.length===1?'El estado E'+inal[0]+' queda inalcanzable (punteado): el circuito lo tiene, pero nunca llega a él.':inal.length?'Los estados E'+inal.join(', E')+' quedan inalcanzables (punteados): el circuito los tiene, pero nunca llega a ellos.':'Los 6 estados son alcanzables desde E0.');
+    msg+=' El circuito usa '+c.ff+' flip-flops y '+c.gates+' compuertas.';
+    $('out').innerHTML='<span>'+msg+'</span>';
+  }
+  function parar(){if(t){clearInterval(t);t=null;}$('play').textContent='▶ Reproducir';$('play').setAttribute('aria-pressed','false');}
+  function flanco(){act=M[act][2];ciclo++;dibujar();}
+  for(let k=0;k<6;k++)['ns','eo','sg'].forEach(p=>$(p+k).addEventListener('change',()=>{leer();dibujar();}));
+  $('pre').addEventListener('change',()=>{escribir(PRE[$('pre').value]);act=0;ciclo=0;dibujar();});
+  $('cod').addEventListener('change',dibujar);
+  $('ini').addEventListener('click',()=>{parar();act=0;ciclo=0;dibujar();});
+  $('paso').addEventListener('click',()=>{parar();flanco();});
+  $('play').addEventListener('click',()=>{if(t){parar();return;}$('play').textContent='⏸ Pausa';$('play').setAttribute('aria-pressed','true');t=setInterval(flanco,800);});
+  escribir(PRE.ok);dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="05-lab-3"]');
+  const $=id=>raiz.querySelector('#a5l3-'+id);
+  /* Modelo de juguete: cada celda con un 1 pierde carga como exp(-t·ln2/ret), donde ret es el tiempo en que cae
+     a la mitad (el umbral). ret se reduce a la mitad por cada 10 °C. Valores a 25 °C, en ms; la celda 5 es la más débil. */
+  const PATRON=[1,0,1,1,0,1,1,0,1,1,0,0,1,0,1,1];
+  const RET25=[38000,0,21000,52000,0,4480,30000,0,12500,64000,0,0,9000,0,45000,17000];
+  const INT=[16,32,64,128,256,512,1024,0];/* 0 = sin refresco */
+  const TMAX=3000,DT=10;
+  let t=0,V=[],perdido=[],ultimo=0,hist=[],tim=null;
+  const retT=k=>RET25[k]*Math.pow(2,-(+$('tc').value-25)/10);
+  function escribir(){t=0;ultimo=0;V=PATRON.map(b=>b?1:0);perdido=PATRON.map(()=>false);hist=[[0,1]];}
+  function debil(){let k=-1,m=Infinity;PATRON.forEach((b,i)=>{if(b&&!perdido[i]&&RET25[i]<m){m=RET25[i];k=i;}});return k;}
+  /* Avanza el tiempo de a 1 ms; en cada refresco el amplificador lee cada celda y reescribe lo que leyó. */
+  function avanzar(ms){const iv=INT[+$('rf').value];
+    for(let s=0;s<ms;s++){t++;V=V.map((v,k)=>v>0?v*Math.exp(-Math.LN2/retT(k)):0);
+      if(iv&&t-ultimo>=iv){ultimo=t;V=V.map((v,k)=>{if(!PATRON[k])return 0;if(v>=0.5)return 1;perdido[k]=true;return 0;});}
+      if(!iv){V.forEach((v,k)=>{if(PATRON[k]&&v<0.5&&!perdido[k])perdido[k]=true;});}
+      const d=debil();if(d>=0&&t%2===0)hist.push([t,V[d]]);}
+    if(hist.length>800)hist=hist.slice(-800);}
+  function dibujar(){
+    const iv=INT[+$('rf').value],T=+$('tc').value;
+    $('rfo').textContent=iv?iv+' ms':'sin refresco';$('tco').textContent=T+' °C';
+    let s='';const X0=64,W=40,H=150,Y0=190;
+    s+=`<text x="${X0}" y="22" class="a5l3-t">Una fila de 16 celdas: carga de cada capacitor</text>`;
+    PATRON.forEach((b,k)=>{const x=X0+k*W;s+=`<rect x="${x+6}" y="${Y0-H}" width="${W-12}" height="${H}" rx="4" class="${perdido[k]?'a5l3-perdido':'a5l3-cap'}"/>`;
+      const h=H*V[k];if(h>0.5)s+=`<rect x="${x+6}" y="${Y0-h}" width="${W-12}" height="${h}" rx="4" class="a5l3-q${V[k]<0.6?' baja':''}"/>`;
+      const leido=PATRON[k]&&!perdido[k]&&V[k]>=0.5?1:0;
+      s+=`<text x="${x+W/2}" y="${Y0+18}" text-anchor="middle" class="a5l3-m">${b}</text><text x="${x+W/2}" y="${Y0+36}" text-anchor="middle" class="a5l3-t ${leido!==b?'a5l3-w':''}">${leido}</text>`;});
+    s+=`<line x1="${X0}" x2="${X0+16*W}" y1="${Y0-H/2}" y2="${Y0-H/2}" class="a5l3-umbral"/><text x="${X0+16*W+6}" y="${Y0-H/2+4}" class="a5l3-m">umbral</text>`;
+    s+=`<text x="${X0-6}" y="${Y0+18}" text-anchor="end" class="a5l3-m">escrito</text><text x="${X0-6}" y="${Y0+36}" text-anchor="end" class="a5l3-m">leído</text>`;
+    /* gráfica de la celda más débil */
+    const gx=X0,gy=400,gw=16*W,gh=120,ven=Math.max(200,Math.min(TMAX,t));const t0=Math.max(0,t-ven);
+    s+=`<text x="${gx}" y="${gy-gh-14}" class="a5l3-t">La celda más débil que queda: carga en el tiempo</text>`;
+    s+=`<line x1="${gx}" x2="${gx+gw}" y1="${gy}" y2="${gy}" class="a5l3-ej"/><line x1="${gx}" x2="${gx+gw}" y1="${gy-gh/2}" y2="${gy-gh/2}" class="a5l3-umbral"/><line x1="${gx}" x2="${gx+gw}" y1="${gy-gh}" y2="${gy-gh}" class="a5l3-rej"/>`;
+    const pts=hist.filter(p=>p[0]>=t0).map(p=>`${(gx+(p[0]-t0)/ven*gw).toFixed(1)},${(gy-p[1]*gh).toFixed(1)}`).join(' ');
+    if(pts)s+=`<polyline points="${pts}" class="a5l3-curva"/>`;
+    s+=`<text x="${gx}" y="${gy+16}" class="a5l3-m">${t0} ms</text><text x="${gx+gw}" y="${gy+16}" text-anchor="end" class="a5l3-m">${t} ms</text>`;
+    $('svg').innerHTML=s;
+    const d=debil(),np=perdido.filter(x=>x).length,unos=PATRON.filter(x=>x).length;
+    const ret=Math.round(RET25[5]*Math.pow(2,-(T-25)/10));
+    const carga=iv?(350*8192/(iv*1e6)*100):0;
+    let msg='t = '+t+' ms a '+T+' °C. '+(np?'<b class="warn">Se perdieron '+np+' de los '+unos+' unos</b>: el amplificador los leyó como 0 y el refresco reescribió un 0. ':'No se perdió ningún bit. ')+
+      'En este modelo, la celda más débil baja al umbral en '+ret+' ms a esta temperatura'+(iv?(iv<ret?', y el refresco cada '+iv+' ms llega antes: se salva.':', pero el refresco llega cada '+iv+' ms: demasiado tarde.'):', y sin refresco nada la salva.')+
+      (iv?' Refrescar cada '+iv+' ms le quita a la memoria alrededor de un '+carga.toFixed(1).replace('.',',')+' % del tiempo (con 8.192 comandos de unos 350 ns por ciclo de refresco).':'');
+    $('out').innerHTML='<span>'+msg+'</span>';
+  }
+  function parar(){if(tim){clearInterval(tim);tim=null;}$('play').textContent='▶ Reproducir';$('play').setAttribute('aria-pressed','false');}
+  let vueltas=0;
+  $('play').addEventListener('click',()=>{if(tim){parar();return;}$('play').textContent='⏸ Pausa';$('play').setAttribute('aria-pressed','true');vueltas=0;
+    tim=setInterval(()=>{vueltas++;if(t>=TMAX||vueltas>2000){parar();return;}avanzar(DT);dibujar();},60);});
+  $('paso').addEventListener('click',()=>{parar();avanzar(DT);dibujar();});
+  $('ini').addEventListener('click',()=>{parar();escribir();dibujar();});
+  $('rf').addEventListener('input',dibujar);$('tc').addEventListener('input',dibujar);
+  escribir();dibujar();
+})();
+</script>
+</body>
+</html>

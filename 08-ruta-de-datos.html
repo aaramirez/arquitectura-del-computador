@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ruta de datos · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="ruta-de-datos">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 08 DE 14</span><h1>La ruta de datos y la unidad de control</h1><p class="lede">El computador del curso ya tiene unidad aritmético-lógica (ALU), registros, memoria y un idioma, RV32I. Falta conectarlos para que una instrucción se ejecute sola. Este capítulo arma la ruta de datos de un ciclo y la unidad de control que la gobierna, ejecuta con ellas las 33 instrucciones del programa de la lista y mide cuánto tarda con la ecuación de hierro del rendimiento. Al final queda claro por qué un procesador que hace todo en un ciclo es lento.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El ciclo de instrucción: buscar, decodificar, ejecutar, acceder a memoria y escribir</h2><div class="prose"><p>El computador del curso tiene todas sus piezas sobre la mesa. La ALU (<i>arithmetic logic unit</i>, unidad aritmético-lógica) del <a href="04-circuitos-combinacionales.html">capítulo 4</a> suma, resta y compara. Los registros y la memoria del <a href="05-circuitos-secuenciales.html">capítulo 5</a> recuerdan, al ritmo de un reloj. Y el <a href="06-conjunto-de-instrucciones.html">capítulo 6</a> le dio un idioma, RV32I (la base de enteros de RISC-V), con el programa que suma la lista escrito en ocho instrucciones. Lo que falta es el cableado: qué se conecta con qué para que una instrucción guardada en memoria se ejecute sin que nadie intervenga.</p></div><div class="analogia"><b>Imagínalo así</b><p>Piensa en una cocina con una sola cocinera y un recetario. Para cada paso, la cocinera lee la línea que marca el señalador, entiende qué le piden («batir dos huevos»), saca los ingredientes del estante, hace la operación, a veces va a la despensa a buscar o guardar algo, deja el resultado en su lugar y mueve el señalador a la línea siguiente. El procesador hace exactamente eso, millones de veces por segundo, con instrucciones en lugar de recetas.</p></div><div class="prose"><p>Esa rutina tiene nombre: el <b>ciclo de instrucción</b> (<i>instruction cycle</i>), también llamado ciclo de búsqueda y ejecución (<i>fetch-execute cycle</i>). En el computador del curso tiene cinco pasos, y cada uno tiene su sigla en inglés, que se usa en todos los libros:</p><ol class="steps"><li><span><b>Buscar</b> (<i>instruction fetch</i>, IF): el <b>contador de programa</b> (<i>program counter</i>, PC), el registro que guarda la dirección de la instrucción actual, entrega esa dirección a la memoria, y la memoria devuelve los 32 bits de la instrucción.</span></li><li><span><b>Decodificar</b> (<i>instruction decode</i>, ID): la <b>unidad de control</b> (<i>control unit</i>) mira el código de operación y decide qué tiene que pasar; al mismo tiempo se leen los registros que la instrucción nombra.</span></li><li><span><b>Ejecutar</b> (<i>execute</i>, EX): la ALU hace la cuenta: una suma, una resta, una comparación o el cálculo de una dirección.</span></li><li><span><b>Acceder a memoria</b> (<i>memory access</i>, MEM): las cargas leen un dato de la memoria y los almacenamientos lo escriben. Las demás instrucciones no hacen nada aquí.</span></li><li><span><b>Escribir</b> (<i>write back</i>, WB): el resultado se guarda en el registro de destino.</span></li></ol><p>Y, mientras tanto, el PC se prepara para la siguiente instrucción: avanza 4 bytes o, si la instrucción es un salto, toma la dirección de destino.</p></div><figure class="fig fig-flujo" id="08-diagrama-1"><div class="lienzo"><svg viewBox="0 0 780 470" style="min-width:640px" role="img" aria-label="Diagrama de flujo del ciclo de instrucción de lw t0, 0(a0) en el computador del curso. Seis participantes: el PC, la memoria de instrucciones, la unidad de control, el banco de registros, la ALU y la memoria de datos. Uno: el PC entrega la dirección 0x08. Dos: la memoria devuelve la instrucción 00052283, una carga. Tres: la unidad de control pide leer el registro a0. Cuatro: el banco entrega 0x100 a la ALU, y la unidad de control le da el inmediato 0 y la operación suma. Cinco: la ALU calcula la dirección 0x100. Seis: la memoria de datos devuelve el 3. Siete: el banco guarda 3 en t0. Ocho: el PC pasa a 0x0C. A la derecha, las cinco fases: buscar, decodificar, ejecutar, memoria y escribir." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m081-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker><marker id="m081-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="m081-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="m081-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker></defs>
+<rect x="5.0" y="18.0" width="100.0" height="34.0" rx="6" class="caja"/>
+<text x="55.0" y="39.0" class="t t-s t-b" text-anchor="middle">PC</text>
+<path d="M55 52 L55 452" class="vida"/>
+<rect x="115.0" y="18.0" width="100.0" height="34.0" rx="6" class="caja"/>
+<text x="165.0" y="39.0" class="t t-s t-b" text-anchor="middle">Memoria de instr.</text>
+<path d="M165 52 L165 452" class="vida"/>
+<rect x="225.0" y="18.0" width="100.0" height="34.0" rx="6" class="caja"/>
+<text x="275.0" y="39.0" class="t t-s t-b" text-anchor="middle">Unidad de control</text>
+<path d="M275 52 L275 452" class="vida"/>
+<rect x="335.0" y="18.0" width="100.0" height="34.0" rx="6" class="caja"/>
+<text x="385.0" y="39.0" class="t t-s t-b" text-anchor="middle">Banco de registros</text>
+<path d="M385 52 L385 452" class="vida"/>
+<rect x="445.0" y="18.0" width="100.0" height="34.0" rx="6" class="caja"/>
+<text x="495.0" y="39.0" class="t t-s t-b" text-anchor="middle">ALU</text>
+<path d="M495 52 L495 452" class="vida"/>
+<rect x="555.0" y="18.0" width="100.0" height="34.0" rx="6" class="caja"/>
+<text x="605.0" y="39.0" class="t t-s t-b" text-anchor="middle">Memoria de datos</text>
+<path d="M605 52 L605 452" class="vida"/>
+<rect x="676.0" y="66.0" width="96.0" height="80.0" rx="6" class="c-red"/>
+<text x="724.0" y="104.0" class="t t-s t-b k-red" text-anchor="middle">IF</text>
+<text x="724.0" y="118.0" class="t t-xs k-red" text-anchor="middle">buscar</text>
+<rect x="676.0" y="150.0" width="96.0" height="96.0" rx="6" class="c-tra"/>
+<text x="724.0" y="196.0" class="t t-s t-b k-tra" text-anchor="middle">ID</text>
+<text x="724.0" y="210.0" class="t t-xs k-tra" text-anchor="middle">decodificar</text>
+<rect x="676.0" y="250.0" width="96.0" height="50.0" rx="6" class="c-fis"/>
+<text x="724.0" y="273.0" class="t t-s t-b k-fis" text-anchor="middle">EX</text>
+<text x="724.0" y="287.0" class="t t-xs k-fis" text-anchor="middle">ejecutar</text>
+<rect x="676.0" y="304.0" width="96.0" height="46.0" rx="6" class="c-enl"/>
+<text x="724.0" y="325.0" class="t t-s t-b k-enl" text-anchor="middle">MEM</text>
+<text x="724.0" y="339.0" class="t t-xs k-enl" text-anchor="middle">memoria</text>
+<rect x="676.0" y="354.0" width="96.0" height="92.0" rx="6" class="c-apl"/>
+<text x="724.0" y="398.0" class="t t-s t-b k-apl" text-anchor="middle">WB</text>
+<text x="724.0" y="412.0" class="t t-xs k-apl" text-anchor="middle">escribir</text>
+<path d="M58 92 L162 92" class="ln s-red" marker-end="url(#m081-red)" style="stroke-width:1.8"/>
+<text x="110.0" y="86.0" class="t t-s k-red" text-anchor="middle">① dirección 0x08</text>
+<path d="M168 128 L272 128" class="ln s-red" marker-end="url(#m081-red)" style="stroke-width:1.8"/>
+<text x="220.0" y="122.0" class="t t-s k-red" text-anchor="middle">② 00052283: es lw</text>
+<path d="M278 172 L382 172" class="ln s-tra" marker-end="url(#m081-tra)" style="stroke-width:1.8"/>
+<text x="330.0" y="166.0" class="t t-s k-tra" text-anchor="middle">③ leer rs1 = a0</text>
+<path d="M388 206 L492 206" class="ln s-tra" marker-end="url(#m081-tra)" style="stroke-width:1.8"/>
+<text x="440.0" y="200.0" class="t t-s k-tra" text-anchor="middle">④ a0 = 0x100</text>
+<path d="M278 236 L492 236" class="ln s-tra" marker-end="url(#m081-tra)" style="stroke-width:1.8"/>
+<text x="385.0" y="230.0" class="t t-s k-tra" text-anchor="middle"> inmediato 0 · operación suma (0010)</text>
+<path d="M498 282 L602 282" class="ln s-fis" marker-end="url(#m081-fis)" style="stroke-width:1.8"/>
+<text x="550.0" y="276.0" class="t t-s k-fis" text-anchor="middle">⑤ dirección 0x100 + 0 = 0x100</text>
+<path d="M602 330 L388 330" class="ln s-enl" marker-end="url(#m081-enl)" style="stroke-width:1.8"/>
+<text x="495.0" y="324.0" class="t t-s k-enl" text-anchor="middle">⑥ dato leído: 3</text>
+<rect x="377.0" y="368.0" width="16.0" height="22.0" rx="4" class="c-apl"/>
+<text x="399.0" y="384.0" class="t t-s k-apl" text-anchor="start">⑦ t0 ← 3</text>
+<rect x="47.0" y="408.0" width="16.0" height="22.0" rx="4" class="c-apl"/>
+<text x="69.0" y="424.0" class="t t-s k-apl" text-anchor="start">⑧ PC ← 0x08 + 4 = 0x0C (al terminar el ciclo)</text>
+</svg></div><figcaption><b>El ciclo de instrucción de <code>lw t0, 0(a0)</code>, paso a paso.</b> Seis participantes, de izquierda a derecha: el PC, la memoria de instrucciones, la unidad de control, el banco de registros, la ALU y la memoria de datos. El tiempo corre hacia abajo y cada flecha lleva su color de fase, con la fase a la derecha. ① El PC entrega la dirección <code>0x08</code>. ② La memoria devuelve <code>00052283</code>, una carga. ③ La unidad de control pide leer <code>a0</code>. ④ El banco entrega <code>0x100</code> a la ALU, y la unidad de control le pasa el inmediato 0 y la operación suma. ⑤ La ALU calcula la dirección <code>0x100</code>. ⑥ La memoria de datos devuelve el primer número de la lista, 3. ⑦ El banco guarda 3 en <code>t0</code>. ⑧ Al terminar el ciclo, el PC pasa a <code>0x0C</code>.</figcaption></figure><div class="prose"><p>La carga es la instrucción que más trabaja: usa los cinco pasos. Una suma como <code>add a2, a2, t0</code> no toca la memoria de datos, un <code>beq</code> no escribe ningún registro y <code>ebreak</code> solo se busca y se decodifica. Esa diferencia, que parece un detalle, es la que decide la velocidad del procesador en la última parte del capítulo.</p></div></section>
+<section><h2>La ruta de datos de un ciclo: contador de programa, memoria, banco de registros y ALU</h2><div class="prose"><p>La <b>ruta de datos</b> (<i>datapath</i>) es el conjunto de piezas por donde viajan los datos de una instrucción: registros, memorias, la ALU, sumadores y los cables que los unen. El primer diseño del computador del curso es el más simple que existe: un <b>procesador de un ciclo</b> (<i>single-cycle processor</i>), que ejecuta cada instrucción completa, de la búsqueda a la escritura, dentro de un solo ciclo de reloj. En el flanco del reloj se actualizan el PC y el registro de destino, y durante el ciclo la señal atraviesa todo el circuito, como el agua que baja por una cascada.</p><p>Las piezas son siete, y todas salieron de capítulos anteriores:</p><ul><li><b>El PC</b>, un registro de 32 bits (<a href="05-circuitos-secuenciales.html">capítulo 5</a>).</li><li><b>La memoria de instrucciones</b> (<i>instruction memory</i>): recibe una dirección y devuelve una instrucción.</li><li><b>El banco de registros</b> (<i>register file</i>): los 32 registros de RV32I con <b>dos puertos de lectura</b>, para leer <code>rs1</code> y <code>rs2</code> a la vez, y <b>un puerto de escritura</b>, para <code>rd</code>. Con <code>x0</code> cableado a cero.</li><li><b>El generador de inmediatos</b> (<i>immediate generator</i>): junta los bits del inmediato, que cada formato reparte en lugares distintos, y les extiende el signo hasta 32 bits.</li><li><b>La ALU del curso</b>, con sus cuatro líneas de control: 0010 suma, 0110 resta, 0000 AND, 0001 OR, 0111 menor que y 1100 NOR, y la bandera cero.</li><li><b>La memoria de datos</b> (<i>data memory</i>), separada de la de instrucciones. En un solo ciclo no se puede leer una instrucción y un dato de la misma memoria a la vez, así que el diseño usa dos.</li><li><b>Dos sumadores</b> aparte de la ALU: uno calcula PC + 4 y el otro PC + inmediato, el destino de los saltos.</li></ul><p>Entre las piezas hay <b>multiplexores</b> (<i>multiplexers</i>), los selectores del capítulo 4, que eligen de dónde sale cada dato. Hay tres, y cada uno tiene su señal: <b>ALUSrc</b> elige si el segundo operando de la ALU es un registro o el inmediato; <b>ResultSrc</b> elige qué se escribe en el registro de destino (el resultado de la ALU, el dato leído de memoria o PC + 4), y <b>PCSrc</b> elige si el próximo PC es PC + 4 o el destino del salto.</p></div><figure class="fig fig-esquema" id="08-diagrama-2"><div class="lienzo"><svg viewBox="0 0 820 480" style="min-width:700px" role="img" aria-label="La ruta de datos de un ciclo del computador del curso, de izquierda a derecha sobre cinco franjas: buscar, decodificar, ejecutar, memoria y escribir. El PC entrega la dirección a la memoria de instrucciones y a un sumador que calcula PC + 4. La instrucción se reparte: el código de operación va a la unidad de control; rs1, rs2 y rd van al banco de registros, y los bits del inmediato al generador de inmediatos. Los dos datos leídos entran a la ALU, el segundo a través del multiplexor ALUSrc, que puede elegir el inmediato. El resultado de la ALU va a la memoria de datos como dirección o directo al multiplexor de resultado, que elige entre la ALU, el dato leído de la memoria y PC + 4, y lo devuelve al banco de registros. Un segundo sumador calcula PC más el inmediato, el destino de los saltos; la bandera cero de la ALU y las señales Branch y Jump deciden, con PCSrc, si el próximo PC es PC + 4 o el destino. Las líneas punteadas son las ocho señales de la unidad de control." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m082-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="m082-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker></defs>
+<rect x="0.0" y="4.0" width="205.0" height="472.0" rx="0" class="c-red" style="stroke:none;opacity:.13"/>
+<text x="102.5" y="20.0" class="t t-xs t-b k-red" text-anchor="middle">IF · buscar</text>
+<rect x="205.0" y="4.0" width="215.0" height="472.0" rx="0" class="c-tra" style="stroke:none;opacity:.13"/>
+<text x="312.5" y="20.0" class="t t-xs t-b k-tra" text-anchor="middle">ID · decodificar</text>
+<rect x="420.0" y="4.0" width="160.0" height="472.0" rx="0" class="c-fis" style="stroke:none;opacity:.13"/>
+<text x="500.0" y="20.0" class="t t-xs t-b k-fis" text-anchor="middle">EX · ejecutar</text>
+<rect x="580.0" y="4.0" width="135.0" height="472.0" rx="0" class="c-enl" style="stroke:none;opacity:.13"/>
+<text x="647.5" y="20.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM · memoria</text>
+<rect x="715.0" y="4.0" width="105.0" height="472.0" rx="0" class="c-apl" style="stroke:none;opacity:.13"/>
+<text x="767.5" y="20.0" class="t t-xs t-b k-apl" text-anchor="middle">WB · escribir</text>
+<path d="M150 95 L165 95 L165 52 L12 52 L12 250 L20 250" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M165 52 L732 52 L732 296 L742 296" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M505 130 L520 130 L520 44 L4 44 L4 276 L20 276" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M36 263 L50 263" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M84 263 L110 263" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M94 263 L94 80 L110 80" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M94 168 L440 168 L440 111 L455 111" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M196 263 L222 263" class="ln"/>
+<path d="M222 128 L222 390" class="ln"/>
+<path d="M222 128 L252 128" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M222 225 L262 225" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M222 250 L262 250" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M222 275 L262 275" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M222 385 L268 385" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M222 390 L222 432 L440 432 L440 372 L460 372" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M380 236 L470 236" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M380 291 L424 291" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M396 291 L396 345 L585 345 L585 305 L600 305" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M372 385 L410 385 L410 311 L424 311" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M410 311 L410 150 L455 150" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M440 301 L470 301" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M530 280 L560 280 L560 250 L600 250" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M560 280 L560 410 L718 410 L718 274 L742 274" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M530 250 L548 250 L548 140 L600 140" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M696 250 L742 250" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M760 273 L790 273 L790 452 L246 452 L246 322 L262 322" class="ln" marker-end="url(#m082-muted)"/>
+<path d="M628 132 L645 132" class="ln" marker-end="url(#m082-muted)"/>
+<g><rect x="20" y="236" width="16" height="54" rx="8" class="caja"/><text x="28" y="254" class="t t-xs" text-anchor="middle">0</text><text x="28" y="280" class="t t-xs" text-anchor="middle">1</text></g>
+<g><rect x="50" y="233" width="34" height="60" rx="5" class="c-red"/><text x="67" y="268" class="t t-b" text-anchor="middle">PC</text></g>
+<g><path d="M110 70 L150 82 L150 108 L110 120 L110 101 L118 95 L110 89 Z" class="caja"/><text x="133" y="99" class="t t-b" text-anchor="middle">+</text></g>
+<text x="103.0" y="114.0" class="t t-s t-mono" text-anchor="end">4</text>
+<path d="M104 110 L110 110" class="ln"/>
+<g><rect x="110" y="215" width="86" height="110" rx="6" class="caja"/><text x="153" y="262" class="t t-s t-b" text-anchor="middle">Memoria de</text><text x="153" y="276" class="t t-s t-b" text-anchor="middle">instrucciones</text></g>
+<g><ellipse cx="320" cy="128" rx="68" ry="26" class="c-tra"/><text x="320" y="125" class="t t-s t-b" text-anchor="middle">Unidad de</text><text x="320" y="139" class="t t-s t-b" text-anchor="middle">control</text></g>
+<g><rect x="262" y="205" width="118" height="135" rx="6" class="caja"/><text x="268" y="229" class="t t-xs" text-anchor="start">rs1</text><text x="268" y="254" class="t t-xs" text-anchor="start">rs2</text><text x="268" y="279" class="t t-xs" text-anchor="start">rd</text><text x="268" y="326" class="t t-xs" text-anchor="start">dato</text><text x="374" y="240" class="t t-xs" text-anchor="end">dato 1</text><text x="374" y="295" class="t t-xs" text-anchor="end">dato 2</text><text x="324" y="262" class="t t-s t-b" text-anchor="middle">Banco de</text><text x="324" y="276" class="t t-s t-b" text-anchor="middle">registros</text></g>
+<g><rect x="268" y="368" width="104" height="34" rx="6" class="caja"/><text x="320" y="389" class="t t-s t-b" text-anchor="middle">Inmediatos</text></g>
+<g><rect x="424" y="280" width="16" height="42" rx="8" class="caja"/><text x="432" y="295" class="t t-xs" text-anchor="middle">0</text><text x="432" y="315" class="t t-xs" text-anchor="middle">1</text></g>
+<g><path d="M470 210 L530 240 L530 300 L470 330 L470 282 L480 270 L470 258 Z" class="c-fis"/><text x="507" y="274" class="t t-b" text-anchor="middle">ALU</text></g>
+<text x="526.0" y="246.0" class="t t-xs" text-anchor="end">cero</text>
+<g><ellipse cx="500" cy="370" rx="40" ry="15" class="caja"/><text x="500" y="374" class="t t-xs" text-anchor="middle">control ALU</text></g>
+<g><path d="M455 100 L505 115 L505 145 L455 160 L455 138 L463 130 L455 122 Z" class="caja"/><text x="485" y="134" class="t t-b" text-anchor="middle">+</text></g>
+<text x="480.0" y="94.0" class="t t-xs" text-anchor="middle">PC + inmediato</text>
+<g><path d="M600 118 L614 118 A14 14 0 0 1 614 146 L600 146 Z" class="caja"/><text x="611" y="136" class="t t-xs" text-anchor="middle">Y</text></g>
+<g><path d="M642 104 Q656 104 670 122 Q656 140 642 140 Q650 122 642 104 Z" class="caja"/><text x="654" y="126" class="t t-xs" text-anchor="middle">O</text></g>
+<g><rect x="600" y="215" width="96" height="115" rx="6" class="caja"/><text x="648" y="268" class="t t-s t-b" text-anchor="middle">Memoria</text><text x="648" y="282" class="t t-s t-b" text-anchor="middle">de datos</text><text x="605" y="244" class="t t-xs" text-anchor="start">dir.</text><text x="691" y="244" class="t t-xs" text-anchor="end">leído</text><text x="605" y="299" class="t t-xs" text-anchor="start">escribir</text></g>
+<g><rect x="742" y="236" width="18" height="72" rx="8" class="caja"/><text x="751" y="254" class="t t-xs" text-anchor="middle">01</text><text x="751" y="278" class="t t-xs" text-anchor="middle">00</text><text x="751" y="300" class="t t-xs" text-anchor="middle">10</text></g>
+<path d="M321 186 L321 205" class="ln ln-d s-tra"/>
+<text x="321.0" y="182.0" class="t t-xs k-tra" text-anchor="middle">RegWrite</text>
+<path d="M432 262 L432 280" class="ln ln-d s-tra"/>
+<text x="432.0" y="257.0" class="t t-xs k-tra" text-anchor="middle">ALUSrc</text>
+<path d="M500 402 L500 386" class="ln ln-d s-tra"/>
+<text x="500.0" y="414.0" class="t t-xs k-tra" text-anchor="middle">ALUOp</text>
+<path d="M628 352 L628 330" class="ln ln-d s-tra"/>
+<text x="628.0" y="364.0" class="t t-xs k-tra" text-anchor="middle">MemWrite</text>
+<path d="M668 352 L668 330" class="ln ln-d s-tra"/>
+<text x="668.0" y="378.0" class="t t-xs k-tra" text-anchor="middle">MemRead</text>
+<path d="M751 214 L751 236" class="ln ln-d s-tra"/>
+<text x="751.0" y="208.0" class="t t-xs k-tra" text-anchor="middle">ResultSrc</text>
+<path d="M586 124 L600 124" class="ln ln-d s-tra"/>
+<text x="584.0" y="128.0" class="t t-xs k-tra" text-anchor="end">Branch</text>
+<path d="M630 112 L646 112" class="ln ln-d s-tra"/>
+<text x="628.0" y="116.0" class="t t-xs k-tra" text-anchor="end">Jump</text>
+<path d="M500 355 L500 318" class="ln ln-d s-tra" marker-end="url(#m082-tra)"/>
+<path d="M668 122 L690 122 L690 36 L28 36 L28 236" class="ln ln-d s-tra" marker-end="url(#m082-tra)"/>
+<text x="686.0" y="31.0" class="t t-xs k-tra" text-anchor="end">PCSrc</text>
+<text x="360.0" y="426.0" class="t t-xs t-m" text-anchor="middle">funct3 y funct7</text>
+<text x="12.0" y="470.0" class="t t-xs t-m" text-anchor="start">Líneas punteadas: señales de la unidad de control; cada nombre está donde llega.</text>
+</svg></div><figcaption><b>La ruta de datos de un ciclo del computador del curso.</b> Las cinco franjas de fondo son las cinco fases: buscar, decodificar, ejecutar, memoria y escribir. De izquierda a derecha: el PC con su multiplexor y el sumador de PC + 4; la memoria de instrucciones, cuya salida se reparte entre la unidad de control (el código de operación), el banco de registros (<code>rs1</code>, <code>rs2</code>, <code>rd</code>) y el generador de inmediatos; la ALU, con el multiplexor ALUSrc en su segunda entrada; la memoria de datos; y el multiplexor de resultado, que devuelve el dato al banco por la línea de abajo. Arriba, el sumador del salto, PC + inmediato, y las compuertas Y y O que, con la bandera cero, Branch y Jump, deciden PCSrc. Las líneas punteadas son las señales de la unidad de control, rotuladas donde llegan.</figcaption></figure><div class="prose"><p>Para leer la figura conviene seguir una instrucción. <code>add a2, a2, t0</code> sale de la memoria de instrucciones; sus campos <code>rs1</code> y <code>rs2</code> leen <code>a2</code> y <code>t0</code>; ALUSrc deja pasar el registro; la ALU suma; ResultSrc elige la ALU, y el resultado vuelve por la línea de abajo al puerto de escritura, a <code>a2</code>. <code>addi a0, a0, 4</code> hace el mismo camino, pero ALUSrc elige el inmediato 4. <code>lw</code> usa la ALU para calcular la dirección y ResultSrc elige el dato de la memoria. <code>beq</code> resta los dos registros y mira la bandera cero. <code>jal</code>, al que el ensamblador llama <code>j</code> cuando el destino es <code>x0</code>, suma PC + inmediato para saltar y escribe PC + 4 en <code>rd</code>: es la dirección de retorno de las llamadas a funciones del <a href="07-funciones-y-pila.html">capítulo 7</a>.</p><p>Fíjate en que la escritura en el banco de registros ocurre en el flanco del reloj, al final del ciclo. Durante el ciclo, el banco entrega los valores viejos; por eso <code>add a2, a2, t0</code> puede leer y escribir <code>a2</code> en la misma instrucción sin confundirse.</p></div></section>
+<section><h2>La unidad de control: de la instrucción a las señales</h2><div class="prose"><p>Las piezas solas no saben qué hacer. Alguien tiene que decirle a cada multiplexor qué elegir, a la memoria si debe leer o escribir y a la ALU qué operación hacer. Ese alguien es la unidad de control, y su trabajo se puede describir en una frase: recibe los 7 bits del <b>código de operación</b> (<i>opcode</i>) y produce las <b>señales de control</b> (<i>control signals</i>), un puñado de bits que mueven todo lo demás.</p><p>En el computador del curso son ocho:</p><ul><li><b>RegWrite</b>: 1 si la instrucción escribe un registro.</li><li><b>ALUSrc</b>: 0 para usar el segundo registro, 1 para usar el inmediato.</li><li><b>ALUOp</b> (2 bits): qué clase de cuenta toca. 00 es sumar, para calcular direcciones; 01 es restar, para comparar; 10 es «mira el campo <code>funct3</code> y, solo si la instrucción es de formato R, también <code>funct7</code>», para las aritméticas.</li><li><b>MemRead</b> y <b>MemWrite</b>: si la memoria de datos lee o escribe.</li><li><b>ResultSrc</b> (2 bits): 00 para escribir el resultado de la ALU, 01 para el dato de memoria, 10 para PC + 4.</li><li><b>Branch</b> y <b>Jump</b>: si la instrucción es un salto condicional o incondicional.</li></ul><p>Una segunda unidad pequeña, el <b>control de la ALU</b> (<i>ALU control</i>), traduce ALUOp y los campos <code>funct</code> a las cuatro líneas de la ALU del curso. Es la división en dos niveles que usan Patterson y Hennessy en su libro: la unidad principal no necesita saber de sumas y restas, solo de clases de instrucción.</p><p>Ojo con un detalle: <code>funct7</code> solo existe en el formato R. En el formato I, los bits 31 a 25 son la parte alta del inmediato, así que el control de la ALU mira también el bit 5 del código de operación, que vale 1 en las de formato R (<code>add</code> es <code>0110011</code>) y 0 en las de formato I (<code>addi</code> es <code>0010011</code>). Con ALUOp = 10 y <code>funct3</code> = 000, resta solo si ese bit 5 vale 1 y el bit 30 también (<code>sub</code>); en otro caso, suma. Sin esa precaución, <code>addi a1, a1, -1</code> (<code>FFF58593</code>) restaría: su inmediato −1 son doce unos, y el bit 30 vale 1. Para restar una constante, RISC-V no tiene una «resta con inmediato»: suma la constante negativa.</p></div><figure class="fig fig-comparacion" id="08-diagrama-3"><div class="lienzo"><svg viewBox="0 0 780 362" style="min-width:640px" role="img" aria-label="Tabla de verdad de la unidad de control para las seis instrucciones del programa de la lista. Para cada código de operación, los valores de RegWrite, ALUSrc, ALUOp, la operación de la ALU, MemRead, MemWrite, ResultSrc, Branch y Jump. addi y add escriben un registro con el resultado de la ALU y llevan ALUOp 10: el control de la ALU mira funct3 y, solo en add, que es de formato R, también funct7; en addi esos bits son del inmediato, y en addi a1, a1, -1 el bit 30 vale 1 pero no se mira, así que la ALU suma; lw usa la ALU para sumar la dirección y escribe el dato leído; beq resta para comparar y activa Branch; jal activa Jump y escribe PC + 4; ebreak no activa nada y detiene el procesador." xmlns="http://www.w3.org/2000/svg">
+
+<text x="14.0" y="20.0" class="t t-xs t-b t-m" text-anchor="start">LA UNIDAD DE CONTROL ES UNA TABLA: DEL CÓDIGO DE OPERACIÓN A LAS SEÑALES</text>
+<rect x="8.0" y="30.0" width="764.0" height="28.0" rx="4" class="c-tra" style="opacity:.55"/>
+<text x="14.0" y="49.0" class="t t-s t-b" text-anchor="start">instrucción</text>
+<text x="82.0" y="49.0" class="t t-s t-b" text-anchor="start">opcode</text>
+<text x="162.0" y="49.0" class="t t-s t-b" text-anchor="start">RegWrite</text>
+<text x="230.0" y="49.0" class="t t-s t-b" text-anchor="start">ALUSrc</text>
+<text x="290.0" y="49.0" class="t t-s t-b" text-anchor="start">ALUOp</text>
+<text x="346.0" y="49.0" class="t t-s t-b" text-anchor="start">ALU</text>
+<text x="440.0" y="49.0" class="t t-s t-b" text-anchor="start">MemRead</text>
+<text x="510.0" y="49.0" class="t t-s t-b" text-anchor="start">MemWrite</text>
+<text x="584.0" y="49.0" class="t t-s t-b" text-anchor="start">ResultSrc</text>
+<text x="660.0" y="49.0" class="t t-s t-b" text-anchor="start">Branch</text>
+<text x="722.0" y="49.0" class="t t-s t-b" text-anchor="start">Jump</text>
+<path d="M8 92 L772 92" class="ln" style="stroke:var(--line)"/>
+<text x="14.0" y="82.0" class="t t-b t-mono" text-anchor="start">addi</text>
+<text x="82.0" y="82.0" class="t t-s t-mono t-m" text-anchor="start">0010011</text>
+<rect x="158.0" y="69.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="162.0" y="82.0" class="t t-s t-mono" text-anchor="start">1</text>
+<rect x="226.0" y="69.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="230.0" y="82.0" class="t t-s t-mono" text-anchor="start">1</text>
+<rect x="286.0" y="69.0" width="23.0" height="18.0" rx="4" class="c-red"/>
+<text x="290.0" y="82.0" class="t t-s t-mono" text-anchor="start">10</text>
+<rect x="342.0" y="69.0" width="72.0" height="18.0" rx="4" class="c-red"/>
+<text x="346.0" y="82.0" class="t t-s t-mono" text-anchor="start">0010 suma</text>
+<text x="440.0" y="82.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="510.0" y="82.0" class="t t-s t-mono" text-anchor="start">0</text>
+<rect x="580.0" y="69.0" width="23.0" height="18.0" rx="4" class="c-red"/>
+<text x="584.0" y="82.0" class="t t-s t-mono" text-anchor="start">00</text>
+<text x="660.0" y="82.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="722.0" y="82.0" class="t t-s t-mono" text-anchor="start">0</text>
+<path d="M8 122 L772 122" class="ln" style="stroke:var(--line)"/>
+<text x="14.0" y="112.0" class="t t-b t-mono" text-anchor="start">add</text>
+<text x="82.0" y="112.0" class="t t-s t-mono t-m" text-anchor="start">0110011</text>
+<rect x="158.0" y="99.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="162.0" y="112.0" class="t t-s t-mono" text-anchor="start">1</text>
+<text x="230.0" y="112.0" class="t t-s t-mono" text-anchor="start">0</text>
+<rect x="286.0" y="99.0" width="23.0" height="18.0" rx="4" class="c-red"/>
+<text x="290.0" y="112.0" class="t t-s t-mono" text-anchor="start">10</text>
+<rect x="342.0" y="99.0" width="72.0" height="18.0" rx="4" class="c-red"/>
+<text x="346.0" y="112.0" class="t t-s t-mono" text-anchor="start">0010 suma</text>
+<text x="440.0" y="112.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="510.0" y="112.0" class="t t-s t-mono" text-anchor="start">0</text>
+<rect x="580.0" y="99.0" width="23.0" height="18.0" rx="4" class="c-red"/>
+<text x="584.0" y="112.0" class="t t-s t-mono" text-anchor="start">00</text>
+<text x="660.0" y="112.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="722.0" y="112.0" class="t t-s t-mono" text-anchor="start">0</text>
+<path d="M8 152 L772 152" class="ln" style="stroke:var(--line)"/>
+<text x="14.0" y="142.0" class="t t-b t-mono" text-anchor="start">lw</text>
+<text x="82.0" y="142.0" class="t t-s t-mono t-m" text-anchor="start">0000011</text>
+<rect x="158.0" y="129.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="162.0" y="142.0" class="t t-s t-mono" text-anchor="start">1</text>
+<rect x="226.0" y="129.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="230.0" y="142.0" class="t t-s t-mono" text-anchor="start">1</text>
+<rect x="286.0" y="129.0" width="23.0" height="18.0" rx="4" class="c-red"/>
+<text x="290.0" y="142.0" class="t t-s t-mono" text-anchor="start">00</text>
+<rect x="342.0" y="129.0" width="72.0" height="18.0" rx="4" class="c-red"/>
+<text x="346.0" y="142.0" class="t t-s t-mono" text-anchor="start">0010 suma</text>
+<rect x="436.0" y="129.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="440.0" y="142.0" class="t t-s t-mono" text-anchor="start">1</text>
+<text x="510.0" y="142.0" class="t t-s t-mono" text-anchor="start">0</text>
+<rect x="580.0" y="129.0" width="23.0" height="18.0" rx="4" class="c-red"/>
+<text x="584.0" y="142.0" class="t t-s t-mono" text-anchor="start">01</text>
+<text x="660.0" y="142.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="722.0" y="142.0" class="t t-s t-mono" text-anchor="start">0</text>
+<path d="M8 182 L772 182" class="ln" style="stroke:var(--line)"/>
+<text x="14.0" y="172.0" class="t t-b t-mono" text-anchor="start">beq</text>
+<text x="82.0" y="172.0" class="t t-s t-mono t-m" text-anchor="start">1100011</text>
+<text x="162.0" y="172.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="230.0" y="172.0" class="t t-s t-mono" text-anchor="start">0</text>
+<rect x="286.0" y="159.0" width="23.0" height="18.0" rx="4" class="c-red"/>
+<text x="290.0" y="172.0" class="t t-s t-mono" text-anchor="start">01</text>
+<rect x="342.0" y="159.0" width="79.0" height="18.0" rx="4" class="c-red"/>
+<text x="346.0" y="172.0" class="t t-s t-mono" text-anchor="start">0110 resta</text>
+<text x="440.0" y="172.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="510.0" y="172.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="584.0" y="172.0" class="t t-s t-mono" text-anchor="start">—</text>
+<rect x="656.0" y="159.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="660.0" y="172.0" class="t t-s t-mono" text-anchor="start">1</text>
+<text x="722.0" y="172.0" class="t t-s t-mono" text-anchor="start">0</text>
+<path d="M8 212 L772 212" class="ln" style="stroke:var(--line)"/>
+<text x="14.0" y="202.0" class="t t-b t-mono" text-anchor="start">jal</text>
+<text x="82.0" y="202.0" class="t t-s t-mono t-m" text-anchor="start">1101111</text>
+<rect x="158.0" y="189.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="162.0" y="202.0" class="t t-s t-mono" text-anchor="start">1</text>
+<text x="230.0" y="202.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="290.0" y="202.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="346.0" y="202.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="440.0" y="202.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="510.0" y="202.0" class="t t-s t-mono" text-anchor="start">0</text>
+<rect x="580.0" y="189.0" width="23.0" height="18.0" rx="4" class="c-red"/>
+<text x="584.0" y="202.0" class="t t-s t-mono" text-anchor="start">10</text>
+<text x="660.0" y="202.0" class="t t-s t-mono" text-anchor="start">0</text>
+<rect x="718.0" y="189.0" width="16.0" height="18.0" rx="4" class="c-red"/>
+<text x="722.0" y="202.0" class="t t-s t-mono" text-anchor="start">1</text>
+<path d="M8 242 L772 242" class="ln" style="stroke:var(--line)"/>
+<text x="14.0" y="232.0" class="t t-b t-mono" text-anchor="start">ebreak</text>
+<text x="82.0" y="232.0" class="t t-s t-mono t-m" text-anchor="start">1110011</text>
+<text x="162.0" y="232.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="230.0" y="232.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="290.0" y="232.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="346.0" y="232.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="440.0" y="232.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="510.0" y="232.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="584.0" y="232.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="660.0" y="232.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="722.0" y="232.0" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="14.0" y="270.0" class="t t-xs t-m" text-anchor="start">ALUOp: 00 = sumar (direcciones), 01 = restar (comparar), 10 = mirar funct3 y, solo en formato R, también funct7. Códigos de la ALU del curso.</text>
+<text x="14.0" y="286.0" class="t t-xs t-m" text-anchor="start">Con ALUOp = 10 y funct3 = 000, la ALU resta solo si el bit 5 del opcode es 1 (formato R) y el bit 30 también (sub).</text>
+<text x="14.0" y="302.0" class="t t-xs t-m" text-anchor="start">En addi a1, a1, −1 el bit 30 vale 1 porque es parte del inmediato, pero el bit 5 del opcode es 0: no se mira, y la ALU suma.</text>
+<text x="14.0" y="318.0" class="t t-xs t-m" text-anchor="start">ResultSrc: 00 = resultado de la ALU, 01 = dato leído de la memoria, 10 = PC + 4.  — = no importa (don't care).  ebreak detiene el reloj.</text>
+<text x="14.0" y="334.0" class="t t-xs t-m" text-anchor="start">jal x0 escribe PC + 4 en x0, que siempre vale 0: el valor se pierde, y así j no guarda la vuelta.</text>
+</svg></div><figcaption><b>La unidad de control como tabla.</b> Una fila por cada instrucción del programa de la lista, con su código de operación, y una columna por señal. Los valores resaltados son los que hacen algo. <code>addi</code> y <code>add</code> escriben un registro con lo que calcula la ALU y en la unidad principal solo se diferencian en ALUSrc (el control de la ALU, además, mira <code>funct7</code> en <code>add</code> y no en <code>addi</code>, como explican las notas de abajo); <code>lw</code> suma para la dirección, lee la memoria y escribe el dato (ResultSrc = 01); <code>beq</code> resta (0110) y activa Branch; <code>jal</code> activa Jump y escribe PC + 4 (ResultSrc = 10); <code>ebreak</code> no activa nada. Las rayas son valores que no importan (<i>don't care</i>).</figcaption></figure><div class="prose"><p>Si la miras de nuevo, la tabla es una <b>tabla de verdad</b>: siete bits de entrada y diez bits de salida. Y una tabla de verdad, como se vio en el <a href="03-compuertas-logicas.html">capítulo 3</a>, se convierte en un circuito de compuertas Y y O. Eso es, literalmente, la unidad de control del computador del curso: un circuito combinacional, sin memoria, que en cada ciclo traduce el código de operación en señales.</p><p>La decisión del salto también es un circuito chico: <b>PCSrc = (Branch Y cero) O Jump</b>. Un <code>beq</code> salta solo si la resta dio cero; un <code>jal</code> salta siempre.</p></div></section>
+<section><h2>Control cableado y control microprogramado</h2><div class="prose"><p>Hay dos maneras de construir una unidad de control, y la historia de los procesadores oscila entre ellas.</p><p>La que acabas de ver es el <b>control cableado</b> (<i>hardwired control</i>): la tabla se vuelve compuertas y las señales salen en el mismo ciclo. Es rápido y ocupa poco, pero tiene un costo: si se descubre un error en la tabla, o se quiere agregar una instrucción, hay que rediseñar y fabricar el chip otra vez.</p><p>La otra es el <b>control microprogramado</b> (<i>microprogrammed control</i>), que propuso Maurice Wilkes en 1951, en la Universidad de Cambridge. La idea es tratar la unidad de control como un pequeño computador dentro del computador. Las señales de cada paso se guardan como filas de una memoria, la <b>memoria de microprograma</b> (<i>control store</i>), y cada fila es una <b>microinstrucción</b> (<i>microinstruction</i>). Un <b>secuenciador</b> (<i>sequencer</i>), con su propio contador, el micro-PC, recorre las filas. Una instrucción compleja, como «copia este bloque de memoria», se vuelve un <b>microprograma</b> (<i>microprogram</i>) de muchas filas, y escribir la unidad de control se parece a programar.</p></div><figure class="fig fig-comparacion" id="08-diagrama-4"><div class="lienzo"><svg viewBox="0 0 780 360" style="min-width:640px" role="img" aria-label="Comparación de dos maneras de construir la unidad de control. A la izquierda, el control cableado: el código de operación entra a un bloque de compuertas Y y O que produce las señales en el mismo ciclo; es rápido, pero cambiarlo exige rediseñar el chip. A la derecha, el control microprogramado: el código de operación elige una dirección en una memoria de microprograma; cada fila de esa memoria es una microinstrucción con los bits de las señales, y un secuenciador avanza por las filas, de modo que una instrucción compleja es un pequeño programa de varios pasos." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m084-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<rect x="10.0" y="8.0" width="370.0" height="344.0" rx="10" class="caja"/>
+<text x="26.0" y="30.0" class="t t-xs t-b t-m" text-anchor="start">CONTROL CABLEADO</text>
+<rect x="400.0" y="8.0" width="370.0" height="344.0" rx="10" class="caja"/>
+<text x="416.0" y="30.0" class="t t-xs t-b t-m" text-anchor="start">CONTROL MICROPROGRAMADO</text>
+<rect x="40.0" y="60.0" width="120.0" height="34.0" rx="6" class="c-tra"/>
+<text x="100.0" y="82.0" class="t t-s t-b" text-anchor="middle">opcode (7 bits)</text>
+<path d="M100 94 L100 124" class="ln" marker-end="url(#m084-muted)"/>
+<rect x="40.0" y="126.0" width="310.0" height="92.0" rx="8" class="c-fis"/>
+<text x="195.0" y="152.0" class="t t-b" text-anchor="middle">Lógica combinacional</text>
+<path d="M70 166 L82 166 A12 12 0 0 1 82 190 L70 190 Z" class="caja"/>
+<path d="M116 166 L128 166 A12 12 0 0 1 128 190 L116 190 Z" class="caja"/>
+<path d="M162 166 L174 166 A12 12 0 0 1 174 190 L162 190 Z" class="caja"/>
+<path d="M208 166 L220 166 A12 12 0 0 1 220 190 L208 190 Z" class="caja"/>
+<path d="M254 166 L266 166 A12 12 0 0 1 266 190 L254 190 Z" class="caja"/>
+<path d="M300 166 L312 166 A12 12 0 0 1 312 190 L300 190 Z" class="caja"/>
+<text x="195.0" y="210.0" class="t t-xs" text-anchor="middle">compuertas Y y O (la tabla de la figura 3)</text>
+<path d="M195 218 L195 246" class="ln" marker-end="url(#m084-muted)"/>
+<rect x="40.0" y="248.0" width="310.0" height="30.0" rx="6" class="c-red"/>
+<text x="195.0" y="268.0" class="t t-s t-mono" text-anchor="middle">RegWrite · ALUSrc · ALUOp · MemRead · …</text>
+<text x="30.0" y="302.0" class="t t-s" text-anchor="start">Todas las señales salen en el mismo ciclo.</text>
+<text x="30.0" y="320.0" class="t t-s" text-anchor="start">Rápido y pequeño; cambiarlo es rediseñar el chip.</text>
+<text x="30.0" y="338.0" class="t t-s t-m" text-anchor="start">Lo usan los núcleos RISC sencillos, como este.</text>
+<rect x="430.0" y="60.0" width="120.0" height="34.0" rx="6" class="c-tra"/>
+<text x="490.0" y="82.0" class="t t-s t-b" text-anchor="middle">opcode (7 bits)</text>
+<path d="M550 77 L586 77" class="ln" marker-end="url(#m084-muted)"/>
+<rect x="588.0" y="60.0" width="168.0" height="34.0" rx="6" class="caja"/>
+<text x="672.0" y="82.0" class="t t-s t-b" text-anchor="middle">secuenciador (µPC)</text>
+<path d="M672 94 L672 118" class="ln" marker-end="url(#m084-muted)"/>
+<rect x="430.0" y="120.0" width="326.0" height="112.0" rx="8" class="c-fis"/>
+<text x="442.0" y="138.0" class="t t-s t-b" text-anchor="start">Memoria de microprograma (ROM)</text>
+<rect x="442.0" y="145.0" width="302.0" height="18.0" rx="3" class="caja"/>
+<text x="450.0" y="158.0" class="t t-xs t-mono t-b" text-anchor="start">µ12</text>
+<text x="490.0" y="158.0" class="t t-xs t-mono" text-anchor="start">1 1 10 0 0 00 0 0</text>
+<text x="736.0" y="158.0" class="t t-xs t-m" text-anchor="end">addi</text>
+<rect x="442.0" y="164.0" width="302.0" height="18.0" rx="3" class="caja"/>
+<text x="450.0" y="177.0" class="t t-xs t-mono t-b" text-anchor="start">µ13</text>
+<text x="490.0" y="177.0" class="t t-xs t-mono" text-anchor="start">1 1 00 1 0 01 0 0</text>
+<text x="736.0" y="177.0" class="t t-xs t-m" text-anchor="end">lw</text>
+<rect x="442.0" y="183.0" width="302.0" height="18.0" rx="3" class="caja"/>
+<text x="450.0" y="196.0" class="t t-xs t-mono t-b" text-anchor="start">µ40</text>
+<text x="490.0" y="196.0" class="t t-xs t-mono" text-anchor="start">0 0 01 0 0 —  1 0</text>
+<text x="736.0" y="196.0" class="t t-xs t-m" text-anchor="end">beq</text>
+<rect x="442.0" y="202.0" width="302.0" height="18.0" rx="3" class="caja"/>
+<text x="450.0" y="215.0" class="t t-xs t-mono t-b" text-anchor="start">µ41</text>
+<text x="490.0" y="215.0" class="t t-xs t-mono" text-anchor="start">…</text>
+<path d="M756 176 L768 176 L768 100 L756 100" class="ln ln-d" marker-end="url(#m084-muted)"/>
+<text x="764.0" y="112.0" class="t t-xs t-m" text-anchor="end">siguiente</text>
+<path d="M593 232 L593 246" class="ln" marker-end="url(#m084-muted)"/>
+<rect x="430.0" y="248.0" width="326.0" height="30.0" rx="6" class="c-red"/>
+<text x="593.0" y="268.0" class="t t-s t-mono" text-anchor="middle">la fila elegida son las señales</text>
+<text x="420.0" y="302.0" class="t t-s" text-anchor="start">Una instrucción compleja es un programa de varias filas.</text>
+<text x="420.0" y="320.0" class="t t-s" text-anchor="start">Flexible; se corrige cambiando la memoria.</text>
+<text x="420.0" y="338.0" class="t t-s t-m" text-anchor="start">IBM System/360 (1964); en x86, el microcódigo.</text>
+</svg></div><figcaption><b>Control cableado frente a control microprogramado.</b> A la izquierda, el código de operación entra a un bloque de compuertas Y y O, la tabla de la unidad de control de arriba hecha circuito, y salen las señales en el mismo ciclo. A la derecha, el código de operación le da una dirección a un secuenciador; el secuenciador lee una fila de la memoria de microprograma, cada fila son los bits de las señales de un paso, y la flecha punteada muestra cómo pasa a la fila siguiente. Debajo de cada lado, sus virtudes, sus costos y quién lo usa.</figcaption></figure><div class="prose"><p>El microprograma ganó la década de 1960. IBM lo usó en casi todos los modelos de su familia System/360, anunciada en 1964: máquinas de precios y velocidades muy distintos ejecutaban el mismo conjunto de instrucciones porque cada modelo tenía su propio microprograma. Es la separación entre arquitectura y microarquitectura del <a href="01-que-hay-dentro.html">capítulo 1</a>, hecha posible por la memoria de control.</p><p>El movimiento RISC (<i>Reduced Instruction Set Computer</i>, computador de conjunto de instrucciones reducido) de los años ochenta volvió al control cableado: con instrucciones simples y regulares, la tabla es pequeña y no hace falta un intérprete. Los procesadores x86-64 de hoy usan las dos cosas. Sus decodificadores traducen las instrucciones comunes a <b>microoperaciones</b> (<i>micro-operations</i>, μops) con circuitos cableados, y las pocas instrucciones complejas salen de una memoria de <b>microcódigo</b> (<i>microcode</i>). Intel y AMD publican actualizaciones de ese microcódigo que el firmware (el programa grabado en la placa que arranca el equipo, como la BIOS o UEFI) o el sistema operativo cargan al arrancar, y así corrigen errores del procesador ya vendido, como pasó con las defensas contra Spectre en 2018 (el tema está en el <a href="10-paralelismo-de-instrucciones.html">capítulo 10</a>).</p></div></section>
+<section><h2>Rendimiento: la ecuación de hierro (instrucciones × ciclos por instrucción × tiempo de ciclo)</h2><div class="prose"><p>Para saber si un diseño es mejor que otro hay que medir algo. La medida honesta es el tiempo que tarda un programa de verdad en terminar, y se descompone en tres factores:</p><div class="math-display">\text{tiempo} = \text{instrucciones} \times \frac{\text{ciclos}}{\text{instrucción}} \times \frac{\text{segundos}}{\text{ciclo}}</div><p>Es la <b>ecuación de hierro del rendimiento</b> (<i>iron law of performance</i>), y sus tres factores dependen de cosas distintas:</p><ul><li>El <b>número de instrucciones</b> (<i>instruction count</i>, IC) depende del programa, del compilador y del conjunto de instrucciones (ISA, <i>Instruction Set Architecture</i>). El programa de la lista ejecuta 33.</li><li>Los <b>ciclos por instrucción</b> (<i>cycles per instruction</i>, CPI) dependen de la microarquitectura: cuántos ciclos necesita, en promedio, cada instrucción. En el procesador de un ciclo, el CPI es exactamente 1.</li><li>El <b>tiempo de ciclo</b> (<i>clock period</i>) es el inverso de la <b>frecuencia de reloj</b> (<i>clock rate</i>): un reloj de 1,25 GHz tiene ciclos de 0,8 ns, es decir, 800 picosegundos (ps). Depende de la tecnología de fabricación y de cuánto trabajo se mete en cada ciclo.</li></ul><p>La ecuación enseña algo que el marketing esconde: ningún factor solo dice cuál procesador es más rápido. Un reloj más rápido no sirve si cada instrucción necesita el doble de ciclos, y un compilador que genera menos instrucciones no gana nada si son instrucciones más lentas. Mejorar un factor a costa de otro puede no ganar nada.</p><p>Un ejemplo. El procesador A corre un programa de 100 millones de instrucciones con CPI de 1,2 a 2 GHz: <span class="math">10^8 \times 1{,}2 \times 0{,}5\ \text{ns} = 60</span> ms. El procesador B tiene el doble de frecuencia, 4 GHz, pero un CPI de 2,5: <span class="math">10^8 \times 2{,}5 \times 0{,}25\ \text{ns} = 62{,}5</span> ms. B tiene el doble de gigahercios y tarda más.</p></div><div class="lab" id="08-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Calculadora de rendimiento: mueve frecuencia, CPI e instrucciones y compara dos procesadores</h3></div><p class="hint">Empieza con el ejemplo «El curso»: el procesador de un ciclo de este capítulo frente al segmentado del capítulo 9, corriendo el programa de la lista un millón de veces. Mira cuántas veces gana B y cuál factor lo explica. Después prueba «Más gigahercios no siempre gana» y mueve el CPI de B hasta que empaten. ¿Cuánto tiene que bajar? En el tercer ejemplo, ¿qué conviene más: un compilador que ahorra instrucciones o uno que genera instrucciones más simples?</p><style>
+[id="08-lab-2"] .p8l2-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+[id="08-lab-2"] .p8l2-col{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);display:grid;gap:8px;min-width:0}
+[id="08-lab-2"] .p8l2-col h4{margin:0;font:700 .9rem var(--f-display)}
+[id="08-lab-2"] .p8l2-col.a h4{color:var(--c-tra)} [id="08-lab-2"] .p8l2-col.b h4{color:var(--c-fis)}
+[id="08-lab-2"] .p8l2-col .ctls{grid-template-columns:1fr}
+[id="08-lab-2"] .p8l2-formula{font:600 .86rem var(--f-mono);color:var(--muted);overflow-wrap:anywhere}
+[id="08-lab-2"] .p8l2-barras{display:grid;gap:8px;margin:10px 0}
+[id="08-lab-2"] .p8l2-fila{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;font:600 .82rem var(--f-mono)}
+[id="08-lab-2"] .p8l2-fila i{display:block;height:22px;border-radius:5px;min-width:2px;transition:width .25s}
+@media (prefers-reduced-motion: reduce){[id="08-lab-2"] .p8l2-fila i{transition:none}}
+[id="08-lab-2"] .p8l2-fila.a i{background:var(--c-tra)} [id="08-lab-2"] .p8l2-fila.b i{background:var(--c-fis)}
+[id="08-lab-2"] .p8l2-pista{background:var(--paper);border-radius:5px}
+</style>
+<div class="btns" role="group" aria-label="Ejemplos" style="margin-bottom:10px">
+  <button type="button" id="p8l2-e1" class="primary">El curso: un ciclo frente a segmentado</button>
+  <button type="button" id="p8l2-e2">Más gigahercios no siempre gana</button>
+  <button type="button" id="p8l2-e3">Menos instrucciones, CPI más alto</button>
+</div>
+<div class="p8l2-dos">
+  <div class="p8l2-col a"><h4 id="p8l2-na">Procesador A</h4>
+    <div class="ctls">
+      <label class="ctl">Instrucciones (millones) <output id="p8l2-ia-o"></output><input type="range" id="p8l2-ia" min="1" max="200" step="1" value="33"></label>
+      <label class="ctl">CPI (ciclos por instrucción) <output id="p8l2-ca-o"></output><input type="range" id="p8l2-ca" min="0.25" max="4" step="0.01" value="1"></label>
+      <label class="ctl">Frecuencia (GHz) <output id="p8l2-fa-o"></output><input type="range" id="p8l2-fa" min="0.5" max="5" step="0.05" value="1.25"></label>
+    </div>
+    <div class="p8l2-formula" id="p8l2-xa"></div>
+  </div>
+  <div class="p8l2-col b"><h4 id="p8l2-nb">Procesador B</h4>
+    <div class="ctls">
+      <label class="ctl">Instrucciones (millones) <output id="p8l2-ib-o"></output><input type="range" id="p8l2-ib" min="1" max="200" step="1" value="33"></label>
+      <label class="ctl">CPI (ciclos por instrucción) <output id="p8l2-cb-o"></output><input type="range" id="p8l2-cb" min="0.25" max="4" step="0.01" value="1.52"></label>
+      <label class="ctl">Frecuencia (GHz) <output id="p8l2-fb-o"></output><input type="range" id="p8l2-fb" min="0.5" max="5" step="0.05" value="5"></label>
+    </div>
+    <div class="p8l2-formula" id="p8l2-xb"></div>
+  </div>
+</div>
+<div class="p8l2-barras" role="img" aria-label="Tiempo de cada procesador como barras" id="p8l2-bar">
+  <div class="p8l2-fila a"><span>A</span><div class="p8l2-pista"><i id="p8l2-ba"></i></div><span id="p8l2-ta"></span></div>
+  <div class="p8l2-fila b"><span>B</span><div class="p8l2-pista"><i id="p8l2-bb"></i></div><span id="p8l2-tb"></span></div>
+</div>
+<div class="readout texto" id="p8l2-out" aria-live="polite"></div></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira la frecuencia de tu procesador y calcula su tiempo de ciclo</h3></div><p>Vas a leer la frecuencia nominal del procesador de tu equipo, el tercer factor de la ecuación, y a convertirla en picosegundos por ciclo. Los comandos solo leen información.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_Processor | Select-Object Name, MaxClockSpeed, NumberOfCores</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sysctl -n machdep.cpu.brand_string</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>sysctl hw.cpufrequency</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>lscpu</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Anota la frecuencia. En Windows, <code>MaxClockSpeed</code> está en MHz; en Linux, busca las líneas <code>CPU max MHz</code> o <code>Model name</code>. En los Mac con chip Apple, <code>hw.cpufrequency</code> no existe y el comando avisa que no conoce esa clave: la frecuencia está en la ficha técnica del modelo.</span></li><li><span>Calcula el tiempo de ciclo: 1 dividido por la frecuencia. Con 3,4 GHz, <span class="math">1 / (3{,}4 \times 10^9) \approx 0{,}29</span> ns, unos 294 ps.</span></li><li><span>Compáralo con los 800 ps del procesador de un ciclo del curso.</span></li></ol><p><b>Qué observar:</b> un procesador de escritorio actual tiene ciclos de entre 200 y 400 ps, más cortos que los 800 del computador del curso, aunque cada ciclo de un chip real hace mucho menos trabajo que nuestro ciclo único. La frecuencia que muestra el comando es la nominal; el procesador la sube y la baja según la carga y la temperatura (capítulo 14). Y ningún comando te dice el número de instrucciones ni el CPI de un programa: esos dos factores hay que medirlos con contadores de hardware, que se ven en el <a href="14-multinucleo-y-energia.html">capítulo 14</a>.</p></div></section>
+<section><h2>Por qué un ciclo único es lento: la instrucción más lenta marca el reloj</h2><div class="prose"><p>El procesador de un ciclo tiene CPI = 1, el mejor valor posible para una máquina que ejecuta una instrucción a la vez. Parece ideal. El problema está en el tercer factor.</p><p>El ciclo de reloj tiene que durar lo suficiente para que la instrucción <b>más lenta</b> termine, porque el reloj es uno solo y no sabe qué instrucción viene. Para calcularlo, el computador del curso usa las latencias del ejemplo clásico de Patterson y Hennessy: <b>200 ps</b> para leer o escribir cualquiera de las dos memorias, <b>200 ps</b> para la ALU y <b>100 ps</b> para leer o escribir el banco de registros. El resto (multiplexores, cables, el generador de inmediatos) se supone despreciable.</p><p>Con esos números, cada instrucción suma las fases que usa:</p><div class="tbl"><table><thead><tr><th>Instrucción</th><th>Fases</th><th>Tiempo</th></tr></thead><tbody><tr><td><code>lw</code></td><td>buscar, decodificar, ALU, memoria, escribir</td><td>200 + 100 + 200 + 200 + 100 = <b>800 ps</b></td></tr><tr><td><code>add</code>, <code>addi</code> y <code>jal</code></td><td>buscar, decodificar, ALU (o sumador), escribir</td><td>600 ps</td></tr><tr><td><code>beq</code></td><td>buscar, decodificar, ALU</td><td>500 ps</td></tr><tr><td><code>ebreak</code></td><td>buscar, decodificar</td><td>300 ps</td></tr></tbody></table></div><p>La carga dicta el reloj: <b>800 ps</b>, una frecuencia de 1,25 GHz.</p></div><figure class="fig fig-comparacion" id="08-diagrama-5"><div class="lienzo"><svg viewBox="0 0 780 340" style="min-width:640px" role="img" aria-label="Barras horizontales con lo que tarda cada clase de instrucción en el procesador de un ciclo, sumando las etapas que usa: lw 800 picosegundos (buscar 200, decodificar 100, ejecutar 200, memoria 200, escribir 100); add, addi y jal 600; beq 500; ebreak 300. La línea vertical marca el reloj de 800 picosegundos, que lo fija lw, la más lenta: las demás esperan sin hacer nada el resto del ciclo. Con las 33 instrucciones del programa de la lista, 33 por 800 da 26,4 nanosegundos; si cada una tardara solo lo que necesita, 19,9." xmlns="http://www.w3.org/2000/svg">
+
+<text x="14.0" y="20.0" class="t t-xs t-b t-m" text-anchor="start">CADA INSTRUCCIÓN USA UNA PARTE DEL CICLO, PERO TODAS ESPERAN AL RELOJ DE 800 ps</text>
+<text x="14.0" y="68.0" class="t t-b t-mono" text-anchor="start">lw</text>
+<text x="70.0" y="68.0" class="t t-s t-m" text-anchor="start">× 5</text>
+<rect x="110.0" y="50.0" width="136.0" height="26.0" rx="3" class="c-red"/>
+<text x="178.0" y="67.0" class="t t-xs k-red" text-anchor="middle">IF 200</text>
+<rect x="246.0" y="50.0" width="68.0" height="26.0" rx="3" class="c-tra"/>
+<text x="280.0" y="67.0" class="t t-xs k-tra" text-anchor="middle">ID 100</text>
+<rect x="314.0" y="50.0" width="136.0" height="26.0" rx="3" class="c-fis"/>
+<text x="382.0" y="67.0" class="t t-xs k-fis" text-anchor="middle">EX 200</text>
+<rect x="450.0" y="50.0" width="136.0" height="26.0" rx="3" class="c-enl"/>
+<text x="518.0" y="67.0" class="t t-xs k-enl" text-anchor="middle">MEM 200</text>
+<rect x="586.0" y="50.0" width="68.0" height="26.0" rx="3" class="c-apl"/>
+<text x="620.0" y="67.0" class="t t-xs k-apl" text-anchor="middle">WB 100</text>
+<text x="664.0" y="68.0" class="t t-s t-b t-mono" text-anchor="start">800 ps</text>
+<text x="14.0" y="108.0" class="t t-b t-mono" text-anchor="start">add</text>
+<text x="70.0" y="108.0" class="t t-s t-m" text-anchor="start">× 5</text>
+<rect x="110.0" y="90.0" width="136.0" height="26.0" rx="3" class="c-red"/>
+<text x="178.0" y="107.0" class="t t-xs k-red" text-anchor="middle">IF 200</text>
+<rect x="246.0" y="90.0" width="68.0" height="26.0" rx="3" class="c-tra"/>
+<text x="280.0" y="107.0" class="t t-xs k-tra" text-anchor="middle">ID 100</text>
+<rect x="314.0" y="90.0" width="136.0" height="26.0" rx="3" class="c-fis"/>
+<text x="382.0" y="107.0" class="t t-xs k-fis" text-anchor="middle">EX 200</text>
+<rect x="450.0" y="90.0" width="68.0" height="26.0" rx="3" class="c-apl"/>
+<text x="484.0" y="107.0" class="t t-xs k-apl" text-anchor="middle">WB 100</text>
+<rect x="518.0" y="90.0" width="136.0" height="26.0" rx="3" class="caja" style="stroke-dasharray:3 3;opacity:.8"/>
+<text x="586.0" y="107.0" class="t t-xs t-m" text-anchor="middle">espera 200 ps</text>
+<text x="664.0" y="108.0" class="t t-s t-b t-mono" text-anchor="start">600 ps</text>
+<text x="14.0" y="148.0" class="t t-b t-mono" text-anchor="start">addi</text>
+<text x="70.0" y="148.0" class="t t-s t-m" text-anchor="start">× 11</text>
+<rect x="110.0" y="130.0" width="136.0" height="26.0" rx="3" class="c-red"/>
+<text x="178.0" y="147.0" class="t t-xs k-red" text-anchor="middle">IF 200</text>
+<rect x="246.0" y="130.0" width="68.0" height="26.0" rx="3" class="c-tra"/>
+<text x="280.0" y="147.0" class="t t-xs k-tra" text-anchor="middle">ID 100</text>
+<rect x="314.0" y="130.0" width="136.0" height="26.0" rx="3" class="c-fis"/>
+<text x="382.0" y="147.0" class="t t-xs k-fis" text-anchor="middle">EX 200</text>
+<rect x="450.0" y="130.0" width="68.0" height="26.0" rx="3" class="c-apl"/>
+<text x="484.0" y="147.0" class="t t-xs k-apl" text-anchor="middle">WB 100</text>
+<rect x="518.0" y="130.0" width="136.0" height="26.0" rx="3" class="caja" style="stroke-dasharray:3 3;opacity:.8"/>
+<text x="586.0" y="147.0" class="t t-xs t-m" text-anchor="middle">espera 200 ps</text>
+<text x="664.0" y="148.0" class="t t-s t-b t-mono" text-anchor="start">600 ps</text>
+<text x="14.0" y="188.0" class="t t-b t-mono" text-anchor="start">j (jal)</text>
+<text x="70.0" y="188.0" class="t t-s t-m" text-anchor="start">× 5</text>
+<rect x="110.0" y="170.0" width="136.0" height="26.0" rx="3" class="c-red"/>
+<text x="178.0" y="187.0" class="t t-xs k-red" text-anchor="middle">IF 200</text>
+<rect x="246.0" y="170.0" width="68.0" height="26.0" rx="3" class="c-tra"/>
+<text x="280.0" y="187.0" class="t t-xs k-tra" text-anchor="middle">ID 100</text>
+<rect x="314.0" y="170.0" width="136.0" height="26.0" rx="3" class="c-fis"/>
+<text x="382.0" y="187.0" class="t t-xs k-fis" text-anchor="middle">EX 200</text>
+<rect x="450.0" y="170.0" width="68.0" height="26.0" rx="3" class="c-apl"/>
+<text x="484.0" y="187.0" class="t t-xs k-apl" text-anchor="middle">WB 100</text>
+<rect x="518.0" y="170.0" width="136.0" height="26.0" rx="3" class="caja" style="stroke-dasharray:3 3;opacity:.8"/>
+<text x="586.0" y="187.0" class="t t-xs t-m" text-anchor="middle">espera 200 ps</text>
+<text x="664.0" y="188.0" class="t t-s t-b t-mono" text-anchor="start">600 ps</text>
+<text x="14.0" y="228.0" class="t t-b t-mono" text-anchor="start">beq</text>
+<text x="70.0" y="228.0" class="t t-s t-m" text-anchor="start">× 6</text>
+<rect x="110.0" y="210.0" width="136.0" height="26.0" rx="3" class="c-red"/>
+<text x="178.0" y="227.0" class="t t-xs k-red" text-anchor="middle">IF 200</text>
+<rect x="246.0" y="210.0" width="68.0" height="26.0" rx="3" class="c-tra"/>
+<text x="280.0" y="227.0" class="t t-xs k-tra" text-anchor="middle">ID 100</text>
+<rect x="314.0" y="210.0" width="136.0" height="26.0" rx="3" class="c-fis"/>
+<text x="382.0" y="227.0" class="t t-xs k-fis" text-anchor="middle">EX 200</text>
+<rect x="450.0" y="210.0" width="204.0" height="26.0" rx="3" class="caja" style="stroke-dasharray:3 3;opacity:.8"/>
+<text x="552.0" y="227.0" class="t t-xs t-m" text-anchor="middle">espera 300 ps</text>
+<text x="664.0" y="228.0" class="t t-s t-b t-mono" text-anchor="start">500 ps</text>
+<text x="14.0" y="268.0" class="t t-b t-mono" text-anchor="start">ebreak</text>
+<text x="70.0" y="268.0" class="t t-s t-m" text-anchor="start">× 1</text>
+<rect x="110.0" y="250.0" width="136.0" height="26.0" rx="3" class="c-red"/>
+<text x="178.0" y="267.0" class="t t-xs k-red" text-anchor="middle">IF 200</text>
+<rect x="246.0" y="250.0" width="68.0" height="26.0" rx="3" class="c-tra"/>
+<text x="280.0" y="267.0" class="t t-xs k-tra" text-anchor="middle">ID 100</text>
+<rect x="314.0" y="250.0" width="340.0" height="26.0" rx="3" class="caja" style="stroke-dasharray:3 3;opacity:.8"/>
+<text x="484.0" y="267.0" class="t t-xs t-m" text-anchor="middle">espera 500 ps</text>
+<text x="664.0" y="268.0" class="t t-s t-b t-mono" text-anchor="start">300 ps</text>
+<path d="M654.0 38 L654.0 284" class="ln ln-d s-apl" style="stroke-width:2"/>
+<text x="654.0" y="34.0" class="t t-s t-b k-apl" text-anchor="middle">reloj: 800 ps</text>
+<text x="14.0" y="308.0" class="t t-s t-b" text-anchor="start">Con reloj fijo: 33 instrucciones × 800 ps = 26,4 ns.</text>
+<text x="14.0" y="328.0" class="t t-s" text-anchor="start">Si cada una tardara solo lo suyo: 19,9 ns, un 25 % menos. Pero el reloj no puede cambiar de largo en cada ciclo.</text>
+</svg></div><figcaption><b>Por qué un ciclo único es lento.</b> Una barra por clase de instrucción, partida en las fases que usa, cada una con su color y su duración en picosegundos, y el número de veces que aparece en el programa de la lista. La línea vertical rosa es el reloj de 800 ps, que lo fija <code>lw</code>. Las demás instrucciones terminan antes y pasan el resto del ciclo esperando, en el tramo gris punteado: 200 ps cada <code>add</code>, <code>addi</code> y <code>j</code>, 300 ps cada <code>beq</code> y 500 ps el <code>ebreak</code>. Abajo, el total del programa: 26,4 ns con reloj fijo y 19,9 ns si cada instrucción tardara solo lo suyo.</figcaption></figure><div class="prose"><p>El programa de la lista ejecuta 33 instrucciones, así que tarda <span class="math">33 \times 1 \times 800\ \text{ps} = 26{,}4</span> ns. Solo 5 de esas 33 instrucciones son cargas. Si cada instrucción pudiera durar lo que necesita, el programa tardaría 19,9 ns, un 25 % menos; las otras 28 pierden tiempo esperando un reloj pensado para la peor.</p><p>Y el ejemplo es benigno. Una instrucción de punto flotante o una multiplicación tardan mucho más que una suma; si estuvieran en el repertorio, el reloj de todo el procesador se alargaría para esperarlas. Además, el diseño desperdicia hardware: cada pieza trabaja una fracción del ciclo y descansa el resto. Mientras la ALU calcula, la memoria de instrucciones ya entregó su dato y no hace nada.</p><p>Hay dos salidas. La primera es el <b>procesador multiciclo</b> (<i>multicycle processor</i>): partir cada instrucción en pasos de un ciclo corto, de modo que una suma use 4 ciclos y una carga 5, y reutilizar la misma ALU en varios pasos. Baja el tiempo de ciclo, pero sube el CPI a entre 4 y 5, y el producto mejora poco. La segunda es la que usan todos los procesadores modernos: partir la instrucción en etapas y <b>solaparlas</b>, de modo que mientras una instrucción usa la ALU, la siguiente ya se esté decodificando. Es el <i>pipeline</i> del <a href="09-segmentacion.html">capítulo 9</a>.</p></div></section>
+<section><h2>El computador del curso ejecuta su primer programa completo</h2><div class="prose"><p>Con la ruta de datos y la unidad de control, el computador del curso ya es un procesador: un procesador RV32I de un ciclo que entiende las instrucciones del programa de la lista. Antes de arrancar, <code>a0</code> tiene la dirección de la lista, <code>0x100</code>, y <code>a1</code> la cantidad de elementos, 5. El PC empieza en <code>0x00</code>.</p><p>Ciclo a ciclo, el procesador repite lo mismo. Busca la instrucción que señala el PC, la unidad de control la decodifica, las piezas hacen su parte y, en el flanco del reloj, se escriben el registro de destino y el nuevo PC. En el ciclo 3, <code>lw</code> lee el 3 de <code>0x100</code>; en el 4, <code>add</code> deja <code>a2</code> en 3; en el 7, <code>j bucle</code> devuelve el PC a <code>0x04</code>. Cinco vueltas después, en el ciclo 32, el <code>beq</code> encuentra <code>a1</code> en cero y salta a <code>ebreak</code>, que detiene el reloj en el ciclo 33 con <code>a2</code> = 25.</p></div><figure class="fig fig-esquema" id="08-diagrama-6"><div class="lienzo"><svg viewBox="0 0 780 515" style="min-width:640px" role="img" aria-label="Tabla con la ejecución del programa de la lista en el procesador de un ciclo: una fila por ciclo con el PC, la instrucción y los valores de a0, a1, a2 y t0 al terminar el ciclo. Se muestran los ciclos 1 a 7, la primera vuelta, y los ciclos 26 a 33, la última vuelta y el final. En la primera vuelta t0 recibe 3 y a2 pasa a 3; en la última, t0 recibe 5 y a2 llega a 25; en el ciclo 32 el beq encuentra a1 en 0 y salta a ebreak, que termina en el ciclo 33. En cada fila se resalta el registro que cambió." xmlns="http://www.w3.org/2000/svg">
+
+<text x="14.0" y="18.0" class="t t-xs t-b t-m" text-anchor="start">EL COMPUTADOR DEL CURSO EJECUTA EL PROGRAMA DE LA LISTA: UNA INSTRUCCIÓN POR CICLO</text>
+<rect x="8.0" y="28.0" width="764.0" height="26.0" rx="4" class="c-tra" style="opacity:.55"/>
+<text x="38.0" y="46.0" class="t t-s t-b" text-anchor="end">ciclo</text>
+<text x="52.0" y="46.0" class="t t-s t-b" text-anchor="start">PC</text>
+<text x="100.0" y="46.0" class="t t-s t-b" text-anchor="start">instrucción</text>
+<text x="330.0" y="46.0" class="t t-s t-b" text-anchor="end">a0</text>
+<text x="390.0" y="46.0" class="t t-s t-b" text-anchor="end">a1</text>
+<text x="450.0" y="46.0" class="t t-s t-b" text-anchor="end">a2</text>
+<text x="510.0" y="46.0" class="t t-s t-b" text-anchor="end">t0</text>
+<text x="600.0" y="46.0" class="t t-s t-b" text-anchor="end">próximo PC</text>
+<text x="620.0" y="46.0" class="t t-s t-b" text-anchor="start">qué pasó</text>
+<path d="M8 83 L772 83" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="74.0" class="t t-s t-mono" text-anchor="end">1</text>
+<text x="52.0" y="74.0" class="t t-s t-mono t-m" text-anchor="start">0x00</text>
+<text x="100.0" y="74.0" class="t t-s t-mono" text-anchor="start">addi a2, x0, 0</text>
+<text x="330.0" y="74.0" class="t t-s t-mono t-m" text-anchor="end">0x100</text>
+<text x="390.0" y="74.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<rect x="406.0" y="61.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="450.0" y="74.0" class="t t-s t-mono t-b" text-anchor="end">0</text>
+<text x="510.0" y="74.0" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<text x="600.0" y="74.0" class="t t-s t-mono" text-anchor="end">0x04</text>
+<text x="620.0" y="74.0" class="t t-s" text-anchor="start">total = 0</text>
+<path d="M8 109 L772 109" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="100.0" class="t t-s t-mono" text-anchor="end">2</text>
+<text x="52.0" y="100.0" class="t t-s t-mono t-m" text-anchor="start">0x04</text>
+<text x="100.0" y="100.0" class="t t-s t-mono" text-anchor="start">beq a1, x0, fin</text>
+<text x="330.0" y="100.0" class="t t-s t-mono t-m" text-anchor="end">0x100</text>
+<text x="390.0" y="100.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="450.0" y="100.0" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<text x="510.0" y="100.0" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<text x="600.0" y="100.0" class="t t-s t-mono" text-anchor="end">0x08</text>
+<text x="620.0" y="100.0" class="t t-s" text-anchor="start">a1 ≠ 0: sigue</text>
+<path d="M8 135 L772 135" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="126.0" class="t t-s t-mono" text-anchor="end">3</text>
+<text x="52.0" y="126.0" class="t t-s t-mono t-m" text-anchor="start">0x08</text>
+<text x="100.0" y="126.0" class="t t-s t-mono" text-anchor="start">lw t0, 0(a0)</text>
+<text x="330.0" y="126.0" class="t t-s t-mono t-m" text-anchor="end">0x100</text>
+<text x="390.0" y="126.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="450.0" y="126.0" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<rect x="466.0" y="113.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="510.0" y="126.0" class="t t-s t-mono t-b" text-anchor="end">3</text>
+<text x="600.0" y="126.0" class="t t-s t-mono" text-anchor="end">0x0C</text>
+<text x="620.0" y="126.0" class="t t-s" text-anchor="start">lee 0x100</text>
+<path d="M8 161 L772 161" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="152.0" class="t t-s t-mono" text-anchor="end">4</text>
+<text x="52.0" y="152.0" class="t t-s t-mono t-m" text-anchor="start">0x0C</text>
+<text x="100.0" y="152.0" class="t t-s t-mono" text-anchor="start">add a2, a2, t0</text>
+<text x="330.0" y="152.0" class="t t-s t-mono t-m" text-anchor="end">0x100</text>
+<text x="390.0" y="152.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<rect x="406.0" y="139.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="450.0" y="152.0" class="t t-s t-mono t-b" text-anchor="end">3</text>
+<text x="510.0" y="152.0" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<text x="600.0" y="152.0" class="t t-s t-mono" text-anchor="end">0x10</text>
+<text x="620.0" y="152.0" class="t t-s" text-anchor="start">total += t0</text>
+<path d="M8 187 L772 187" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="178.0" class="t t-s t-mono" text-anchor="end">5</text>
+<text x="52.0" y="178.0" class="t t-s t-mono t-m" text-anchor="start">0x10</text>
+<text x="100.0" y="178.0" class="t t-s t-mono" text-anchor="start">addi a0, a0, 4</text>
+<rect x="286.0" y="165.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="330.0" y="178.0" class="t t-s t-mono t-b" text-anchor="end">0x104</text>
+<text x="390.0" y="178.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="450.0" y="178.0" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<text x="510.0" y="178.0" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<text x="600.0" y="178.0" class="t t-s t-mono" text-anchor="end">0x14</text>
+<text x="620.0" y="178.0" class="t t-s" text-anchor="start">siguiente palabra</text>
+<path d="M8 213 L772 213" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="204.0" class="t t-s t-mono" text-anchor="end">6</text>
+<text x="52.0" y="204.0" class="t t-s t-mono t-m" text-anchor="start">0x14</text>
+<text x="100.0" y="204.0" class="t t-s t-mono" text-anchor="start">addi a1, a1, -1</text>
+<text x="330.0" y="204.0" class="t t-s t-mono t-m" text-anchor="end">0x104</text>
+<rect x="346.0" y="191.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="390.0" y="204.0" class="t t-s t-mono t-b" text-anchor="end">4</text>
+<text x="450.0" y="204.0" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<text x="510.0" y="204.0" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<text x="600.0" y="204.0" class="t t-s t-mono" text-anchor="end">0x18</text>
+<text x="620.0" y="204.0" class="t t-s" text-anchor="start">queda uno menos</text>
+<path d="M8 239 L772 239" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="230.0" class="t t-s t-mono" text-anchor="end">7</text>
+<text x="52.0" y="230.0" class="t t-s t-mono t-m" text-anchor="start">0x18</text>
+<text x="100.0" y="230.0" class="t t-s t-mono" text-anchor="start">j bucle</text>
+<text x="330.0" y="230.0" class="t t-s t-mono t-m" text-anchor="end">0x104</text>
+<text x="390.0" y="230.0" class="t t-s t-mono t-m" text-anchor="end">4</text>
+<text x="450.0" y="230.0" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<text x="510.0" y="230.0" class="t t-s t-mono t-m" text-anchor="end">3</text>
+<text x="600.0" y="230.0" class="t t-s t-mono t-b" text-anchor="end">0x04</text>
+<text x="620.0" y="230.0" class="t t-s" text-anchor="start">vuelve a 0x04</text>
+<text x="390.0" y="256.0" class="t t-s t-m" text-anchor="middle">… vueltas 2, 3 y 4: ciclos 8 a 25 …</text>
+<path d="M8 291 L772 291" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="282.0" class="t t-s t-mono" text-anchor="end">26</text>
+<text x="52.0" y="282.0" class="t t-s t-mono t-m" text-anchor="start">0x04</text>
+<text x="100.0" y="282.0" class="t t-s t-mono" text-anchor="start">beq a1, x0, fin</text>
+<text x="330.0" y="282.0" class="t t-s t-mono t-m" text-anchor="end">0x110</text>
+<text x="390.0" y="282.0" class="t t-s t-mono t-m" text-anchor="end">1</text>
+<text x="450.0" y="282.0" class="t t-s t-mono t-m" text-anchor="end">20</text>
+<text x="510.0" y="282.0" class="t t-s t-mono t-m" text-anchor="end">9</text>
+<text x="600.0" y="282.0" class="t t-s t-mono" text-anchor="end">0x08</text>
+<text x="620.0" y="282.0" class="t t-s" text-anchor="start">a1 ≠ 0: sigue</text>
+<path d="M8 317 L772 317" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="308.0" class="t t-s t-mono" text-anchor="end">27</text>
+<text x="52.0" y="308.0" class="t t-s t-mono t-m" text-anchor="start">0x08</text>
+<text x="100.0" y="308.0" class="t t-s t-mono" text-anchor="start">lw t0, 0(a0)</text>
+<text x="330.0" y="308.0" class="t t-s t-mono t-m" text-anchor="end">0x110</text>
+<text x="390.0" y="308.0" class="t t-s t-mono t-m" text-anchor="end">1</text>
+<text x="450.0" y="308.0" class="t t-s t-mono t-m" text-anchor="end">20</text>
+<rect x="466.0" y="295.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="510.0" y="308.0" class="t t-s t-mono t-b" text-anchor="end">5</text>
+<text x="600.0" y="308.0" class="t t-s t-mono" text-anchor="end">0x0C</text>
+<text x="620.0" y="308.0" class="t t-s" text-anchor="start">lee 0x110</text>
+<path d="M8 343 L772 343" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="334.0" class="t t-s t-mono" text-anchor="end">28</text>
+<text x="52.0" y="334.0" class="t t-s t-mono t-m" text-anchor="start">0x0C</text>
+<text x="100.0" y="334.0" class="t t-s t-mono" text-anchor="start">add a2, a2, t0</text>
+<text x="330.0" y="334.0" class="t t-s t-mono t-m" text-anchor="end">0x110</text>
+<text x="390.0" y="334.0" class="t t-s t-mono t-m" text-anchor="end">1</text>
+<rect x="406.0" y="321.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="450.0" y="334.0" class="t t-s t-mono t-b" text-anchor="end">25</text>
+<text x="510.0" y="334.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="600.0" y="334.0" class="t t-s t-mono" text-anchor="end">0x10</text>
+<text x="620.0" y="334.0" class="t t-s" text-anchor="start">total += t0</text>
+<path d="M8 369 L772 369" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="360.0" class="t t-s t-mono" text-anchor="end">29</text>
+<text x="52.0" y="360.0" class="t t-s t-mono t-m" text-anchor="start">0x10</text>
+<text x="100.0" y="360.0" class="t t-s t-mono" text-anchor="start">addi a0, a0, 4</text>
+<rect x="286.0" y="347.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="330.0" y="360.0" class="t t-s t-mono t-b" text-anchor="end">0x114</text>
+<text x="390.0" y="360.0" class="t t-s t-mono t-m" text-anchor="end">1</text>
+<text x="450.0" y="360.0" class="t t-s t-mono t-m" text-anchor="end">25</text>
+<text x="510.0" y="360.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="600.0" y="360.0" class="t t-s t-mono" text-anchor="end">0x14</text>
+<text x="620.0" y="360.0" class="t t-s" text-anchor="start">siguiente palabra</text>
+<path d="M8 395 L772 395" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="386.0" class="t t-s t-mono" text-anchor="end">30</text>
+<text x="52.0" y="386.0" class="t t-s t-mono t-m" text-anchor="start">0x14</text>
+<text x="100.0" y="386.0" class="t t-s t-mono" text-anchor="start">addi a1, a1, -1</text>
+<text x="330.0" y="386.0" class="t t-s t-mono t-m" text-anchor="end">0x114</text>
+<rect x="346.0" y="373.0" width="48.0" height="18.0" rx="4" class="c-red"/>
+<text x="390.0" y="386.0" class="t t-s t-mono t-b" text-anchor="end">0</text>
+<text x="450.0" y="386.0" class="t t-s t-mono t-m" text-anchor="end">25</text>
+<text x="510.0" y="386.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="600.0" y="386.0" class="t t-s t-mono" text-anchor="end">0x18</text>
+<text x="620.0" y="386.0" class="t t-s" text-anchor="start">queda uno menos</text>
+<path d="M8 421 L772 421" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="412.0" class="t t-s t-mono" text-anchor="end">31</text>
+<text x="52.0" y="412.0" class="t t-s t-mono t-m" text-anchor="start">0x18</text>
+<text x="100.0" y="412.0" class="t t-s t-mono" text-anchor="start">j bucle</text>
+<text x="330.0" y="412.0" class="t t-s t-mono t-m" text-anchor="end">0x114</text>
+<text x="390.0" y="412.0" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<text x="450.0" y="412.0" class="t t-s t-mono t-m" text-anchor="end">25</text>
+<text x="510.0" y="412.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="600.0" y="412.0" class="t t-s t-mono t-b" text-anchor="end">0x04</text>
+<text x="620.0" y="412.0" class="t t-s" text-anchor="start">vuelve a 0x04</text>
+<path d="M8 447 L772 447" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="438.0" class="t t-s t-mono" text-anchor="end">32</text>
+<text x="52.0" y="438.0" class="t t-s t-mono t-m" text-anchor="start">0x04</text>
+<text x="100.0" y="438.0" class="t t-s t-mono" text-anchor="start">beq a1, x0, fin</text>
+<text x="330.0" y="438.0" class="t t-s t-mono t-m" text-anchor="end">0x114</text>
+<text x="390.0" y="438.0" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<text x="450.0" y="438.0" class="t t-s t-mono t-m" text-anchor="end">25</text>
+<text x="510.0" y="438.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="600.0" y="438.0" class="t t-s t-mono t-b" text-anchor="end">0x1C</text>
+<text x="620.0" y="438.0" class="t t-s" text-anchor="start">a1 = 0: termina</text>
+<path d="M8 473 L772 473" class="ln" style="stroke:var(--line)"/>
+<text x="38.0" y="464.0" class="t t-s t-mono" text-anchor="end">33</text>
+<text x="52.0" y="464.0" class="t t-s t-mono t-m" text-anchor="start">0x1C</text>
+<text x="100.0" y="464.0" class="t t-s t-mono" text-anchor="start">ebreak</text>
+<text x="330.0" y="464.0" class="t t-s t-mono t-m" text-anchor="end">0x114</text>
+<text x="390.0" y="464.0" class="t t-s t-mono t-m" text-anchor="end">0</text>
+<text x="450.0" y="464.0" class="t t-s t-mono t-m" text-anchor="end">25</text>
+<text x="510.0" y="464.0" class="t t-s t-mono t-m" text-anchor="end">5</text>
+<text x="600.0" y="464.0" class="t t-s t-mono" text-anchor="end">—</text>
+<text x="620.0" y="464.0" class="t t-s" text-anchor="start">fin: a2 = 25</text>
+<text x="14.0" y="500.0" class="t t-s t-b" text-anchor="start">33 instrucciones en 33 ciclos: CPI = 1. Con un reloj de 800 ps, el programa tarda 33 × 800 ps = 26,4 ns.</text>
+</svg></div><figcaption><b>El programa de la lista en el procesador de un ciclo.</b> Una fila por ciclo: el número de ciclo, el PC, la instrucción, los valores de <code>a0</code>, <code>a1</code>, <code>a2</code> y <code>t0</code> al terminar el ciclo, el próximo PC y qué pasó. Se ven los ciclos 1 a 7, la primera vuelta, y 26 a 33, la última y el final. El registro que cambió en cada ciclo está resaltado: <code>t0</code> recibe cada número de la lista, <code>a2</code> acumula 3, 10, 11, 20 y 25, <code>a0</code> avanza de 4 en 4 y <code>a1</code> baja hasta 0. Los próximos PC en negrita son los saltos.</figcaption></figure><div class="lab" id="08-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Procesador de un ciclo: ejecuta el programa de la lista instrucción por instrucción y mira qué cables se encienden</h3></div><p class="hint">Pulsa «Ciclo» y sigue la ruta de datos: los cables azules son los que usa la instrucción actual, los bloques que no trabaja se apagan y cada señal de control muestra su valor. Compara qué se enciende con <code>add</code> y con <code>addi</code> (¿qué cambia, ALUSrc?), con <code>lw</code> (¿cuál es el único que usa la memoria de datos?) y con un <code>beq</code> que no salta y otro que sí. Después cambia la lista: ¿cuántos ciclos tarda una lista vacía, y cuántos una de ocho números?</p><style>
+[id="08-lab-1"] .p8l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="08-lab-1"] .p8l1-ruta{overflow-x:auto;max-width:100%;padding:6px}
+[id="08-lab-1"] .p8l1-ruta .w.on{stroke:var(--accent);stroke-width:3}
+[id="08-lab-1"] .p8l1-ruta .sg.on{stroke-width:2.6}
+[id="08-lab-1"] .p8l1-ruta [data-c].on rect,[id="08-lab-1"] .p8l1-ruta [data-c].on path,[id="08-lab-1"] .p8l1-ruta [data-c].on ellipse{stroke:var(--accent);stroke-width:2.6}
+[id="08-lab-1"] .p8l1-ruta [data-c].off{opacity:.45}
+[id="08-lab-1"] .p8l1-ruta text.sl1{font-weight:700}
+[id="08-lab-1"] .p8l1-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-top:8px}
+[id="08-lab-1"] .p8l1-caja{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;min-width:0}
+[id="08-lab-1"] .p8l1-prog{font:500 .78rem/1.55 var(--f-mono);margin:0;padding:0;list-style:none}
+[id="08-lab-1"] .p8l1-prog li{padding:0 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[id="08-lab-1"] .p8l1-prog li.ahora{background:var(--accent-soft);outline:1.5px solid var(--accent)}
+[id="08-lab-1"] .p8l1-prog li span{color:var(--muted)}
+[id="08-lab-1"] .p8l1-regs{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font:500 .82rem var(--f-mono)}
+[id="08-lab-1"] .p8l1-regs b{font-weight:600;color:var(--muted)}
+[id="08-lab-1"] .p8l1-regs span.cambio{color:var(--accent);font-weight:700}
+[id="08-lab-1"] .p8l1-sen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;font:500 .76rem var(--f-mono)}
+[id="08-lab-1"] .p8l1-sen span.uno{color:var(--c-tra);font-weight:700}
+</style>
+<div class="opciones">
+  <label for="p8l1-lista">Lista que se suma
+    <select id="p8l1-lista">
+      <option value="3,7,1,9,5" selected>[3, 7, 1, 9, 5]: la del curso</option>
+      <option value="">[ ]: vacía</option>
+      <option value="10">[10]: un solo número</option>
+      <option value="1,2,3,4,5,6,7,8">[1, 2, …, 8]: ocho números</option>
+    </select></label>
+</div>
+<span class="p8l1-rot" id="p8l1-tit">Ciclo 0</span>
+<div class="p8l1-ruta"><div class="fig">
+<svg viewBox="0 0 820 480" style="min-width:700px" role="img" aria-label="La ruta de datos de un ciclo del computador del curso, de izquierda a derecha sobre cinco franjas: buscar, decodificar, ejecutar, memoria y escribir. El PC entrega la dirección a la memoria de instrucciones y a un sumador que calcula PC + 4. La instrucción se reparte: el código de operación va a la unidad de control; rs1, rs2 y rd van al banco de registros, y los bits del inmediato al generador de inmediatos. Los dos datos leídos entran a la ALU, el segundo a través del multiplexor ALUSrc, que puede elegir el inmediato. El resultado de la ALU va a la memoria de datos como dirección o directo al multiplexor de resultado, que elige entre la ALU, el dato leído de la memoria y PC + 4, y lo devuelve al banco de registros. Un segundo sumador calcula PC más el inmediato, el destino de los saltos; la bandera cero de la ALU y las señales Branch y Jump deciden, con PCSrc, si el próximo PC es PC + 4 o el destino. Las líneas punteadas son las ocho señales de la unidad de control." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a8l1m-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker><marker id="a8l1m-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="a8l1m-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker></defs>
+<rect x="0.0" y="4.0" width="205.0" height="472.0" rx="0" class="c-red" style="stroke:none;opacity:.13"/>
+<text x="102.5" y="20.0" class="t t-xs t-b k-red" text-anchor="middle">IF · buscar</text>
+<rect x="205.0" y="4.0" width="215.0" height="472.0" rx="0" class="c-tra" style="stroke:none;opacity:.13"/>
+<text x="312.5" y="20.0" class="t t-xs t-b k-tra" text-anchor="middle">ID · decodificar</text>
+<rect x="420.0" y="4.0" width="160.0" height="472.0" rx="0" class="c-fis" style="stroke:none;opacity:.13"/>
+<text x="500.0" y="20.0" class="t t-xs t-b k-fis" text-anchor="middle">EX · ejecutar</text>
+<rect x="580.0" y="4.0" width="135.0" height="472.0" rx="0" class="c-enl" style="stroke:none;opacity:.13"/>
+<text x="647.5" y="20.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM · memoria</text>
+<rect x="715.0" y="4.0" width="105.0" height="472.0" rx="0" class="c-apl" style="stroke:none;opacity:.13"/>
+<text x="767.5" y="20.0" class="t t-xs t-b k-apl" text-anchor="middle">WB · escribir</text>
+<path d="M150 95 L165 95 L165 52 L12 52 L12 250 L20 250" class="ln w" marker-end="url(#a8l1m-muted)" data-w="pc4_mux"/>
+<path d="M165 52 L732 52 L732 296 L742 296" class="ln w" marker-end="url(#a8l1m-muted)" data-w="pc4_res"/>
+<path d="M505 130 L520 130 L520 44 L4 44 L4 276 L20 276" class="ln w" marker-end="url(#a8l1m-muted)" data-w="tgt_mux"/>
+<path d="M36 263 L50 263" class="ln w" marker-end="url(#a8l1m-muted)" data-w="mux_pc"/>
+<path d="M84 263 L110 263" class="ln w" marker-end="url(#a8l1m-muted)" data-w="pc_im"/>
+<path d="M94 263 L94 80 L110 80" class="ln w" marker-end="url(#a8l1m-muted)" data-w="pc_add4"/>
+<path d="M94 168 L440 168 L440 111 L455 111" class="ln w" marker-end="url(#a8l1m-muted)" data-w="pc_bradd"/>
+<path d="M196 263 L222 263" class="ln w" data-w="im_out"/>
+<path d="M222 128 L222 390" class="ln w" data-w="bus"/>
+<path d="M222 128 L252 128" class="ln w" marker-end="url(#a8l1m-muted)" data-w="im_ctrl"/>
+<path d="M222 225 L262 225" class="ln w" marker-end="url(#a8l1m-muted)" data-w="im_rs1"/>
+<path d="M222 250 L262 250" class="ln w" marker-end="url(#a8l1m-muted)" data-w="im_rs2"/>
+<path d="M222 275 L262 275" class="ln w" marker-end="url(#a8l1m-muted)" data-w="im_rd"/>
+<path d="M222 385 L268 385" class="ln w" marker-end="url(#a8l1m-muted)" data-w="im_imm"/>
+<path d="M222 390 L222 432 L440 432 L440 372 L460 372" class="ln w" marker-end="url(#a8l1m-muted)" data-w="im_funct"/>
+<path d="M380 236 L470 236" class="ln w" marker-end="url(#a8l1m-muted)" data-w="rd1_alu"/>
+<path d="M380 291 L424 291" class="ln w" marker-end="url(#a8l1m-muted)" data-w="rd2_mux"/>
+<path d="M396 291 L396 345 L585 345 L585 305 L600 305" class="ln w" marker-end="url(#a8l1m-muted)" data-w="rd2_dm"/>
+<path d="M372 385 L410 385 L410 311 L424 311" class="ln w" marker-end="url(#a8l1m-muted)" data-w="imm_mux"/>
+<path d="M410 311 L410 150 L455 150" class="ln w" marker-end="url(#a8l1m-muted)" data-w="imm_bradd"/>
+<path d="M440 301 L470 301" class="ln w" marker-end="url(#a8l1m-muted)" data-w="mux_alu"/>
+<path d="M530 280 L560 280 L560 250 L600 250" class="ln w" marker-end="url(#a8l1m-muted)" data-w="alu_dm"/>
+<path d="M560 280 L560 410 L718 410 L718 274 L742 274" class="ln w" marker-end="url(#a8l1m-muted)" data-w="alu_res"/>
+<path d="M530 250 L548 250 L548 140 L600 140" class="ln w" marker-end="url(#a8l1m-muted)" data-w="zero_and"/>
+<path d="M696 250 L742 250" class="ln w" marker-end="url(#a8l1m-muted)" data-w="dm_res"/>
+<path d="M760 273 L790 273 L790 452 L246 452 L246 322 L262 322" class="ln w" marker-end="url(#a8l1m-muted)" data-w="res_wb"/>
+<path d="M628 132 L645 132" class="ln w" marker-end="url(#a8l1m-muted)" data-w="and_or"/>
+<g data-c="pcmux"><rect x="20" y="236" width="16" height="54" rx="8" class="caja"/><text x="28" y="254" class="t t-xs" text-anchor="middle">0</text><text x="28" y="280" class="t t-xs" text-anchor="middle">1</text></g>
+<g data-c="pc"><rect x="50" y="233" width="34" height="60" rx="5" class="c-red"/><text x="67" y="268" class="t t-b" text-anchor="middle">PC</text></g>
+<g data-c="add4"><path d="M110 70 L150 82 L150 108 L110 120 L110 101 L118 95 L110 89 Z" class="caja"/><text x="133" y="99" class="t t-b" text-anchor="middle">+</text></g>
+<text x="103.0" y="114.0" class="t t-s t-mono" text-anchor="end">4</text>
+<path d="M104 110 L110 110" class="ln"/>
+<g data-c="im"><rect x="110" y="215" width="86" height="110" rx="6" class="caja"/><text x="153" y="262" class="t t-s t-b" text-anchor="middle">Memoria de</text><text x="153" y="276" class="t t-s t-b" text-anchor="middle">instrucciones</text></g>
+<g data-c="ctrl"><ellipse cx="320" cy="128" rx="68" ry="26" class="c-tra"/><text x="320" y="125" class="t t-s t-b" text-anchor="middle">Unidad de</text><text x="320" y="139" class="t t-s t-b" text-anchor="middle">control</text></g>
+<g data-c="rf"><rect x="262" y="205" width="118" height="135" rx="6" class="caja"/><text x="268" y="229" class="t t-xs" text-anchor="start">rs1</text><text x="268" y="254" class="t t-xs" text-anchor="start">rs2</text><text x="268" y="279" class="t t-xs" text-anchor="start">rd</text><text x="268" y="326" class="t t-xs" text-anchor="start">dato</text><text x="374" y="240" class="t t-xs" text-anchor="end">dato 1</text><text x="374" y="295" class="t t-xs" text-anchor="end">dato 2</text><text x="324" y="262" class="t t-s t-b" text-anchor="middle">Banco de</text><text x="324" y="276" class="t t-s t-b" text-anchor="middle">registros</text></g>
+<g data-c="imm"><rect x="268" y="368" width="104" height="34" rx="6" class="caja"/><text x="320" y="389" class="t t-s t-b" text-anchor="middle">Inmediatos</text></g>
+<g data-c="alusrc"><rect x="424" y="280" width="16" height="42" rx="8" class="caja"/><text x="432" y="295" class="t t-xs" text-anchor="middle">0</text><text x="432" y="315" class="t t-xs" text-anchor="middle">1</text></g>
+<g data-c="alu"><path d="M470 210 L530 240 L530 300 L470 330 L470 282 L480 270 L470 258 Z" class="c-fis"/><text x="507" y="274" class="t t-b" text-anchor="middle">ALU</text></g>
+<text x="526.0" y="246.0" class="t t-xs" text-anchor="end">cero</text>
+<g data-c="aluctl"><ellipse cx="500" cy="370" rx="40" ry="15" class="caja"/><text x="500" y="374" class="t t-xs" text-anchor="middle">control ALU</text></g>
+<g data-c="bradd"><path d="M455 100 L505 115 L505 145 L455 160 L455 138 L463 130 L455 122 Z" class="caja"/><text x="485" y="134" class="t t-b" text-anchor="middle">+</text></g>
+<text x="480.0" y="94.0" class="t t-xs" text-anchor="middle">PC + inmediato</text>
+<g data-c="and"><path d="M600 118 L614 118 A14 14 0 0 1 614 146 L600 146 Z" class="caja"/><text x="611" y="136" class="t t-xs" text-anchor="middle">Y</text></g>
+<g data-c="or"><path d="M642 104 Q656 104 670 122 Q656 140 642 140 Q650 122 642 104 Z" class="caja"/><text x="654" y="126" class="t t-xs" text-anchor="middle">O</text></g>
+<g data-c="dm"><rect x="600" y="215" width="96" height="115" rx="6" class="caja"/><text x="648" y="268" class="t t-s t-b" text-anchor="middle">Memoria</text><text x="648" y="282" class="t t-s t-b" text-anchor="middle">de datos</text><text x="605" y="244" class="t t-xs" text-anchor="start">dir.</text><text x="691" y="244" class="t t-xs" text-anchor="end">leído</text><text x="605" y="299" class="t t-xs" text-anchor="start">escribir</text></g>
+<g data-c="resmux"><rect x="742" y="236" width="18" height="72" rx="8" class="caja"/><text x="751" y="254" class="t t-xs" text-anchor="middle">01</text><text x="751" y="278" class="t t-xs" text-anchor="middle">00</text><text x="751" y="300" class="t t-xs" text-anchor="middle">10</text></g>
+<path d="M321 186 L321 205" class="ln ln-d s-tra sg" data-sg="RegWrite"/>
+<text x="321.0" y="182.0" class="t t-xs k-tra" text-anchor="middle" data-sl="RegWrite">RegWrite</text>
+<path d="M432 262 L432 280" class="ln ln-d s-tra sg" data-sg="ALUSrc"/>
+<text x="432.0" y="257.0" class="t t-xs k-tra" text-anchor="middle" data-sl="ALUSrc">ALUSrc</text>
+<path d="M500 402 L500 386" class="ln ln-d s-tra sg" data-sg="ALUOp"/>
+<text x="500.0" y="414.0" class="t t-xs k-tra" text-anchor="middle" data-sl="ALUOp">ALUOp</text>
+<path d="M628 352 L628 330" class="ln ln-d s-tra sg" data-sg="MemWrite"/>
+<text x="628.0" y="364.0" class="t t-xs k-tra" text-anchor="middle" data-sl="MemWrite">MemWrite</text>
+<path d="M668 352 L668 330" class="ln ln-d s-tra sg" data-sg="MemRead"/>
+<text x="668.0" y="378.0" class="t t-xs k-tra" text-anchor="middle" data-sl="MemRead">MemRead</text>
+<path d="M751 214 L751 236" class="ln ln-d s-tra sg" data-sg="ResultSrc"/>
+<text x="751.0" y="208.0" class="t t-xs k-tra" text-anchor="middle" data-sl="ResultSrc">ResultSrc</text>
+<path d="M586 124 L600 124" class="ln ln-d s-tra sg" data-sg="Branch"/>
+<text x="584.0" y="128.0" class="t t-xs k-tra" text-anchor="end" data-sl="Branch">Branch</text>
+<path d="M630 112 L646 112" class="ln ln-d s-tra sg" data-sg="Jump"/>
+<text x="628.0" y="116.0" class="t t-xs k-tra" text-anchor="end" data-sl="Jump">Jump</text>
+<path d="M500 355 L500 318" class="ln ln-d s-tra w" marker-end="url(#a8l1m-tra)" data-w="aluctl_alu"/>
+<path d="M668 122 L690 122 L690 36 L28 36 L28 236" class="ln ln-d s-tra w" marker-end="url(#a8l1m-tra)" data-w="pcsrc"/>
+<text x="686.0" y="31.0" class="t t-xs k-tra" text-anchor="end" data-sl="PCSrc">PCSrc</text>
+<text x="331.0" y="426.0" class="t t-xs t-m" text-anchor="middle">funct3 (y funct7 en formato R)</text>
+<text x="12.0" y="470.0" class="t t-xs t-m" text-anchor="start">Líneas punteadas: señales de la unidad de control; cada nombre está donde llega.</text>
+</svg>
+
+</div></div>
+<div class="p8l1-grid">
+  <div class="p8l1-caja"><span class="p8l1-rot">Programa (en memoria desde 0x00)</span><ol class="p8l1-prog" id="p8l1-prog"></ol></div>
+  <div class="p8l1-caja"><span class="p8l1-rot">Registros al terminar el ciclo</span><div class="p8l1-regs" id="p8l1-regs"></div></div>
+  <div class="p8l1-caja"><span class="p8l1-rot">Señales de la unidad de control</span><div class="p8l1-sen" id="p8l1-sen"></div></div>
+</div>
+<div class="btns" role="group" aria-label="Controles de la animación" style="margin-top:8px">
+  <button type="button" id="p8l1-ini">⏮ Inicio</button><button type="button" id="p8l1-atras">◀ Atrás</button><button type="button" class="primary" id="p8l1-paso">Ciclo ▶</button><button type="button" id="p8l1-play" aria-pressed="false">▶ Reproducir</button><button type="button" id="p8l1-fin">Fin ⏭</button>
+</div>
+<div class="ctls"><label class="ctl">Velocidad <output id="p8l1-velo">3</output><input type="range" id="p8l1-vel" min="1" max="5" step="1" value="3"></label></div>
+<div class="readout texto" id="p8l1-out" aria-live="polite"></div></div><div class="prose"><p>Si cambias el largo de la lista, la cuenta es siempre la misma: el programa ejecuta <span class="math">6n + 3</span> instrucciones para <span class="math">n</span> números (una inicial, seis por vuelta, el último <code>beq</code> y el <code>ebreak</code>), y el procesador de un ciclo tarda exactamente esos ciclos. Con la lista vacía son 3; con ocho números, 51.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>El programa de la lista en un simulador RISC-V con la ruta de datos a la vista</h3></div><p>Vas a usar QtRvSim, un simulador educativo de RISC-V de la Universidad Técnica Checa en Praga, que corre en el navegador sin instalar nada ni registrarse y dibuja la ruta de datos mientras ejecuta.</p><ol class="steps"><li><span>Abre <a href="https://comparch.edu.cvut.cz/qtrvsim/app/" target="_blank" rel="noopener">QtRvSim en línea</a>. En la ventana inicial elige el ajuste <i>No pipeline no cache</i> y pulsa <i>Start empty</i>.</span></li><li><span>Crea un archivo de código nuevo (menú <i>File</i>, <i>New source</i>) y pega el programa. Las dos primeras líneas reemplazan lo que en el curso llega ya cargado: la dirección de la lista en <code>a0</code> y la cantidad en <code>a1</code>.</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">_start:</span>
+<span class="ln">    la   a0, lista        # a0 = dirección de la lista</span>
+<span class="ln">    li   a1, 5            # a1 = cantidad de elementos</span>
+<span class="ln">    addi a2, x0, 0</span>
+<span class="ln">bucle:</span>
+<span class="ln">    beq  a1, x0, fin</span>
+<span class="ln">    lw   t0, 0(a0)</span>
+<span class="ln">    add  a2, a2, t0</span>
+<span class="ln">    addi a0, a0, 4</span>
+<span class="ln">    addi a1, a1, -1</span>
+<span class="ln">    j    bucle</span>
+<span class="ln">fin:</span>
+<span class="ln">    ebreak</span>
+<span class="ln">lista:</span>
+<span class="ln">    .word 3, 7, 1, 9, 5</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="3" style="counter-reset:st 2"><li><span>Compílalo con <i>Compile Source</i> (el botón de la barra de herramientas que dice <i>Compile source and update memory</i>) y, si no se ve el dibujo del procesador, ábrelo desde el menú <i>Windows</i>, <i>Core View</i>.</span></li><li><span>Avanza de a un paso (<i>Step</i>) y mira los cables y los valores en la ruta de datos, y los registros a la derecha.</span></li></ol><p><b>Qué observar:</b> cada paso ejecuta una instrucción completa, como en el procesador del curso, y el dibujo tiene las mismas piezas: PC, memoria de instrucciones, banco de registros, generador de inmediatos, ALU, memoria de datos y los multiplexores. Al llegar a <code>ebreak</code>, el registro <code>a2</code> (x12) vale <code>0x19</code>, que es 25. El contador <i>Cycles</i> avanza uno por instrucción: termina cerca de 36, las 33 del curso más las 3 del preámbulo (<code>la</code> se traduce en dos instrucciones y <code>li</code> en una). La dirección de la lista no es <code>0x100</code>, porque el simulador ubica el programa donde quiere; por eso se usa <code>la</code>.</p></div><div class="prose"><p>El computador del curso funciona. Pero es lento por diseño: 800 ps por instrucción, aunque la mayoría termine antes. El próximo capítulo lo acelera sin cambiar el programa: lo convierte en una línea de montaje.</p></div><div class="caso"><b>Un caso real</b><p>El Intel 4004 de 1971, el primer microprocesador comercial (<a href="01-que-hay-dentro.html">capítulo 1</a>), ya separaba la ruta de datos de la unidad de control, pero ejecutaba cada instrucción en 8 o 16 ciclos de reloj: su CPI era de 8 o más. Los primeros RISC de los años ochenta, el RISC I de Berkeley (1982) y el MIPS de Stanford, cambiaron la apuesta: instrucciones simples, de un solo largo y con control cableado, para acercar el CPI a 1. Patterson y Hennessy, que dirigieron esos dos proyectos, recibieron el Premio Turing en 2017 por haber creado «un enfoque sistemático y cuantitativo para diseñar y evaluar arquitecturas de computadores», es decir, por medir con la ecuación de este capítulo en lugar de opinar.</p></div><div class="ml"><b>En la práctica</b><p><b>Los simuladores de ruta de datos en la enseñanza y en la industria.</b> Los cursos universitarios de arquitectura usan simuladores como QtRvSim, Ripes o Venus para ver la ruta de datos ciclo a ciclo, y luego describen el mismo procesador en un lenguaje de descripción de hardware, como Verilog o VHDL, para cargarlo en una FPGA (<i>field-programmable gate array</i>, matriz de compuertas programable en el campo), un chip que se reconfigura. En la industria, los equipos que diseñan procesadores escriben primero un modelo en software, que ejecuta los programas instrucción por instrucción como el laboratorio de este capítulo, y lo usan como referencia para comprobar que el chip real da los mismos resultados. Para RISC-V, ese modelo de referencia es público: Spike, el simulador de la ISA que mantiene la comunidad de RISC-V, y un modelo formal escrito en el lenguaje Sail.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Un procesador repite un ciclo de cinco pasos: <b>buscar</b> la instrucción que señala el PC, <b>decodificarla</b>, <b>ejecutarla</b> en la ALU, <b>acceder a memoria</b> si hace falta y <b>escribir</b> el resultado. La <b>ruta de datos</b> son las piezas por donde viajan los datos: PC, memorias, banco de registros, ALU, sumadores y multiplexores. La <b>unidad de control</b> es una tabla de verdad que convierte el código de operación en señales, hecha con compuertas (<b>control cableado</b>) o con una memoria de microinstrucciones (<b>control microprogramado</b>). El tiempo de un programa sigue la <b>ecuación de hierro</b>: instrucciones × CPI × tiempo de ciclo. El procesador de un ciclo logra CPI = 1, pero su reloj de 800 ps lo dicta la instrucción más lenta, <code>lw</code>, y el programa de la lista tarda 33 × 800 ps = 26,4 ns. El rendimiento es el producto de tres factores; mejorar uno a costa de otro puede no ganar nada.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué instrucciones del programa de la lista usan la memoria de datos, y cuáles el sumador de PC + inmediato?</summary><p>Solo <code>lw</code> usa la memoria de datos (ResultSrc = 01). El sumador de PC + inmediato lo usan <code>beq</code>, que calcula el destino aunque no salte, y <code>jal</code>.</p></details><details><summary>¿Qué cambia en las señales de control entre <code>add a2, a2, t0</code> y <code>addi a0, a0, 4</code>?</summary><p>En la unidad principal, solo ALUSrc: 0 en <code>add</code>, para tomar el segundo operando del banco de registros, y 1 en <code>addi</code>, para tomar el inmediato. Las dos llevan ALUOp = 10 y escriben un registro con el resultado de la ALU. La diferencia que queda está en el control de la ALU: en <code>add</code> mira <code>funct7</code> (formato R), y en <code>addi</code> no, porque ahí esos bits son del inmediato.</p></details><details><summary>¿Por qué el procesador de un ciclo necesita dos memorias, una de instrucciones y otra de datos?</summary><p>Porque <code>lw</code> tiene que leer su instrucción y su dato dentro del mismo ciclo, y una memoria con un solo puerto no puede atender dos lecturas a la vez.</p></details><details><summary>Si se agregara una instrucción de multiplicación que necesita 600 ps en la ALU, ¿cuánto duraría el ciclo y cuánto tardaría el programa de la lista, que no la usa?</summary><p>La multiplicación sumaría 200 + 100 + 600 + 100 = 1.000 ps, más que <code>lw</code>, así que el reloj subiría a 1.000 ps y el programa tardaría 33 × 1.000 ps = 33 ns, aunque no multiplique nada.</p></details><details><summary>Un procesador corre un programa de 50 millones de instrucciones con CPI de 2 a 2,5 GHz. ¿Cuánto tarda?</summary><p><span class="math">5 \times 10^7 \times 2 \times 0{,}4\ \text{ns} = 40</span> ms.</p></details><details><summary>¿Cuántos ciclos tarda el procesador de un ciclo con una lista de 10 números?</summary><p><span class="math">6 \times 10 + 3 = 63</span> instrucciones, y con CPI = 1, 63 ciclos: 50,4 ns con el reloj de 800 ps.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es un picosegundo y cuánto avanza la luz en 800 ps? ¿Por qué el tamaño del chip limita la frecuencia del reloj?<small>Pista: busca «clock skew» y «propagation delay on chip wires».</small></li><li>En el formato B de <code>beq</code>, los bits del inmediato aparecen desordenados (el bit 11 va en la posición 7 y el 12 en la 31). ¿Cómo los reordena el generador de inmediatos y por qué RISC-V prefirió ese desorden a uno más legible?<small>Pista: busca «RISC-V B-type immediate encoding sign bit always bit 31».</small></li><li>¿En qué se diferencia una FPGA de un chip fabricado a medida, un ASIC (<i>application-specific integrated circuit</i>), en velocidad, consumo y costo, y por qué un equipo de diseño prueba primero en FPGA?<small>Pista: busca «FPGA vs ASIC lookup table».</small></li><li>¿Qué hacía la EDSAC 2 de Cambridge (1958) y por qué se la considera la primera computadora microprogramada?</li><li>¿Qué es el benchmark SPEC CPU y por qué se usa una media geométrica para resumir sus resultados?<small>Pista: busca «SPEC CPU geometric mean SPECratio».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://comparch.edu.cvut.cz/qtrvsim/app/" target="_blank" rel="noopener">QtRvSim en línea <small>el simulador RISC-V de la Universidad Técnica Checa, con la ruta de datos de un ciclo y segmentada, en el navegador</small></a><a class="vid" href="https://github.com/cvut/qtrvsim" target="_blank" rel="noopener">Código y documentación de QtRvSim <small>el proyecto abierto del simulador, con su manual, en inglés</small></a><a class="vid" href="https://ocw.mit.edu/courses/6-004-computation-structures-spring-2017/" target="_blank" rel="noopener">MIT 6.004, Computation Structures <small>el curso del MIT que construye un procesador desde las compuertas, con videos y apuntes, en inglés</small></a><a class="vid" href="https://riscv.org/specifications/ratified/" target="_blank" rel="noopener">Especificaciones ratificadas de RISC-V <small>el manual oficial de la ISA que ejecuta el computador del curso, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="08-lab-2"]');
+  const $=id=>raiz.querySelector('#p8l2-'+id);
+  const nf=(n,d)=>n.toFixed(d).replace('.',',');
+  const EJ={
+    e1:{a:[33,1,1.25,'A: un ciclo'],b:[33,1.52,5,'B: segmentado'],
+      txt:'El programa de la lista repetido un millón de veces: 33 millones de instrucciones. A es el procesador de un ciclo (CPI 1, reloj de 800 ps = 1,25 GHz); B, el segmentado del capítulo 9 (reloj de 200 ps = 5 GHz). Una sola pasada le cuesta 54 ciclos, CPI 1,64; repetido, los 4 ciclos de llenado se pagan una vez y cada pasada cuesta 50 ciclos: CPI 50 / 33 ≈ 1,52, por los riesgos.'},
+    e2:{a:[100,1.2,2,'A: 2 GHz'],b:[100,2.5,4,'B: 4 GHz'],
+      txt:'El mismo programa en dos procesadores. B tiene el doble de frecuencia, pero sus instrucciones necesitan, en promedio, más del doble de ciclos.'},
+    e3:{a:[100,1.5,3,'A: compilador 1'],b:[80,1.9,3,'B: compilador 2'],
+      txt:'El mismo procesador con dos compiladores. El segundo genera un 20 % menos de instrucciones, pero más complejas, que necesitan más ciclos cada una.'}};
+  let nomA='Procesador A',nomB='Procesador B',nota='';
+  function leer(p){return{I:+$('i'+p).value,C:+$('c'+p).value,F:+$('f'+p).value};}
+  function t(x){return x.I*1e6*x.C/(x.F*1e9);}   // segundos
+  function ms(s){return s*1e3;}
+  function act(){
+    const A=leer('a'),B=leer('b'),ta=t(A),tb=t(B);
+    [['ia',A.I,0],['ca',A.C,2],['fa',A.F,2],['ib',B.I,0],['cb',B.C,2],['fb',B.F,2]].forEach(([k,v,d])=>{$(k+'-o').textContent=nf(v,d);});
+    $('na').textContent=nomA;$('nb').textContent=nomB;
+    $('xa').textContent='T = '+A.I+' M × '+nf(A.C,2)+' × '+nf(1000/A.F,0)+' ps = '+nf(ms(ta),2)+' ms';
+    $('xb').textContent='T = '+B.I+' M × '+nf(B.C,2)+' × '+nf(1000/B.F,0)+' ps = '+nf(ms(tb),2)+' ms';
+    const mx=Math.max(ta,tb);
+    $('ba').style.width=(100*ta/mx).toFixed(1)+'%';$('bb').style.width=(100*tb/mx).toFixed(1)+'%';
+    $('ta').textContent=nf(ms(ta),2)+' ms';$('tb').textContent=nf(ms(tb),2)+' ms';
+    const msgs=[];
+    if(nota)msgs.push('<span>'+nota+'</span>');
+    const r=ta>tb?ta/tb:tb/ta,gana=ta>tb?nomB:nomA;
+    if(Math.abs(ta-tb)/mx<0.005)msgs.push('<span class="big">Empate: los dos tardan '+nf(ms(ta),2)+' ms.</span>');
+    else msgs.push('<span class="big">'+gana+' es '+nf(r,2)+' veces más rápido.</span>');
+    const fI=B.I/A.I,fC=B.C/A.C,fT=A.F/B.F;
+    msgs.push('<span>De A a B, las instrucciones se multiplican por '+nf(fI,2)+', el CPI por '+nf(fC,2)+' y el tiempo de ciclo por '+nf(fT,2)+'. El tiempo se multiplica por el producto: '+nf(fI,2)+' × '+nf(fC,2)+' × '+nf(fT,2)+' = '+nf(fI*fC*fT,2)+'.</span>');
+    if(B.F>A.F&&tb>=ta)msgs.push('<span class="warn">B tiene más gigahercios y aun así no gana: su CPI o su número de instrucciones se comió la ventaja del reloj.</span>');
+    if(B.F<A.F&&ta>=tb)msgs.push('<span class="warn">A tiene más gigahercios y aun así no gana.</span>');
+    $('out').innerHTML=msgs.join('');
+  }
+  function ejemplo(k){const e=EJ[k];
+    ['ia','ca','fa'].forEach((id,j)=>{$(id).value=e.a[j];});['ib','cb','fb'].forEach((id,j)=>{$(id).value=e.b[j];});
+    nomA=e.a[3];nomB=e.b[3];nota=e.txt;
+    ['e1','e2','e3'].forEach(x=>$(x).classList.toggle('primary',x===k));act();}
+  ['e1','e2','e3'].forEach(k=>$(k).addEventListener('click',()=>ejemplo(k)));
+  ['ia','ca','fa','ib','cb','fb'].forEach(id=>$(id).addEventListener('input',()=>{nota='';nomA='Procesador A';nomB='Procesador B';['e1','e2','e3'].forEach(x=>$(x).classList.remove('primary'));act();}));
+  ejemplo('e1');
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="08-lab-1"]');
+  const $=id=>raiz.querySelector('#p8l1-'+id);
+  function reproductor(pref,dibujar){
+    const b=id=>raiz.querySelector('#'+pref+'-'+id);
+    let F=0,i=0,t=null;
+    const ms=()=>[1400,900,550,280,100][+b('vel').value-1];
+    function ir(k){if(!F)return;i=Math.max(0,Math.min(F-1,k));dibujar(i);
+      b('atras').disabled=b('ini').disabled=i<=0;b('paso').disabled=b('fin').disabled=i>=F-1;}
+    function parar(){if(t){clearInterval(t);t=null;}b('play').textContent='▶ Reproducir';b('play').setAttribute('aria-pressed','false');}
+    function arrancar(){if(t)clearInterval(t);t=setInterval(()=>{if(i>=F-1){parar();return;}ir(i+1);},ms());}
+    b('play').addEventListener('click',()=>{if(t){parar();return;}if(i>=F-1)ir(0);b('play').textContent='⏸ Pausa';b('play').setAttribute('aria-pressed','true');arrancar();});
+    b('paso').addEventListener('click',()=>{parar();ir(i+1);});
+    b('atras').addEventListener('click',()=>{parar();ir(i-1);});
+    b('ini').addEventListener('click',()=>{parar();ir(0);});
+    b('fin').addEventListener('click',()=>{parar();ir(F-1);});
+    b('vel').addEventListener('input',()=>{b('velo').textContent=b('vel').value;if(t)arrancar();});
+    return {cargar(n,k){parar();F=n;ir(k||0);}};
+  }
+  const PROG=[['addi',12,0,0],['beq',11,0,0x1C],['lw',5,0,10],['add',12,12,5],['addi',10,10,4],['addi',11,11,-1],['jal',0,0x04],['ebreak']];
+  const TXT=['addi a2, x0, 0','beq a1, x0, fin','lw t0, 0(a0)','add a2, a2, t0','addi a0, a0, 4','addi a1, a1, -1','j bucle','ebreak'];
+  const COD=['00000613','00058C63','00052283','00560633','00450513','FFF58593','FEDFF06F','00100073'];
+  const NOM={0:'x0',5:'t0',10:'a0',11:'a1',12:'a2'};
+  /* Señales de control por instrucción (la tabla de la figura 3). */
+  const CTRL={
+    addi:{RegWrite:'1',ALUSrc:'1',ALUOp:'10',MemRead:'0',MemWrite:'0',ResultSrc:'00',Branch:'0',Jump:'0',alu:'0010 suma'},
+    add:{RegWrite:'1',ALUSrc:'0',ALUOp:'10',MemRead:'0',MemWrite:'0',ResultSrc:'00',Branch:'0',Jump:'0',alu:'0010 suma'},
+    lw:{RegWrite:'1',ALUSrc:'1',ALUOp:'00',MemRead:'1',MemWrite:'0',ResultSrc:'01',Branch:'0',Jump:'0',alu:'0010 suma'},
+    beq:{RegWrite:'0',ALUSrc:'0',ALUOp:'01',MemRead:'0',MemWrite:'0',ResultSrc:'—',Branch:'1',Jump:'0',alu:'0110 resta'},
+    jal:{RegWrite:'1',ALUSrc:'—',ALUOp:'—',MemRead:'0',MemWrite:'0',ResultSrc:'10',Branch:'0',Jump:'1',alu:'—'},
+    ebreak:{RegWrite:'0',ALUSrc:'—',ALUOp:'—',MemRead:'0',MemWrite:'0',ResultSrc:'—',Branch:'0',Jump:'0',alu:'—'}};
+  const COMUN=['mux_pc','pc_im','pc_add4','im_out','bus','im_ctrl'];
+  const CABLES={addi:['im_rs1','im_rd','im_imm','im_funct','rd1_alu','imm_mux','mux_alu','alu_res','res_wb','aluctl_alu'],
+    add:['im_rs1','im_rs2','im_rd','im_funct','rd1_alu','rd2_mux','mux_alu','alu_res','res_wb','aluctl_alu'],
+    lw:['im_rs1','im_rd','im_imm','rd1_alu','imm_mux','mux_alu','alu_dm','dm_res','res_wb','aluctl_alu'],
+    beq:['im_rs1','im_rs2','im_imm','rd1_alu','rd2_mux','mux_alu','zero_and','aluctl_alu','pc_bradd','imm_bradd','and_or'],
+    jal:['im_rd','im_imm','pc_bradd','imm_bradd','pc4_res','res_wb'],ebreak:[]};
+  const BLOQUES={addi:['rf','imm','alusrc','alu','aluctl','resmux'],add:['rf','alusrc','alu','aluctl','resmux'],
+    lw:['rf','imm','alusrc','alu','aluctl','dm','resmux'],beq:['rf','imm','alusrc','alu','aluctl','bradd','and','or'],
+    jal:['rf','imm','bradd','or','resmux'],ebreak:[]};
+  const hex=v=>'0x'+v.toString(16).toUpperCase().padStart(2,'0');
+  /* Ejecuta el programa y guarda un cuadro por ciclo. */
+  function ejecutar(lista){
+    const r=new Array(32).fill(0);r[10]=0x100;r[11]=lista.length;
+    const mem={};lista.forEach((v,k)=>{mem[0x100+4*k]=v;});
+    const F=[{ini:true,r:r.slice(),pc:0}];let pc=0;
+    for(let g=0;g<500;g++){
+      const k=pc/4,i=PROG[k],op=i[0];let npc=pc+4,tom=false,cambio=null,det='';
+      if(op==='addi'){const a=r[i[2]];r[i[1]]=a+i[3];cambio=i[1];det='La ALU suma '+NOM[i[2]]+' ('+(i[2]===10?hex(a):a)+') y el inmediato '+i[3]+': '+(i[1]===10?hex(r[i[1]]):r[i[1]])+'. El resultado vuelve al banco por el multiplexor de resultado y se escribe en '+NOM[i[1]]+'. ¿Por qué suma? Con ALUOp = 10, el control de la ALU mira funct3 = 000; como el bit 5 del opcode es 0 (formato I), no mira funct7: '+(i[3]<0?'aquí el bit 30 vale 1 porque es parte del inmediato −1 (0xFFF), y si lo mirara, restaría.':'en formato I esos bits son del inmediato.');}
+      else if(op==='add'){r[i[1]]=r[i[2]]+r[i[3]];cambio=i[1];det='La ALU suma '+NOM[i[2]]+' y '+NOM[i[3]]+': '+(r[i[1]]-r[i[3]])+' + '+r[i[3]]+' = '+r[i[1]]+'. ALUSrc = 0: el segundo operando sale del banco, no del inmediato. ALUOp = 10 y funct3 = 000; como es de formato R (bit 5 del opcode en 1), el control de la ALU sí mira funct7: el bit 30 vale 0, así que suma (con 1 sería sub).';}
+      else if(op==='lw'){const d=r[i[3]]+i[2];r[i[1]]=mem[d];cambio=i[1];det='La ALU calcula la dirección: a0 + 0 = '+hex(d)+'. La memoria de datos devuelve '+mem[d]+' y ResultSrc = 01 lo lleva a t0. Es la instrucción que usa las cinco etapas.';}
+      else if(op==='beq'){const z=r[i[1]]===r[i[2]];if(z){npc=i[3];tom=true;}det='La ALU resta a1 − x0 = '+(r[i[1]]-r[i[2]])+(z?': la bandera cero se enciende, Branch y cero dan PCSrc = 1 y el PC salta a '+hex(i[3])+' (fin).':': la bandera cero queda apagada, PCSrc = 0 y el PC sigue en '+hex(pc+4)+'. El sumador de PC + inmediato calculó el destino, pero nadie lo usa.');}
+      else if(op==='jal'){npc=i[2];tom=true;det='j bucle es jal x0: el sumador calcula PC + inmediato = '+hex(pc)+' − 20 = '+hex(i[2])+' y Jump da PCSrc = 1. Escribe PC + 4 en x0, que siempre vale 0: no guarda nada.';}
+      else det='ebreak: la unidad de control detiene el reloj. Fin del programa: a2 = '+r[12]+'.';
+      r[0]=0;
+      F.push({k,op,pc,npc,tom,cambio,det,r:r.slice()});
+      if(op==='ebreak')break;pc=npc;
+    }
+    return F;
+  }
+  const ruta=raiz.querySelector('.p8l1-ruta svg');
+  const cables=[...ruta.querySelectorAll('[data-w]')];
+  const bloques=[...ruta.querySelectorAll('[data-c]')];
+  const rotulos=[...ruta.querySelectorAll('[data-sl]')];
+  const trazos=[...ruta.querySelectorAll('[data-sg]')];
+  const mk=ruta.querySelector('marker[id$="-accent"]').id,mm=ruta.querySelector('marker[id$="-muted"]').id;
+  let F=[],n=0;
+  function pintarRuta(f){
+    const on=new Set(f.ini?[]:COMUN.concat(CABLES[f.op]));
+    if(!f.ini){if(f.tom)on.add('tgt_mux');else on.add('pc4_mux');if(f.tom)on.add('pcsrc');}
+    cables.forEach(c=>{const a=on.has(c.dataset.w);c.classList.toggle('on',a);
+      if(c.hasAttribute('marker-end')&&c.getAttribute('marker-end').indexOf(mm)<0&&c.getAttribute('marker-end').indexOf(mk)<0)return;
+      if(c.hasAttribute('marker-end'))c.setAttribute('marker-end','url(#'+(a?mk:mm)+')');});
+    const bl=new Set(f.ini?[]:['pc','im','ctrl','add4','pcmux'].concat(BLOQUES[f.op]));
+    bloques.forEach(b=>{b.classList.toggle('on',bl.has(b.dataset.c));b.classList.toggle('off',!f.ini&&!bl.has(b.dataset.c));});
+    const s=f.ini?null:CTRL[f.op];
+    rotulos.forEach(t=>{const nom=t.dataset.sl;let v=s?(nom==='PCSrc'?(f.tom?'1':'0'):s[nom]):null;
+      t.textContent=v===null||v===undefined?nom:nom+' = '+v;t.classList.toggle('sl1',!!v&&v!=='0'&&v!=='—'&&v!=='00');});
+    trazos.forEach(t=>{const v=s?s[t.dataset.sg]:null;t.classList.toggle('on',!!v&&v!=='0'&&v!=='—');});
+  }
+  function dibujar(i){
+    const f=F[i];
+    $('tit').textContent=f.ini?'Antes de empezar: PC = 0x00, a0 = 0x100 (la lista), a1 = '+f.r[11]+' (cuántos números)':'Ciclo '+i+' de '+(n-1)+': '+TXT[f.k];
+    $('prog').innerHTML=TXT.map((t,k)=>'<li'+(!f.ini&&k===f.k?' class="ahora"':'')+'><span>'+hex(4*k)+' '+COD[k]+'</span> '+t+'</li>').join('');
+    const regs=[['PC',f.ini?hex(0):hex(f.op==='ebreak'?f.pc:f.npc),!f.ini&&f.op!=='ebreak'],['a0 (x10)',hex(f.r[10]),f.cambio===10],['a1 (x11)',f.r[11],f.cambio===11],['a2 (x12)',f.r[12],f.cambio===12],['t0 (x5)',f.r[5],f.cambio===5]];
+    $('regs').innerHTML=regs.map(x=>'<b>'+x[0]+'</b><span class="'+(x[2]?'cambio':'')+'">'+x[1]+'</span>').join('');
+    const s=f.ini?null:CTRL[f.op];
+    $('sen').innerHTML=s?['RegWrite','ALUSrc','ALUOp','MemRead','MemWrite','ResultSrc','Branch','Jump'].map(k=>'<span class="'+(s[k]!=='0'&&s[k]!=='—'&&!(k==='ResultSrc'&&s[k]==='00')&&!(k==='ALUOp'&&s[k]==='00')?'uno':'')+'">'+k+' = '+s[k]+'</span>').join('')+'<span>PCSrc = '+(f.tom?'1':'0')+'</span><span>ALU: '+s.alu+'</span>':'<span>Pulsa «Ciclo» para ejecutar la primera instrucción.</span>';
+    pintarRuta(f);
+    const msgs=[];
+    if(f.ini)msgs.push('<span>El procesador de un ciclo ejecuta una instrucción completa en cada ciclo de reloj. Pulsa «Ciclo» y mira qué cables se encienden (en azul) y qué señales manda la unidad de control.</span>');
+    else{msgs.push('<span>'+f.det+'</span>');
+      msgs.push('<span>'+(f.op==='ebreak'?'No hay próximo PC':'Próximo PC: '+hex(f.npc)+(f.tom?' (salto)':' (PC + 4)'))+'. Van '+i+' instrucciones en '+i+' ciclos: CPI = 1. Con un reloj de 800 ps, '+(i*0.8).toFixed(1).replace('.',',')+' ns.</span>');}
+    if(i===n-1&&!f.ini)msgs.push('<span class="ok">Terminó: '+(n-1)+' instrucciones, '+(n-1)+' ciclos, '+((n-1)*0.8).toFixed(1).replace('.',',')+' ns. a2 = '+f.r[12]+'.</span>');
+    $('out').innerHTML=msgs.join('');
+  }
+  const P=reproductor('p8l1',dibujar);
+  function cargar(){const v=$('lista').value;const l=v?v.split(',').map(Number):[];F=ejecutar(l);n=F.length;P.cargar(n,0);}
+  $('lista').addEventListener('change',cargar);
+  cargar();
+})();
+</script>
+</body>
+</html>

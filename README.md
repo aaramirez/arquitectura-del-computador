@@ -4,7 +4,7 @@ De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones
 
 **Ver en línea:** https://aaramirez.github.io/arquitectura-del-computador/
 
-Este repositorio solo tiene el sitio generado. El curso está en preparación: la tabla de contenido ya está publicada para revisión.
+Este repositorio solo tiene el sitio generado. Curso completo: 14 capítulos con laboratorios interactivos, diagramas y prácticas.
 
 | # | Capítulo |
 |---|---|

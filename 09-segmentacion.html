@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Segmentación · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="segmentacion">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 09 DE 14</span><h1>Segmentación: el *pipeline*</h1><p class="lede">El procesador de un ciclo del capítulo 8 ejecuta el programa de la lista en 26,4 ns porque cada instrucción espera a la anterior. Este capítulo lo convierte en una línea de montaje de cinco etapas, de la búsqueda de la instrucción a la escritura del resultado, con un reloj cuatro veces más rápido. Mide con un simulador cuánto se pierde por los riesgos de datos y de control, y cuánto recuperan el adelantamiento y la predicción de saltos: de 59 a 46 ciclos para las mismas 33 instrucciones.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>La lavandería como analogía: lavar, secar y doblar a la vez</h2><div class="prose"><p>El computador del curso terminó el <a href="08-ruta-de-datos.html">capítulo 8</a> como un procesador de un ciclo: ejecuta cada instrucción completa, de la búsqueda a la escritura, en un ciclo de 800 ps. Durante ese ciclo la memoria de instrucciones trabaja al principio y después descansa; la ALU (<i>Arithmetic Logic Unit</i>, unidad aritmético-lógica) espera a que lleguen los registros, y la memoria de datos espera a la ALU. Cada pieza trabaja una fracción del tiempo.</p></div><div class="analogia"><b>Imagínalo así</b><p>Tienes cuatro cargas de ropa, y cada una pasa por la lavadora (media hora), la secadora (media hora) y la mesa de doblar (media hora). Si esperas a doblar una carga para meter la siguiente a la lavadora, las cuatro tardan 6 horas. Pero apenas la primera pasa a la secadora, la lavadora queda libre: mete ahí la segunda. Con las tres máquinas ocupadas a la vez, las cuatro cargas terminan en 3 horas. Ninguna carga se lavó más rápido; lo que cambió es cuántas cargas salen por hora.</p></div><figure class="fig fig-comparacion" id="09-diagrama-1"><div class="lienzo"><svg viewBox="0 0 780 300" style="min-width:640px" role="img" aria-label="Comparación de la lavandería en serie y segmentada, con cuatro cargas de ropa, A, B, C y D, y tres etapas de media hora: lavar, secar y doblar. Arriba, en serie, cada carga empieza cuando la anterior terminó de doblarse: cuatro cargas por hora y media dan 6 horas. Abajo, segmentada, la carga B entra a la lavadora apenas A pasa a la secadora: las cuatro terminan en 3 horas. Cada carga sigue tardando hora y media; lo que mejora es cuántas cargas terminan por hora." xmlns="http://www.w3.org/2000/svg">
+
+<text x="14.0" y="20.0" class="t t-xs t-b t-m" text-anchor="start">EN SERIE: UNA CARGA A LA VEZ</text>
+<text x="40.0" y="45.0" class="t t-b" text-anchor="middle">A</text>
+<rect x="70.0" y="32.0" width="55.5" height="18.0" rx="3" class="c-red"/>
+<text x="98.8" y="45.0" class="t t-xs k-red" text-anchor="middle">lavar</text>
+<rect x="127.5" y="32.0" width="55.5" height="18.0" rx="3" class="c-fis"/>
+<text x="156.2" y="45.0" class="t t-xs k-fis" text-anchor="middle">secar</text>
+<rect x="185.0" y="32.0" width="55.5" height="18.0" rx="3" class="c-enl"/>
+<text x="213.8" y="45.0" class="t t-xs k-enl" text-anchor="middle">doblar</text>
+<text x="40.0" y="67.0" class="t t-b" text-anchor="middle">B</text>
+<rect x="242.5" y="54.0" width="55.5" height="18.0" rx="3" class="c-red"/>
+<rect x="300.0" y="54.0" width="55.5" height="18.0" rx="3" class="c-fis"/>
+<rect x="357.5" y="54.0" width="55.5" height="18.0" rx="3" class="c-enl"/>
+<text x="40.0" y="89.0" class="t t-b" text-anchor="middle">C</text>
+<rect x="415.0" y="76.0" width="55.5" height="18.0" rx="3" class="c-red"/>
+<rect x="472.5" y="76.0" width="55.5" height="18.0" rx="3" class="c-fis"/>
+<rect x="530.0" y="76.0" width="55.5" height="18.0" rx="3" class="c-enl"/>
+<text x="40.0" y="111.0" class="t t-b" text-anchor="middle">D</text>
+<rect x="587.5" y="98.0" width="55.5" height="18.0" rx="3" class="c-red"/>
+<rect x="645.0" y="98.0" width="55.5" height="18.0" rx="3" class="c-fis"/>
+<rect x="702.5" y="98.0" width="55.5" height="18.0" rx="3" class="c-enl"/>
+<path d="M70 122 L70 127" class="ln"/>
+<text x="70.0" y="139.0" class="t t-xs t-m" text-anchor="middle">0 h</text>
+<path d="M185 122 L185 127" class="ln"/>
+<text x="185.0" y="139.0" class="t t-xs t-m" text-anchor="middle">1 h</text>
+<path d="M300 122 L300 127" class="ln"/>
+<text x="300.0" y="139.0" class="t t-xs t-m" text-anchor="middle">2 h</text>
+<path d="M415 122 L415 127" class="ln"/>
+<text x="415.0" y="139.0" class="t t-xs t-m" text-anchor="middle">3 h</text>
+<path d="M530 122 L530 127" class="ln"/>
+<text x="530.0" y="139.0" class="t t-xs t-m" text-anchor="middle">4 h</text>
+<path d="M645 122 L645 127" class="ln"/>
+<text x="645.0" y="139.0" class="t t-xs t-m" text-anchor="middle">5 h</text>
+<path d="M760 122 L760 127" class="ln"/>
+<text x="760.0" y="139.0" class="t t-xs t-m" text-anchor="middle">6 h</text>
+<path d="M70 122 L760 122" class="ln"/>
+<text x="760.0" y="20.0" class="t t-s t-b" text-anchor="end">4 cargas en 6 horas</text>
+<text x="14.0" y="166.0" class="t t-xs t-b t-m" text-anchor="start">SEGMENTADA: LA LAVADORA NO ESPERA A QUE SE DOBLE LA CARGA ANTERIOR</text>
+<text x="40.0" y="191.0" class="t t-b" text-anchor="middle">A</text>
+<rect x="70.0" y="178.0" width="55.5" height="18.0" rx="3" class="c-red"/>
+<text x="98.8" y="191.0" class="t t-xs k-red" text-anchor="middle">lavar</text>
+<rect x="127.5" y="178.0" width="55.5" height="18.0" rx="3" class="c-fis"/>
+<text x="156.2" y="191.0" class="t t-xs k-fis" text-anchor="middle">secar</text>
+<rect x="185.0" y="178.0" width="55.5" height="18.0" rx="3" class="c-enl"/>
+<text x="213.8" y="191.0" class="t t-xs k-enl" text-anchor="middle">doblar</text>
+<text x="40.0" y="213.0" class="t t-b" text-anchor="middle">B</text>
+<rect x="127.5" y="200.0" width="55.5" height="18.0" rx="3" class="c-red"/>
+<rect x="185.0" y="200.0" width="55.5" height="18.0" rx="3" class="c-fis"/>
+<rect x="242.5" y="200.0" width="55.5" height="18.0" rx="3" class="c-enl"/>
+<text x="40.0" y="235.0" class="t t-b" text-anchor="middle">C</text>
+<rect x="185.0" y="222.0" width="55.5" height="18.0" rx="3" class="c-red"/>
+<rect x="242.5" y="222.0" width="55.5" height="18.0" rx="3" class="c-fis"/>
+<rect x="300.0" y="222.0" width="55.5" height="18.0" rx="3" class="c-enl"/>
+<text x="40.0" y="257.0" class="t t-b" text-anchor="middle">D</text>
+<rect x="242.5" y="244.0" width="55.5" height="18.0" rx="3" class="c-red"/>
+<rect x="300.0" y="244.0" width="55.5" height="18.0" rx="3" class="c-fis"/>
+<rect x="357.5" y="244.0" width="55.5" height="18.0" rx="3" class="c-enl"/>
+<path d="M70 268 L70 273" class="ln"/>
+<text x="70.0" y="285.0" class="t t-xs t-m" text-anchor="middle">0 h</text>
+<path d="M185 268 L185 273" class="ln"/>
+<text x="185.0" y="285.0" class="t t-xs t-m" text-anchor="middle">1 h</text>
+<path d="M300 268 L300 273" class="ln"/>
+<text x="300.0" y="285.0" class="t t-xs t-m" text-anchor="middle">2 h</text>
+<path d="M415 268 L415 273" class="ln"/>
+<text x="415.0" y="285.0" class="t t-xs t-m" text-anchor="middle">3 h</text>
+<path d="M530 268 L530 273" class="ln"/>
+<text x="530.0" y="285.0" class="t t-xs t-m" text-anchor="middle">4 h</text>
+<path d="M645 268 L645 273" class="ln"/>
+<text x="645.0" y="285.0" class="t t-xs t-m" text-anchor="middle">5 h</text>
+<path d="M760 268 L760 273" class="ln"/>
+<text x="760.0" y="285.0" class="t t-xs t-m" text-anchor="middle">6 h</text>
+<path d="M70 268 L760 268" class="ln"/>
+<text x="760.0" y="166.0" class="t t-s t-b" text-anchor="end">4 cargas en 3 horas</text>
+<rect x="435.0" y="188.0" width="315.0" height="62.0" rx="8" class="caja"/>
+<text x="447.0" y="208.0" class="t t-s" text-anchor="start">Cada carga tarda lo mismo: 1,5 h.</text>
+<text x="447.0" y="226.0" class="t t-s" text-anchor="start">Pero sale una carga cada media hora:</text>
+<text x="447.0" y="242.0" class="t t-s t-b" text-anchor="start">con muchas cargas, el triple por hora.</text>
+</svg></div><figcaption><b>La lavandería en serie y segmentada.</b> Cuatro cargas, A, B, C y D, cada una con tres etapas de media hora: lavar (azul), secar (naranja) y doblar (verde). Arriba, en serie, cada carga empieza cuando la anterior terminó: 6 horas. Abajo, segmentada, cada carga empieza media hora después de la anterior, y desde la tercera media hora las tres máquinas trabajan a la vez: 3 horas. El recuadro recuerda la idea central: cada carga tarda lo mismo, 1,5 horas, pero sale una cada media hora.</figcaption></figure><div class="prose"><p>Esa técnica se llama <b>segmentación</b> o, con la palabra que usa todo el mundo, <b><i>pipeline</b></i> (tubería, línea de montaje): partir un trabajo en <b>etapas</b> (<i>stages</i>) y procesar varios trabajos a la vez, cada uno en una etapa distinta. Hay que separar dos medidas. La <b>latencia</b> (<i>latency</i>) es cuánto tarda un trabajo de principio a fin, y no mejora: cada carga sigue tardando hora y media. La <b>productividad</b> o <b>rendimiento</b> (<i>throughput</i>) es cuántos trabajos terminan por unidad de tiempo, y esa sí mejora: con muchas cargas, una cada media hora, el triple que en serie.</p><p>El triple es el máximo, porque hay tres etapas, y solo se alcanza si las etapas duran lo mismo. Si la secadora tardara una hora, todo el mundo esperaría a la secadora. La ganancia ideal de un <i>pipeline</i> de <span class="math">k</span> etapas equilibradas es <span class="math">k</span>.</p></div></section>
+<section><h2>Las cinco etapas del <i>pipeline</i> clásico</h2><div class="prose"><p>El ciclo de instrucción del capítulo 8 ya venía partido en cinco pasos. El <i>pipeline</i> clásico de RISC (<i>Reduced Instruction Set Computer</i>, computador de conjunto de instrucciones reducido), el de los procesadores MIPS y Berkeley RISC de los años ochenta, convierte cada paso en una etapa con su propio ciclo de reloj:</p><div class="tbl"><table><thead><tr><th>Etapa</th><th>Qué hace</th><th>Pieza principal</th><th>Tiempo</th></tr></thead><tbody><tr><td><b>IF</b> (<i>instruction fetch</i>, búsqueda)</td><td>buscar la instrucción en la dirección del PC (<i>program counter</i>, contador de programa) y calcular PC + 4</td><td>memoria de instrucciones</td><td>200 ps</td></tr><tr><td><b>ID</b> (<i>instruction decode</i>, decodificación)</td><td>decodificar y leer los registros</td><td>unidad de control y banco de registros</td><td>100 ps</td></tr><tr><td><b>EX</b> (<i>execute</i>, ejecución)</td><td>operar o calcular una dirección</td><td>ALU</td><td>200 ps</td></tr><tr><td><b>MEM</b> (<i>memory access</i>, acceso a memoria)</td><td>leer o escribir un dato</td><td>memoria de datos</td><td>200 ps</td></tr><tr><td><b>WB</b> (<i>write back</i>, escritura del resultado)</td><td>escribir el resultado en un registro</td><td>banco de registros</td><td>100 ps</td></tr></tbody></table></div><p>Para que cinco instrucciones convivan en la misma ruta de datos, cada una tiene que llevar consigo lo que necesita. Entre etapa y etapa se agrega un <b>registro de segmentación</b> (<i>pipeline register</i>): IF/ID, ID/EX, EX/MEM y MEM/WB. Al final de cada ciclo, cada registro guarda lo que salió de su etapa (la instrucción, los valores leídos, el resultado de la ALU y también las <b>señales de control</b>) y lo entrega a la etapa siguiente en el ciclo que viene. Así, la unidad de control decodifica una sola vez, en ID, y las señales viajan con su instrucción hasta WB.</p></div><figure class="fig fig-esquema" id="09-diagrama-2"><div class="lienzo"><svg viewBox="0 0 800 400" style="min-width:700px" role="img" aria-label="Esquema de la ruta de datos segmentada del computador del curso. Cinco columnas, una por etapa, separadas por cuatro registros de segmentación, IF/ID, ID/EX, EX/MEM y MEM/WB, que guardan al final de cada ciclo lo que la instrucción necesita para la etapa siguiente, incluidas sus señales de control. IF tiene el PC, el sumador de PC + 4 y la memoria de instrucciones; ID, la unidad de control, el banco de registros y el generador de inmediatos; EX, la ALU y el sumador del salto; MEM, la memoria de datos; WB, el multiplexor de resultado, que devuelve el dato al banco de registros. En naranja, la unidad de adelantamiento lleva resultados desde EX/MEM y MEM/WB de vuelta a las entradas de la ALU. Arriba, la unidad de detección de riesgos puede congelar el PC y el registro IF/ID e insertar una burbuja en ID/EX; desde EX, un salto mal predicho anula lo que está en IF/ID e ID/EX." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m092-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker><marker id="m092-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="m092-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<rect x="10.0" y="96.0" width="140.0" height="214.0" rx="10" class="c-red" style="opacity:.45"/>
+<text x="80.0" y="116.0" class="t t-xs t-b k-red" text-anchor="middle">IF · buscar</text>
+<rect x="176.0" y="96.0" width="154.0" height="214.0" rx="10" class="c-tra" style="opacity:.45"/>
+<text x="253.0" y="116.0" class="t t-xs t-b k-tra" text-anchor="middle">ID · decodificar</text>
+<rect x="356.0" y="96.0" width="144.0" height="214.0" rx="10" class="c-fis" style="opacity:.45"/>
+<text x="428.0" y="116.0" class="t t-xs t-b k-fis" text-anchor="middle">EX · ejecutar</text>
+<rect x="526.0" y="96.0" width="114.0" height="214.0" rx="10" class="c-enl" style="opacity:.45"/>
+<text x="583.0" y="116.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM · memoria</text>
+<rect x="666.0" y="96.0" width="114.0" height="214.0" rx="10" class="c-apl" style="opacity:.45"/>
+<text x="723.0" y="116.0" class="t t-xs t-b k-apl" text-anchor="middle">WB · escribir</text>
+<rect x="154.0" y="90.0" width="20.0" height="226.0" rx="4" class="c-tra"/>
+<text x="164.0" y="334.0" class="t t-xs t-b k-tra" text-anchor="middle">IF/ID</text>
+<rect x="334.0" y="90.0" width="20.0" height="226.0" rx="4" class="c-tra"/>
+<text x="344.0" y="334.0" class="t t-xs t-b k-tra" text-anchor="middle">ID/EX</text>
+<rect x="504.0" y="90.0" width="20.0" height="226.0" rx="4" class="c-tra"/>
+<text x="514.0" y="334.0" class="t t-xs t-b k-tra" text-anchor="middle">EX/MEM</text>
+<rect x="644.0" y="90.0" width="20.0" height="226.0" rx="4" class="c-tra"/>
+<text x="654.0" y="334.0" class="t t-xs t-b k-tra" text-anchor="middle">MEM/WB</text>
+<rect x="22.0" y="190.0" width="34.0" height="50.0" rx="6" class="c-red"/>
+<text x="39.0" y="219.0" class="t t-s t-b" text-anchor="middle">PC</text>
+<rect x="66.0" y="130.0" width="74.0" height="30.0" rx="6" class="caja"/>
+<text x="103.0" y="149.0" class="t t-s t-b" text-anchor="middle">PC + 4</text>
+<rect x="66.0" y="180.0" width="74.0" height="70.0" rx="6" class="caja"/>
+<text x="103.0" y="213.0" class="t t-s t-b" text-anchor="middle">Memoria de</text>
+<text x="103.0" y="227.0" class="t t-s t-b" text-anchor="middle">instrucciones</text>
+<rect x="188.0" y="130.0" width="130.0" height="30.0" rx="6" class="c-tra"/>
+<text x="253.0" y="149.0" class="t t-s t-b" text-anchor="middle">Unidad de control</text>
+<rect x="188.0" y="175.0" width="130.0" height="70.0" rx="6" class="caja"/>
+<text x="253.0" y="208.0" class="t t-s t-b" text-anchor="middle">Banco de</text>
+<text x="253.0" y="222.0" class="t t-s t-b" text-anchor="middle">registros</text>
+<rect x="188.0" y="258.0" width="130.0" height="30.0" rx="6" class="caja"/>
+<text x="253.0" y="277.0" class="t t-s t-b" text-anchor="middle">Inmediatos</text>
+<rect x="380.0" y="130.0" width="104.0" height="30.0" rx="6" class="caja"/>
+<text x="432.0" y="149.0" class="t t-s t-b" text-anchor="middle">PC + inmediato</text>
+<path d="M384 180 L476 205 L476 255 L384 280 L384 240 L394 230 L384 220 Z" class="c-fis"/>
+<text x="436.0" y="236.0" class="t t-b" text-anchor="middle">ALU</text>
+<rect x="536.0" y="180.0" width="94.0" height="70.0" rx="6" class="caja"/>
+<text x="583.0" y="213.0" class="t t-s t-b" text-anchor="middle">Memoria</text>
+<text x="583.0" y="227.0" class="t t-s t-b" text-anchor="middle">de datos</text>
+<rect x="690.0" y="190.0" width="70.0" height="50.0" rx="6" class="caja"/>
+<text x="725.0" y="219.0" class="t t-s t-b" text-anchor="middle">Resultado</text>
+<path d="M56 215 L66 215" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M140 215 L152 215" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M174 210 L188 210" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M318 200 L332 200" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M354 200 L384 200" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M318 230 L332 230" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M354 240 L384 240" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M476 230 L502 230" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M524 215 L536 215" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M630 215 L642 215" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M664 215 L690 215" class="ln" marker-end="url(#m092-muted)"/>
+<path d="M760 215 L780 215 L780 352 L181 352 L181 236 L188 236" class="ln s-apl" marker-end="url(#m092-apl)" style="stroke-width:1.8"/>
+<text x="470.0" y="366.0" class="t t-xs k-apl" text-anchor="middle">escribir el resultado en el banco de registros (WB y ID comparten el ciclo)</text>
+<path d="M512 300 L512 312 L366 312 L366 250 L384 250" class="ln s-fis" marker-end="url(#m092-fis)" style="stroke-width:2.2;stroke-dasharray:6 3"/>
+<path d="M652 300 L652 322 L360 322 L360 210 L384 210" class="ln s-fis" marker-end="url(#m092-fis)" style="stroke-width:2.2;stroke-dasharray:6 3"/>
+<text x="446.0" y="302.0" class="t t-xs t-b k-fis" text-anchor="middle">adelantamiento</text>
+<rect x="176.0" y="18.0" width="340.0" height="40.0" rx="8" class="c-apl"/>
+<text x="346.0" y="36.0" class="t t-s t-b k-apl" text-anchor="middle">Unidad de detección de riesgos</text>
+<text x="346.0" y="51.0" class="t t-xs" text-anchor="middle">¿la instrucción en EX es una carga que escribe lo que ID lee?</text>
+<path d="M190 58 L190 74 L39 74 L39 188" class="ln ln-d s-apl" marker-end="url(#m092-apl)"/>
+<path d="M222 58 L222 78 L164 78 L164 88" class="ln ln-d s-apl" marker-end="url(#m092-apl)"/>
+<path d="M440 58 L440 72 L344 72 L344 88" class="ln ln-d s-apl" marker-end="url(#m092-apl)"/>
+<text x="44.0" y="70.0" class="t t-xs k-apl" text-anchor="start">congelar PC</text>
+<text x="140.0" y="90.0" class="t t-xs k-apl" text-anchor="end">congelar</text>
+<text x="348.0" y="84.0" class="t t-xs k-apl" text-anchor="start">burbuja</text>
+<path d="M470 130 L470 84 L540 84 L540 40 L566 40" class="ln ln-d s-red"/>
+<text x="572.0" y="36.0" class="t t-xs t-b k-red" text-anchor="start">salto mal predicho (en EX):</text>
+<text x="572.0" y="50.0" class="t t-xs k-red" text-anchor="start">anular IF/ID e ID/EX</text>
+<text x="572.0" y="64.0" class="t t-xs k-red" text-anchor="start">y buscar en el destino</text>
+<text x="14.0" y="392.0" class="t t-xs t-m" text-anchor="start">Los registros de segmentación también llevan las señales de control: cada instrucción viaja con las suyas.</text>
+</svg></div><figcaption><b>La ruta de datos segmentada.</b> Las cinco etapas en columnas, cada una con su color, separadas por los cuatro registros de segmentación (barras moradas). IF tiene el PC, PC + 4 y la memoria de instrucciones; ID, la unidad de control, el banco de registros y el generador de inmediatos; EX, la ALU y el sumador del salto; MEM, la memoria de datos; WB, el multiplexor de resultado, que devuelve el dato al banco por la línea rosa de abajo. Las flechas naranjas a trazos son el adelantamiento, desde EX/MEM y MEM/WB hacia la ALU. Arriba, la unidad de detección de riesgos puede congelar el PC y el registro IF/ID e insertar una burbuja; desde EX, un salto mal predicho anula lo que se buscó detrás.</figcaption></figure><div class="prose"><p>El reloj tiene que alcanzar para la etapa más lenta: <b>200 ps</b>, cuatro veces menos que los 800 ps del procesador de un ciclo. Las etapas ID y WB solo necesitan 100 ps y desperdician la otra mitad, por eso la ganancia ideal es 4 y no 5. En un chip real, además, cada registro de segmentación agrega un pequeño retardo propio; Patterson y Hennessy lo ignoran en este ejemplo y el curso también.</p><p>Con el <i>pipeline</i> lleno, en cada ciclo entra una instrucción y sale otra: el CPI (<i>cycles per instruction</i>, ciclos por instrucción) ideal sigue siendo 1, pero ahora con ciclos de 200 ps. Llenarlo cuesta: la primera instrucción termina en el ciclo 5, y desde ahí sale una por ciclo. El programa de la lista, sin ningún tropiezo, tardaría <span class="math">33 + 4 = 37</span> ciclos, <b>7,4 ns</b>, frente a los 26,4 ns del capítulo 8: 3,57 veces más rápido.</p></div></section>
+<section><h2>Riesgos estructurales, de datos y de control</h2><div class="prose"><p>«Sin ningún tropiezo» es mucho suponer. Hay situaciones en que la instrucción siguiente no puede entrar a su etapa en el ciclo que le toca. Se llaman <b>riesgos</b> (<i>hazards</i>), y son de tres clases.</p><p><b>Riesgos estructurales</b> (<i>structural hazards</i>): dos instrucciones necesitan la misma pieza en el mismo ciclo. Si el computador del curso tuviera una sola memoria, la <code>lw</code> que está en MEM y la instrucción que está en IF querrían usarla a la vez. Por eso la ruta segmentada mantiene dos memorias, como el procesador de un ciclo; en los chips reales son dos <b>cachés</b> (<i>caches</i>), memorias pequeñas y rápidas junto al procesador que guardan copias de lo más usado, una de instrucciones y otra de datos (<a href="12-la-cache.html">capítulo 12</a>). El banco de registros también se comparte: WB escribe y ID lee en el mismo ciclo. Se resuelve con un truco de reloj: <b>se escribe en la primera mitad del ciclo y se lee en la segunda</b>, así que una instrucción en ID ve lo que escribe la que está en WB.</p><p><b>Riesgos de datos</b> (<i>data hazards</i>): una instrucción necesita un resultado que la anterior todavía no escribió. En el programa de la lista:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">lw   t0, 0(a0)      # t0 llega de la memoria en MEM, y se escribe en WB</span>
+<span class="ln">add  a2, a2, t0     # necesita t0 en EX, un ciclo después de que lw entró a EX</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>La <code>lw</code> escribe <code>t0</code> en el ciclo 5 de su vida (WB), pero la <code>add</code>, que va un ciclo detrás, lo lee en su ciclo 2 (ID). Si nadie hace nada, <code>add</code> suma un <code>t0</code> viejo. Es una <b>dependencia verdadera</b> (<i>true dependence</i>): leer después de escribir (<i>read after write</i>, RAW).</p><p><b>Riesgos de control</b> (<i>control hazards</i>): el procesador busca una instrucción por ciclo, pero no sabe cuál es la siguiente hasta resolver un salto. En el computador del curso, <code>beq</code> compara en EX, y <code>j bucle</code> calcula su destino con el sumador del salto, también en EX. Para cuando el salto se resuelve, IF ya buscó dos instrucciones más.</p><p>La salida más simple para cualquier riesgo es esperar: detener las instrucciones de atrás hasta que el problema pase. Una <b>detención</b> (<i>stall</i>) deja una etapa vacía que avanza por el <i>pipeline</i> como un hueco en la línea de montaje: una <b>burbuja</b> (<i>bubble</i>). Cada burbuja es un ciclo en que no termina ninguna instrucción. Las dos secciones siguientes muestran cómo se reducen.</p></div></section>
+<section><h2>Adelantamiento (<i>forwarding</i>) y burbujas</h2><div class="prose"><p>Sin ayuda, la <code>add</code> tiene que esperar en ID hasta que la <code>lw</code> llegue a WB y escriba <code>t0</code>. Son dos ciclos de detención, <b>dos burbujas</b>, por cada carga seguida de su uso. Y no solo pasa con cargas: una suma cuyo resultado usa la instrucción siguiente también obliga a esperar dos ciclos, y una que lo usa dos instrucciones después, uno.</p><p>Pero el dato existe antes de escribirse. El resultado de una suma está listo al final de EX, guardado en el registro EX/MEM; el de una carga, al final de MEM, en MEM/WB. El <b>adelantamiento</b> (<i>forwarding</i>, también <i>bypassing</i>) agrega caminos que llevan esos valores directamente a la entrada de la ALU, sin pasar por el banco de registros. Una <b>unidad de adelantamiento</b> (<i>forwarding unit</i>) compara, en cada ciclo, los registros que lee la instrucción en EX con los registros de destino de las dos que van delante:</p><ul><li>si la instrucción en MEM va a escribir el registro que EX lee (y no es <code>x0</code>), el valor se toma de EX/MEM;</li><li>si no, y la que está en WB lo escribe, se toma de MEM/WB;</li><li>si ninguna, se usa lo que se leyó del banco.</li></ul><p>Con eso, una suma seguida de su uso no pierde nada. La carga es la excepción: su dato sale de la memoria al final de MEM, y la <code>add</code> lo necesita al principio de su EX, que con el <i>pipeline</i> sin detener sería el mismo ciclo. Ningún cable viaja hacia atrás en el tiempo. Hace falta <b>una burbuja</b>, y la pone una <b>unidad de detección de riesgos</b> (<i>hazard detection unit</i>) en ID con una regla corta: si la instrucción en EX es una carga y su registro de destino es <code>rs1</code> o <code>rs2</code> de la instrucción en ID, detener un ciclo. Detener quiere decir congelar el PC y el registro IF/ID, para que las instrucciones de atrás repitan su etapa, y poner ceros en las señales de control de ID/EX, para que lo que entra a EX no haga nada.</p></div><figure class="fig fig-flujo" id="09-diagrama-3"><div class="lienzo"><svg viewBox="0 0 780 470" style="min-width:640px" role="img" aria-label="Diagrama de flujo del riesgo de carga y uso entre lw t0, 0(a0) y add a2, a2, t0, ciclo a ciclo. Participantes: la instrucción lw, la unidad de detección de riesgos, la instrucción add, la unidad de adelantamiento y el banco de registros. En el ciclo 5, add está en ID y pide t0; lw está en EX y es una carga que escribirá t0, así que la unidad de detección congela el PC y el registro IF/ID e inserta una burbuja. En el ciclo 6, lw lee 3 de la memoria en 0x100 mientras add espera en ID. En el ciclo 7, lw escribe t0 en el banco y, al mismo tiempo, la unidad de adelantamiento lleva el 3 desde el registro MEM/WB a la entrada de la ALU, donde add calcula 0 + 3. Con adelantamiento se pierde un ciclo; sin él, add tendría que esperar dos." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m093-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker><marker id="m093-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="m093-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker></defs>
+<rect x="10.0" y="16.0" width="120.0" height="34.0" rx="6" class="caja"/>
+<text x="70.0" y="37.0" class="t t-s t-b t-mono" text-anchor="middle">lw t0, 0(a0)</text>
+<path d="M70 50 L70 452" class="vida"/>
+<rect x="145.0" y="16.0" width="120.0" height="34.0" rx="6" class="c-apl"/>
+<text x="205.0" y="37.0" class="t t-s t-b" text-anchor="middle">Detección de riesgos</text>
+<path d="M205 50 L205 452" class="vida"/>
+<rect x="280.0" y="16.0" width="120.0" height="34.0" rx="6" class="caja"/>
+<text x="340.0" y="37.0" class="t t-s t-b t-mono" text-anchor="middle">add a2, a2, t0</text>
+<path d="M340 50 L340 452" class="vida"/>
+<rect x="410.0" y="16.0" width="120.0" height="34.0" rx="6" class="c-fis"/>
+<text x="470.0" y="37.0" class="t t-s t-b" text-anchor="middle">Adelantamiento</text>
+<path d="M470 50 L470 452" class="vida"/>
+<rect x="545.0" y="16.0" width="120.0" height="34.0" rx="6" class="caja"/>
+<text x="605.0" y="37.0" class="t t-s t-b" text-anchor="middle">Banco de registros</text>
+<path d="M605 50 L605 452" class="vida"/>
+<rect x="684.0" y="62.0" width="90.0" height="148.0" rx="6" class="caja"/>
+<text x="729.0" y="132.0" class="t t-s t-b" text-anchor="middle">ciclo 5</text>
+<text x="729.0" y="146.0" class="t t-xs t-m" text-anchor="middle">lw en EX</text>
+<text x="729.0" y="158.0" class="t t-xs t-m" text-anchor="middle">add en ID</text>
+<rect x="684.0" y="214.0" width="90.0" height="76.0" rx="6" class="caja"/>
+<text x="729.0" y="248.0" class="t t-s t-b" text-anchor="middle">ciclo 6</text>
+<text x="729.0" y="262.0" class="t t-xs t-m" text-anchor="middle">lw en MEM</text>
+<text x="729.0" y="274.0" class="t t-xs t-m" text-anchor="middle">burbuja en EX</text>
+<rect x="684.0" y="294.0" width="90.0" height="152.0" rx="6" class="caja"/>
+<text x="729.0" y="366.0" class="t t-s t-b" text-anchor="middle">ciclo 7</text>
+<text x="729.0" y="380.0" class="t t-xs t-m" text-anchor="middle">lw en WB</text>
+<text x="729.0" y="392.0" class="t t-xs t-m" text-anchor="middle">add en EX</text>
+<path d="M337 88 L208 88" class="ln s-tra" marker-end="url(#m093-tra)" style="stroke-width:1.8"/>
+<text x="272.5" y="82.0" class="t t-s k-tra" text-anchor="middle">① leo t0 (rs2)</text>
+<path d="M73 124 L202 124" class="ln s-fis" marker-end="url(#m093-fis)" style="stroke-width:1.8"/>
+<text x="137.5" y="118.0" class="t t-s k-fis" text-anchor="middle">② escribiré t0 y soy una carga</text>
+<path d="M208 168 L337 168" class="ln s-apl" marker-end="url(#m093-apl)" style="stroke-width:1.8"/>
+<text x="272.5" y="162.0" class="t t-s k-apl" text-anchor="middle">③ espera un ciclo</text>
+<text x="280.0" y="186.0" class="t t-xs k-apl" text-anchor="middle">PC e IF/ID congelados, burbuja en EX</text>
+<rect x="62.0" y="236.0" width="16.0" height="22.0" rx="4" class="c-enl"/>
+<text x="84.0" y="252.0" class="t t-s k-enl" text-anchor="start">④ lee 0x100: 3</text>
+<rect x="332.0" y="236.0" width="16.0" height="22.0" rx="4" class="c-tra"/>
+<text x="354.0" y="252.0" class="t t-s k-tra" text-anchor="start"> sigue en ID</text>
+<path d="M73 324 L467 324" class="ln s-fis" marker-end="url(#m093-fis)" style="stroke-width:1.8"/>
+<text x="270.0" y="318.0" class="t t-s k-fis" text-anchor="middle">⑤ MEM/WB: t0 = 3</text>
+<path d="M467 360 L343 360" class="ln s-fis" marker-end="url(#m093-fis)" style="stroke-width:1.8"/>
+<text x="405.0" y="354.0" class="t t-s k-fis" text-anchor="middle">⑥ t0 = 3 directo a la ALU</text>
+<rect x="332.0" y="390.0" width="16.0" height="22.0" rx="4" class="c-fis"/>
+<text x="326.0" y="406.0" class="t t-s k-fis" text-anchor="end">⑦ 0 + 3 = 3</text>
+<path d="M73 432 L602 432" class="ln s-apl" marker-end="url(#m093-apl)" style="stroke-width:1.8"/>
+<text x="410.0" y="426.0" class="t t-s k-apl" text-anchor="middle">⑧ t0 ← 3 (llega tarde para el ID de add)</text>
+</svg></div><figcaption><b>El riesgo de carga y uso, ciclo a ciclo.</b> Cinco participantes: la <code>lw</code>, la unidad de detección de riesgos, la <code>add</code>, la unidad de adelantamiento y el banco de registros; a la derecha, los ciclos 5, 6 y 7 de la primera vuelta. En el ciclo 5, ① la <code>add</code>, en ID, lee <code>t0</code>, y ② la <code>lw</code>, en EX, avisa que escribirá <code>t0</code> y que es una carga: ③ la unidad de detección congela el PC y el registro IF/ID y manda una burbuja a EX. En el ciclo 6, ④ la <code>lw</code> lee el 3 de la memoria mientras la <code>add</code> sigue en ID. En el ciclo 7, ⑤ y ⑥ el adelantamiento lleva el 3 desde MEM/WB a la ALU, ⑦ la <code>add</code> calcula 0 + 3, y ⑧ la <code>lw</code> escribe <code>t0</code>, tarde para la lectura de ID pero a tiempo para nadie más.</figcaption></figure><div class="prose"><p>En el programa de la lista hay exactamente una dependencia que obliga a esperar: cada <code>lw t0</code> seguida de <code>add a2, a2, t0</code>. Las demás quedan lejos. La <code>addi a1, a1, -1</code> que alimenta al <code>beq</code> de la vuelta siguiente, por ejemplo, va separada por el <code>j</code> y por las dos instrucciones que se anulan detrás de él. Con 5 vueltas, el programa pierde <b>10 burbujas de datos sin adelantamiento</b> y <b>5 con adelantamiento</b>.</p></div><figure class="fig fig-esquema" id="09-diagrama-4"><div class="lienzo"><svg viewBox="0 0 780 410" style="min-width:680px" role="img" aria-label="Diagrama del pipeline de la primera vuelta del programa de la lista, con adelantamiento y saltos que se predicen no tomados y se resuelven en EX. Cada fila es una instrucción y cada columna un ciclo, del 1 al 16; cada casilla dice en qué etapa está. addi, beq y lw avanzan una etapa por ciclo. add necesita el t0 de lw: se queda dos ciclos en ID y una burbuja pasa por EX en el ciclo 6; en el ciclo 7 recibe el dato adelantado desde MEM/WB. El j bucle se resuelve en EX en el ciclo 10: las dos instrucciones que se buscaron detrás de él, en 0x1C y 0x20, se anulan, y el beq de la segunda vuelta empieza en el ciclo 11." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m094-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker></defs>
+<text x="14.0" y="18.0" class="t t-xs t-b t-m" text-anchor="start">EL PROGRAMA DE LA LISTA EN EL PIPELINE: PRIMERA VUELTA (CON ADELANTAMIENTO)</text>
+<text x="208.0" y="42.0" class="t t-xs t-m" text-anchor="middle">1</text>
+<text x="244.0" y="42.0" class="t t-xs t-m" text-anchor="middle">2</text>
+<text x="280.0" y="42.0" class="t t-xs t-m" text-anchor="middle">3</text>
+<text x="316.0" y="42.0" class="t t-xs t-m" text-anchor="middle">4</text>
+<text x="352.0" y="42.0" class="t t-xs t-m" text-anchor="middle">5</text>
+<text x="388.0" y="42.0" class="t t-xs t-m" text-anchor="middle">6</text>
+<text x="424.0" y="42.0" class="t t-xs t-m" text-anchor="middle">7</text>
+<text x="460.0" y="42.0" class="t t-xs t-m" text-anchor="middle">8</text>
+<text x="496.0" y="42.0" class="t t-xs t-m" text-anchor="middle">9</text>
+<text x="532.0" y="42.0" class="t t-xs t-m" text-anchor="middle">10</text>
+<text x="568.0" y="42.0" class="t t-xs t-m" text-anchor="middle">11</text>
+<text x="604.0" y="42.0" class="t t-xs t-m" text-anchor="middle">12</text>
+<text x="640.0" y="42.0" class="t t-xs t-m" text-anchor="middle">13</text>
+<text x="676.0" y="42.0" class="t t-xs t-m" text-anchor="middle">14</text>
+<text x="712.0" y="42.0" class="t t-xs t-m" text-anchor="middle">15</text>
+<text x="748.0" y="42.0" class="t t-xs t-m" text-anchor="middle">16</text>
+<text x="182.0" y="42.0" class="t t-xs t-m" text-anchor="end">ciclo</text>
+<text x="14.0" y="68.0" class="t t-s t-mono" text-anchor="start">addi a2, x0, 0</text>
+<rect x="191.0" y="54.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="208.0" y="68.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="227.0" y="54.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="244.0" y="68.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="263.0" y="54.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="280.0" y="68.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="299.0" y="54.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="316.0" y="68.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="335.0" y="54.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="352.0" y="68.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<text x="14.0" y="92.0" class="t t-s t-mono" text-anchor="start">beq a1, x0, fin</text>
+<rect x="227.0" y="78.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="244.0" y="92.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="263.0" y="78.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="280.0" y="92.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="299.0" y="78.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="316.0" y="92.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="335.0" y="78.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="352.0" y="92.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="371.0" y="78.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="388.0" y="92.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<text x="14.0" y="116.0" class="t t-s t-mono" text-anchor="start">lw t0, 0(a0)</text>
+<rect x="263.0" y="102.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="280.0" y="116.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="299.0" y="102.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="316.0" y="116.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="335.0" y="102.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="352.0" y="116.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="371.0" y="102.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="388.0" y="116.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="407.0" y="102.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="424.0" y="116.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<text x="14.0" y="140.0" class="t t-s t-mono t-m" text-anchor="start">burbuja</text>
+<rect x="371.0" y="126.0" width="34.0" height="20.0" rx="10" class="caja" style="stroke-dasharray:3 3"/>
+<text x="388.0" y="140.0" class="t t-s t-m" text-anchor="middle">○</text>
+<rect x="407.0" y="126.0" width="34.0" height="20.0" rx="10" class="caja" style="stroke-dasharray:3 3"/>
+<text x="424.0" y="140.0" class="t t-s t-m" text-anchor="middle">○</text>
+<rect x="443.0" y="126.0" width="34.0" height="20.0" rx="10" class="caja" style="stroke-dasharray:3 3"/>
+<text x="460.0" y="140.0" class="t t-s t-m" text-anchor="middle">○</text>
+<text x="14.0" y="164.0" class="t t-s t-mono" text-anchor="start">add a2, a2, t0</text>
+<rect x="299.0" y="150.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="316.0" y="164.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="335.0" y="150.0" width="34.0" height="20.0" rx="3" class="c-tra" style="stroke-dasharray:3 2"/>
+<text x="352.0" y="164.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="371.0" y="150.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="388.0" y="164.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="407.0" y="150.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="424.0" y="164.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="443.0" y="150.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="460.0" y="164.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="479.0" y="150.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="496.0" y="164.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<text x="14.0" y="188.0" class="t t-s t-mono" text-anchor="start">addi a0, a0, 4</text>
+<rect x="335.0" y="174.0" width="34.0" height="20.0" rx="3" class="c-red" style="stroke-dasharray:3 2"/>
+<text x="352.0" y="188.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="371.0" y="174.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="388.0" y="188.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="407.0" y="174.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="424.0" y="188.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="443.0" y="174.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="460.0" y="188.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="479.0" y="174.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="496.0" y="188.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="515.0" y="174.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="532.0" y="188.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<text x="14.0" y="212.0" class="t t-s t-mono" text-anchor="start">addi a1, a1, -1</text>
+<rect x="407.0" y="198.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="424.0" y="212.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="443.0" y="198.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="460.0" y="212.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="479.0" y="198.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="496.0" y="212.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="515.0" y="198.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="532.0" y="212.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="551.0" y="198.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="568.0" y="212.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<text x="14.0" y="236.0" class="t t-s t-mono" text-anchor="start">j bucle</text>
+<rect x="443.0" y="222.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="460.0" y="236.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="479.0" y="222.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="496.0" y="236.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="515.0" y="222.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="532.0" y="236.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="551.0" y="222.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="568.0" y="236.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="587.0" y="222.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="604.0" y="236.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<text x="14.0" y="260.0" class="t t-s t-mono t-m" text-anchor="start">0x1C (anulada)</text>
+<rect x="479.0" y="246.0" width="34.0" height="20.0" rx="3" class="caja" style="opacity:.6"/>
+<text x="496.0" y="260.0" class="t t-xs t-m" text-anchor="middle">IF</text>
+<path d="M482 263 L510 249" class="ln"/>
+<rect x="515.0" y="246.0" width="34.0" height="20.0" rx="3" class="caja" style="opacity:.6"/>
+<text x="532.0" y="260.0" class="t t-xs t-m" text-anchor="middle">ID</text>
+<path d="M518 263 L546 249" class="ln"/>
+<text x="14.0" y="284.0" class="t t-s t-mono t-m" text-anchor="start">0x20 (anulada)</text>
+<rect x="515.0" y="270.0" width="34.0" height="20.0" rx="3" class="caja" style="opacity:.6"/>
+<text x="532.0" y="284.0" class="t t-xs t-m" text-anchor="middle">IF</text>
+<path d="M518 287 L546 273" class="ln"/>
+<text x="14.0" y="308.0" class="t t-s t-mono" text-anchor="start">beq a1, x0, fin</text>
+<rect x="551.0" y="294.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="568.0" y="308.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="587.0" y="294.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="604.0" y="308.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="623.0" y="294.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="640.0" y="308.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="659.0" y="294.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="676.0" y="308.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="695.0" y="294.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="712.0" y="308.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<text x="14.0" y="332.0" class="t t-s t-mono" text-anchor="start">lw t0, 0(a0)</text>
+<rect x="587.0" y="318.0" width="34.0" height="20.0" rx="3" class="c-red"/>
+<text x="604.0" y="332.0" class="t t-xs t-b k-red" text-anchor="middle">IF</text>
+<rect x="623.0" y="318.0" width="34.0" height="20.0" rx="3" class="c-tra"/>
+<text x="640.0" y="332.0" class="t t-xs t-b k-tra" text-anchor="middle">ID</text>
+<rect x="659.0" y="318.0" width="34.0" height="20.0" rx="3" class="c-fis"/>
+<text x="676.0" y="332.0" class="t t-xs t-b k-fis" text-anchor="middle">EX</text>
+<rect x="695.0" y="318.0" width="34.0" height="20.0" rx="3" class="c-enl"/>
+<text x="712.0" y="332.0" class="t t-xs t-b k-enl" text-anchor="middle">MEM</text>
+<rect x="731.0" y="318.0" width="34.0" height="20.0" rx="3" class="c-apl"/>
+<text x="748.0" y="332.0" class="t t-xs t-b k-apl" text-anchor="middle">WB</text>
+<path d="M402 112 C416 112 424.0 130 424.0 149" class="ln s-fis" marker-end="url(#m094-fis)" style="stroke-width:2"/>
+<text x="14.0" y="358.0" class="t t-xs t-m" text-anchor="start">○ burbuja: el ciclo en que EX queda vacío porque add espera el dato de la carga (riesgo de datos).</text>
+<text x="14.0" y="374.0" class="t t-xs t-m" text-anchor="start">Casillas tachadas: instrucciones buscadas detrás de j y anuladas cuando j se resuelve en EX (riesgo de control).</text>
+<text x="14.0" y="390.0" class="t t-xs t-m" text-anchor="start">Borde punteado: la instrucción se queda en la misma etapa. La flecha naranja es el adelantamiento de t0.</text>
+</svg></div><figcaption><b>El programa de la lista en el <i>pipeline</i>: la primera vuelta.</b> Con adelantamiento y saltos que se predicen no tomados. Cada fila es una instrucción y cada columna un ciclo, del 1 al 16, y cada casilla dice en qué etapa está. La <code>add</code> se queda dos ciclos en ID (borde punteado), una burbuja (○) pasa por EX en el ciclo 6 y la flecha naranja lleva <code>t0</code> desde MEM/WB hasta la ALU en el ciclo 7. El <code>j bucle</code> se resuelve en EX en el ciclo 10: las instrucciones de <code>0x1C</code> y <code>0x20</code>, buscadas detrás de él, se anulan (casillas tachadas), y el <code>beq</code> de la segunda vuelta recién entra en el ciclo 11.</figcaption></figure><div class="lab" id="09-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Diagrama del <i>pipeline</i>: ejecuta el programa de la lista y mira las burbujas aparecer; activa el adelantamiento y mira cuántas desaparecen</h3></div><p class="hint">Pulsa «Ciclo» y mira las cinco etapas: qué instrucción hay en cada una, cuándo aparece una burbuja en EX y cuándo se anulan instrucciones. La lectura de abajo explica qué pasa en cada ciclo. Con el adelantamiento apagado, cuenta las burbujas de datos; después actívalo: ¿cuántas desaparecen y cuál queda? Cambia la política de saltos y el largo de la lista, y fíjate en qué pasa con el predictor de 2 bits si apagas el adelantamiento: ¿por qué aparecen burbujas de datos nuevas?</p><style>
+[id="09-lab-1"] .p9l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="09-lab-1"] .p9l1-etapas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+[id="09-lab-1"] .p9l1-et{border:1.5px solid var(--line);border-radius:10px;padding:6px 4px;text-align:center;background:var(--card);min-width:0}
+[id="09-lab-1"] .p9l1-et b{display:block;font:700 .72rem var(--f-display);letter-spacing:.06em}
+[id="09-lab-1"] .p9l1-et span{display:block;font:600 .78rem var(--f-mono);margin-top:3px;overflow-wrap:anywhere;min-height:1.2em}
+[id="09-lab-1"] .p9l1-et.e-IF{border-color:var(--c-red);background:var(--c-red-s)} [id="09-lab-1"] .p9l1-et.e-IF b{color:var(--c-red)}
+[id="09-lab-1"] .p9l1-et.e-ID{border-color:var(--c-tra);background:var(--c-tra-s)} [id="09-lab-1"] .p9l1-et.e-ID b{color:var(--c-tra)}
+[id="09-lab-1"] .p9l1-et.e-EX{border-color:var(--c-fis);background:var(--c-fis-s)} [id="09-lab-1"] .p9l1-et.e-EX b{color:var(--c-fis)}
+[id="09-lab-1"] .p9l1-et.e-MEM{border-color:var(--c-enl);background:var(--c-enl-s)} [id="09-lab-1"] .p9l1-et.e-MEM b{color:var(--c-enl)}
+[id="09-lab-1"] .p9l1-et.e-WB{border-color:var(--c-apl);background:var(--c-apl-s)} [id="09-lab-1"] .p9l1-et.e-WB b{color:var(--c-apl)}
+[id="09-lab-1"] .p9l1-et.vacia{background:var(--paper);border-style:dashed}
+[id="09-lab-1"] .p9l1-et.vacia span{color:var(--muted)}
+[id="09-lab-1"] .p9l1-et.anul span{text-decoration:line-through;color:var(--muted)}
+[id="09-lab-1"] .p9l1-tira{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+[id="09-lab-1"] .p9l1-tira table{border-collapse:collapse;font:500 .68rem var(--f-mono)}
+[id="09-lab-1"] .p9l1-tira th,[id="09-lab-1"] .p9l1-tira td{border:1px solid var(--grid);padding:2px 3px;text-align:center;min-width:44px;white-space:nowrap}
+[id="09-lab-1"] .p9l1-tira th{color:var(--muted);font-weight:600}
+[id="09-lab-1"] .p9l1-tira th.et{position:sticky;left:0;background:var(--card);z-index:1;min-width:36px}
+[id="09-lab-1"] .p9l1-tira td.b{color:var(--muted)}
+[id="09-lab-1"] .p9l1-tira td.a{color:var(--muted);text-decoration:line-through}
+[id="09-lab-1"] .p9l1-tira td.f{opacity:.25}
+[id="09-lab-1"] .p9l1-tira .ahora{background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-2px}
+[id="09-lab-1"] .p9l1-cont{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px;margin:10px 0}
+[id="09-lab-1"] .p9l1-cont div{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--card)}
+[id="09-lab-1"] .p9l1-cont b{display:block;font:800 1.35rem/1.15 var(--f-display)}
+[id="09-lab-1"] .p9l1-cont span{font:500 .74rem var(--f-display);color:var(--muted)}
+[id="09-lab-1"] .p9l1-cont .d b{color:var(--c-fis)} [id="09-lab-1"] .p9l1-cont .c b{color:var(--c-apl)}
+</style>
+<div class="opciones">
+  <label>Adelantamiento
+    <span class="btns"><button type="button" id="p9l1-fwd" aria-pressed="false">Apagado: activar</button></span></label>
+  <label for="p9l1-pol">Saltos
+    <select id="p9l1-pol">
+      <option value="parar">Parar en cada salto</option>
+      <option value="pnt" selected>Predecir no tomado</option>
+      <option value="btb">Predictor de 2 bits</option>
+      <option value="perfecta">Predicción perfecta</option>
+    </select></label>
+</div>
+<div class="ctls"><label class="ctl">Elementos de la lista <output id="p9l1-no">5</output><input type="range" id="p9l1-n" min="0" max="8" step="1" value="5"></label></div>
+<div class="p9l1-cont" aria-live="polite">
+  <div><b id="p9l1-cic">0</b><span>ciclos en total</span></div>
+  <div><b id="p9l1-ins">33</b><span>instrucciones</span></div>
+  <div class="d"><b id="p9l1-bd">0</b><span>burbujas de datos</span></div>
+  <div class="c"><b id="p9l1-bc">0</b><span>ciclos perdidos en saltos</span></div>
+  <div><b id="p9l1-cpi">0</b><span>CPI (ciclos ÷ instrucciones)</span></div>
+</div>
+<span class="p9l1-rot" id="p9l1-tit">Ciclo 1: qué hay en cada etapa</span>
+<div class="p9l1-etapas" id="p9l1-et"></div>
+<span class="p9l1-rot">El pipeline ciclo a ciclo (la columna marcada es el ciclo actual)</span>
+<div class="p9l1-tira" id="p9l1-tira"></div>
+<div class="btns" role="group" aria-label="Controles de la animación" style="margin-top:8px">
+  <button type="button" id="p9l1-ini">⏮ Inicio</button><button type="button" id="p9l1-atras">◀ Atrás</button><button type="button" class="primary" id="p9l1-paso">Ciclo ▶</button><button type="button" id="p9l1-play" aria-pressed="false">▶ Reproducir</button><button type="button" id="p9l1-fin">Fin ⏭</button>
+</div>
+<div class="ctls"><label class="ctl">Velocidad <output id="p9l1-velo">3</output><input type="range" id="p9l1-vel" min="1" max="5" step="1" value="3"></label></div>
+<div class="readout texto" id="p9l1-out" aria-live="polite"></div></div><div class="prose"><p>El adelantamiento no es la única forma de quitar una burbuja. El compilador puede <b>reordenar</b> las instrucciones para separar la carga de su uso, sin cambiar lo que calcula el programa. Si <code>addi a0, a0, 4</code> se pone entre <code>lw</code> y <code>add</code>, la <code>add</code> llega a EX dos ciclos después de la carga y el dato ya está en MEM/WB: el programa de la lista pasa de 54 a <b>49 ciclos</b> con adelantamiento. Esa técnica, la <b>planificación de instrucciones</b> (<i>instruction scheduling</i>), es tarea del compilador; se estudia en <a href="https://aaramirez.github.io/compiladores/temario.html" target="_blank" rel="noopener">Compiladores</a>.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Mira al compilador separar la carga de su uso</h3></div><p>Vas a compilar la suma de un arreglo para RISC-V con dos niveles de optimización y a buscar en el ciclo la carga y la suma que la usa. Es la misma función de la práctica del <a href="06-conjunto-de-instrucciones.html">capítulo 6</a>.</p><ol class="steps"><li><span>Abre <a href="https://godbolt.org" target="_blank" rel="noopener">Compiler Explorer</a>, elige el lenguaje C y pega:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">int suma(int *lista, int n) {</span>
+<span class="ln">    int total = 0;</span>
+<span class="ln">    for (int i = 0; i &lt; n; i++)</span>
+<span class="ln">        total += lista[i];</span>
+<span class="ln">    return total;</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Elige el compilador «RISC-V (32-bits) gcc» y escribe <code>-O1</code> en el campo de opciones.</span></li><li><span>Con «Add new» y «Compiler», abre un segundo panel con el mismo compilador y <code>-O2</code>.</span></li><li><span>En cada panel, busca el ciclo (la etiqueta <code>.L3</code> a la que vuelve el <code>bne</code>) y mira qué instrucción va justo después del <code>lw</code>.</span></li></ol><p><b>Qué observar:</b> con <code>-O1</code>, el <code>lw a4,0(a5)</code> va seguido de <code>add a0,a0,a4</code>, que usa <code>a4</code> de inmediato: en el <i>pipeline</i> del curso, una burbuja por vuelta. Con <code>-O2</code>, el compilador pone <code>addi a5,a5,4</code> entre los dos, y la burbuja desaparece aunque el procesador no tenga nada distinto. En los dos niveles el ciclo tiene 4 instrucciones y un solo salto, el <code>bne</code> del final, en lugar del <code>beq</code> y el <code>j</code> del curso. La versión del compilador puede cambiar los nombres de los registros o de las etiquetas.</p></div></section>
+<section><h2>Saltos: predicción estática, dinámica y el búfer de destinos</h2><div class="prose"><p>El riesgo de control no se arregla con un cable: la información de hacia dónde va el programa simplemente no existe hasta que el salto se resuelve. Hay tres respuestas, de la más simple a la más inteligente.</p><p><b>Parar.</b> Cada vez que ID decodifica un salto, IF deja de buscar hasta que el salto se resuelva en EX. Cuesta dos ciclos por salto, se tome o no. El programa de la lista tiene 11 saltos (6 <code>beq</code> y 5 <code>j</code>): 22 ciclos perdidos.</p><p><b>Predecir.</b> En lugar de esperar, el procesador apuesta y sigue buscando. Si acierta, no pierde nada; si falla, <b>anula</b> (<i>flush</i>) las instrucciones que buscó por el camino equivocado antes de que cambien algún registro o la memoria, y busca en el destino correcto. La anulación es posible porque las instrucciones de atrás todavía no llegaron a MEM ni a WB, las únicas etapas que cambian el estado. Eso incluye el <code>ebreak</code> de <code>0x1C</code>, que se busca detrás de cada <code>j bucle</code> y se anula antes de detener nada, y lo que haya en <code>0x20</code>, fuera del programa.</p><p>La apuesta más barata es la <b>predicción estática</b> (<i>static prediction</i>), que no mira la historia: «nunca salta» (<i>predict not taken</i>), que es la que usa el computador del curso, o «siempre salta». Una variante astuta es «salta si va hacia atrás»: los saltos hacia atrás suelen cerrar un ciclo y casi siempre se toman. Con «nunca salta», en el programa de la lista aciertan los 5 <code>beq</code> que no saltan y fallan el último <code>beq</code> y los 5 <code>j</code>: <b>6 fallos × 2 ciclos = 12 ciclos perdidos</b>.</p><p><b>Predecir con memoria.</b> La <b>predicción dinámica</b> (<i>dynamic prediction</i>) aprende de lo que hizo cada salto antes. Una <b>tabla de historia de saltos</b> (<i>branch history table</i>, BHT), indexada con los bits bajos del PC, guarda para cada salto un predictor. El más simple es de <b>1 bit</b>: repite lo último que pasó. Falla dos veces por cada salida de un ciclo, una al salir y otra al volver a entrar. El de <b>2 bits</b>, que James Smith estudió en 1981, es un contador que satura entre 0 y 3: los valores 2 y 3 predicen «tomado» y cada salto lo mueve un paso. Hacen falta dos fallos seguidos para cambiar de opinión, así que una salida aislada del ciclo no lo confunde.</p><p>Predecir «tomado» tiene un problema extra: en IF todavía no se sabe adónde saltar, porque el destino se calcula en EX. El <b>búfer de destinos de saltos</b> (<i>branch target buffer</i>, BTB), que describieron Johnny Lee y Alan Jay Smith en 1984, es una pequeña tabla que se consulta en IF con el PC, al mismo tiempo que la memoria de instrucciones. Si el PC está en la tabla y el contador dice «tomado», el próximo PC es el destino guardado, sin esperar a decodificar nada.</p></div><figure class="fig fig-esquema" id="09-diagrama-6"><div class="lienzo"><svg viewBox="0 0 780 420" style="min-width:640px" role="img" aria-label="Arriba, la máquina de estados del predictor de 2 bits: cuatro estados en fila, fuertemente tomado (11), débilmente tomado (10), débilmente no tomado (01) y fuertemente no tomado (00). Cada salto tomado mueve el estado un paso hacia la izquierda y cada salto no tomado, un paso hacia la derecha; en los extremos se queda. Los dos estados de la izquierda predicen tomado y los dos de la derecha, no tomado, así que hacen falta dos fallos seguidos para cambiar la predicción. Abajo, el búfer de destinos de saltos: una tabla que se consulta con el PC en la etapa IF, en paralelo con la memoria de instrucciones. En el programa de la lista tiene una sola entrada, la del j bucle en 0x18, con destino 0x04 y el contador en 11; el beq de 0x04 no tiene entrada porque solo salta al final." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m096-fis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker><marker id="m096-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="m096-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker></defs>
+<text x="14.0" y="20.0" class="t t-xs t-b t-m" text-anchor="start">PREDICTOR DE 2 BITS: UN CONTADOR QUE SATURA</text>
+<ellipse cx="110" cy="90" rx="62" ry="34" class="c-red"/>
+<text x="110.0" y="82.0" class="t t-b t-mono k-red" text-anchor="middle">11</text>
+<text x="110.0" y="97.0" class="t t-xs" text-anchor="middle">fuertemente</text>
+<text x="110.0" y="110.0" class="t t-xs t-b" text-anchor="middle">tomado</text>
+<ellipse cx="290" cy="90" rx="62" ry="34" class="c-red"/>
+<text x="290.0" y="82.0" class="t t-b t-mono k-red" text-anchor="middle">10</text>
+<text x="290.0" y="97.0" class="t t-xs" text-anchor="middle">débilmente</text>
+<text x="290.0" y="110.0" class="t t-xs t-b" text-anchor="middle">tomado</text>
+<ellipse cx="470" cy="90" rx="62" ry="34" class="c-fis"/>
+<text x="470.0" y="82.0" class="t t-b t-mono k-fis" text-anchor="middle">01</text>
+<text x="470.0" y="97.0" class="t t-xs" text-anchor="middle">débilmente</text>
+<text x="470.0" y="110.0" class="t t-xs t-b" text-anchor="middle">no tomado</text>
+<ellipse cx="650" cy="90" rx="62" ry="34" class="c-fis"/>
+<text x="650.0" y="82.0" class="t t-b t-mono k-fis" text-anchor="middle">00</text>
+<text x="650.0" y="97.0" class="t t-xs" text-anchor="middle">fuertemente</text>
+<text x="650.0" y="110.0" class="t t-xs t-b" text-anchor="middle">no tomado</text>
+<path d="M228 76 Q200.0 50 172 76" class="ln s-red" marker-end="url(#m096-red)" style="stroke-width:1.6"/>
+<text x="200.0" y="54.0" class="t t-s t-b k-red" text-anchor="middle">T</text>
+<path d="M172 104 Q200.0 130 228 104" class="ln s-fis" marker-end="url(#m096-fis)" style="stroke-width:1.6"/>
+<text x="200.0" y="136.0" class="t t-s t-b k-fis" text-anchor="middle">N</text>
+<path d="M408 76 Q380.0 50 352 76" class="ln s-red" marker-end="url(#m096-red)" style="stroke-width:1.6"/>
+<text x="380.0" y="54.0" class="t t-s t-b k-red" text-anchor="middle">T</text>
+<path d="M352 104 Q380.0 130 408 104" class="ln s-fis" marker-end="url(#m096-fis)" style="stroke-width:1.6"/>
+<text x="380.0" y="136.0" class="t t-s t-b k-fis" text-anchor="middle">N</text>
+<path d="M588 76 Q560.0 50 532 76" class="ln s-red" marker-end="url(#m096-red)" style="stroke-width:1.6"/>
+<text x="560.0" y="54.0" class="t t-s t-b k-red" text-anchor="middle">T</text>
+<path d="M532 104 Q560.0 130 588 104" class="ln s-fis" marker-end="url(#m096-fis)" style="stroke-width:1.6"/>
+<text x="560.0" y="136.0" class="t t-s t-b k-fis" text-anchor="middle">N</text>
+<path d="M58 70 C20 40 20 140 58 110" class="ln s-red" marker-end="url(#m096-red)" style="stroke-width:1.6"/>
+<text x="24.0" y="94.0" class="t t-s t-b k-red" text-anchor="middle">T</text>
+<path d="M702 70 C740 40 740 140 702 110" class="ln s-fis" marker-end="url(#m096-fis)" style="stroke-width:1.6"/>
+<text x="756.0" y="94.0" class="t t-s t-b k-fis" text-anchor="middle">N</text>
+<text x="200.0" y="160.0" class="t t-s t-b k-red" text-anchor="middle">predice «tomado»</text>
+<text x="560.0" y="160.0" class="t t-s t-b k-fis" text-anchor="middle">predice «no tomado»</text>
+<path d="M380 150 L380 168" class="ln ln-d"/>
+<text x="390.0" y="182.0" class="t t-xs t-m" text-anchor="middle">T = el salto se tomó · N = no se tomó. Hacen falta dos fallos seguidos para cambiar de bando.</text>
+<text x="14.0" y="216.0" class="t t-xs t-b t-m" text-anchor="start">BÚFER DE DESTINOS DE SALTOS (BTB): SE CONSULTA EN IF, CON EL PC, MIENTRAS SE BUSCA LA INSTRUCCIÓN</text>
+<rect x="14.0" y="232.0" width="74.0" height="34.0" rx="6" class="c-red"/>
+<text x="51.0" y="254.0" class="t t-s t-b t-mono" text-anchor="middle">PC 0x18</text>
+<path d="M88 249 L130 249" class="ln" marker-end="url(#m096-muted)"/>
+<rect x="132.0" y="228.0" width="420.0" height="26.0" rx="4" class="c-tra" style="opacity:.6"/>
+<text x="144.0" y="245.0" class="t t-s t-b" text-anchor="start">PC del salto</text>
+<text x="272.0" y="245.0" class="t t-s t-b" text-anchor="start">destino</text>
+<text x="382.0" y="245.0" class="t t-s t-b" text-anchor="start">contador</text>
+<text x="462.0" y="245.0" class="t t-s t-b" text-anchor="start">instrucción</text>
+<rect x="132.0" y="258.0" width="420.0" height="24.0" rx="4" class="c-red"/>
+<text x="144.0" y="274.0" class="t t-s t-mono t-b" text-anchor="start">0x18</text>
+<text x="272.0" y="274.0" class="t t-s t-mono" text-anchor="start">0x04</text>
+<text x="382.0" y="274.0" class="t t-s t-mono" text-anchor="start">11</text>
+<text x="462.0" y="274.0" class="t t-s" text-anchor="start">j bucle</text>
+<rect x="132.0" y="288.0" width="420.0" height="24.0" rx="4" class="caja" style="stroke-dasharray:3 3"/>
+<text x="144.0" y="304.0" class="t t-s t-mono t-b" text-anchor="start">0x04</text>
+<text x="272.0" y="304.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="382.0" y="304.0" class="t t-s t-mono" text-anchor="start">—</text>
+<text x="462.0" y="304.0" class="t t-s" text-anchor="start">beq: sin entrada</text>
+<path d="M552 262 L600 262 L600 249 L620 249" class="ln s-red" marker-end="url(#m096-red)"/>
+<rect x="622.0" y="230.0" width="146.0" height="40.0" rx="6" class="c-red"/>
+<text x="695.0" y="247.0" class="t t-xs t-b" text-anchor="middle">acierto y «tomado»:</text>
+<text x="695.0" y="261.0" class="t t-xs t-mono" text-anchor="middle">siguiente PC = 0x04</text>
+<text x="14.0" y="350.0" class="t t-s" text-anchor="start">Si el PC no está en la tabla, se predice «no tomado» y se busca PC + 4. La entrada nace la primera vez que el salto se toma.</text>
+<text x="14.0" y="370.0" class="t t-s" text-anchor="start">Con el programa de la lista: el primer j falla (2 ciclos), los otros 4 aciertan; el beq solo falla al final (2 ciclos).</text>
+<text x="14.0" y="390.0" class="t t-s t-b" text-anchor="start">En total, 4 ciclos de control en lugar de 12: el programa baja de 54 a 46 ciclos.</text>
+</svg></div><figcaption><b>El predictor de 2 bits y el búfer de destinos.</b> Arriba, los cuatro estados del contador: 11 y 10 predicen «tomado» (azul), 01 y 00 predicen «no tomado» (naranja). Cada salto tomado (T) mueve el estado un paso a la izquierda y cada no tomado (N), uno a la derecha; en los extremos se queda. Abajo, el BTB del programa de la lista: el PC <code>0x18</code> del <code>j bucle</code> está en la tabla con destino <code>0x04</code> y contador 11, así que IF salta sin esperar; el <code>beq</code> de <code>0x04</code> no tiene entrada, porque solo salta al final, y se predice «no tomado». Con este BTB se pierden 4 ciclos de control en lugar de 12.</figcaption></figure><figure class="fig fig-flujo" id="09-diagrama-7"><div class="lienzo"><svg viewBox="0 0 780 500" style="min-width:640px" role="img" aria-label="Diagrama de flujo de un salto predicho en el pipeline del curso. Participantes: la etapa IF, con el PC y la memoria de instrucciones; el búfer de destinos de saltos (BTB); la etapa ID y la etapa EX. Ciclo n: IF consulta el BTB con el PC 0x18, el de j bucle; el BTB tiene la entrada, con destino 0x04 y contador 11, y responde tomado, así que el próximo PC es 0x04 y no 0x1C. Ciclos n + 1 y n + 2: el salto avanza a ID y a EX mientras IF busca 0x04 y 0x08 por el camino predicho. En EX se calcula el destino real y se compara con el predicho. Si coinciden, el contador se refuerza y no se pierde ningún ciclo. Si no, EX anula las dos instrucciones que están en IF e ID, busca en el destino correcto y corrige el contador o crea la entrada: se pierden 2 ciclos." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="m097-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="m097-tra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-tra)"/></marker><marker id="m097-enl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker><marker id="m097-apl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker></defs>
+<rect x="5.0" y="16.0" width="130.0" height="34.0" rx="6" class="caja"/>
+<text x="70.0" y="37.0" class="t t-s t-b" text-anchor="middle">IF: PC y memoria</text>
+<path d="M70 50 L70 482" class="vida"/>
+<rect x="160.0" y="16.0" width="130.0" height="34.0" rx="6" class="c-red"/>
+<text x="225.0" y="37.0" class="t t-s t-b" text-anchor="middle">BTB</text>
+<path d="M225 50 L225 482" class="vida"/>
+<rect x="325.0" y="16.0" width="130.0" height="34.0" rx="6" class="caja"/>
+<text x="390.0" y="37.0" class="t t-s t-b" text-anchor="middle">ID: decodifica</text>
+<path d="M390 50 L390 482" class="vida"/>
+<rect x="500.0" y="16.0" width="130.0" height="34.0" rx="6" class="c-fis"/>
+<text x="565.0" y="37.0" class="t t-s t-b" text-anchor="middle">EX: ALU y sumador</text>
+<path d="M565 50 L565 482" class="vida"/>
+<rect x="652.0" y="62.0" width="122.0" height="114.0" rx="6" class="caja"/>
+<text x="713.0" y="115.0" class="t t-s t-b" text-anchor="middle">ciclo n</text>
+<text x="713.0" y="129.0" class="t t-xs t-m" text-anchor="middle">consulta en IF</text>
+<rect x="652.0" y="182.0" width="122.0" height="84.0" rx="6" class="caja"/>
+<text x="713.0" y="214.0" class="t t-s t-b" text-anchor="middle">ciclos n+1 y n+2</text>
+<text x="713.0" y="228.0" class="t t-xs t-m" text-anchor="middle">se busca por el</text>
+<text x="713.0" y="240.0" class="t t-xs t-m" text-anchor="middle">camino predicho</text>
+<rect x="652.0" y="272.0" width="122.0" height="46.0" rx="6" class="caja"/>
+<text x="713.0" y="291.0" class="t t-s t-b" text-anchor="middle">ciclo n+2</text>
+<text x="713.0" y="305.0" class="t t-xs t-m" text-anchor="middle">se resuelve en EX</text>
+<rect x="652.0" y="324.0" width="122.0" height="54.0" rx="6" class="c-enl"/>
+<text x="713.0" y="347.0" class="t t-s t-b" text-anchor="middle">acierto</text>
+<text x="713.0" y="361.0" class="t t-xs t-m" text-anchor="middle">0 ciclos perdidos</text>
+<rect x="652.0" y="384.0" width="122.0" height="92.0" rx="6" class="c-apl"/>
+<text x="713.0" y="426.0" class="t t-s t-b" text-anchor="middle">fallo</text>
+<text x="713.0" y="440.0" class="t t-xs t-m" text-anchor="middle">2 ciclos perdidos</text>
+<path d="M73 90 L222 90" class="ln s-red" marker-end="url(#m097-red)" style="stroke-width:1.8"/>
+<text x="147.5" y="84.0" class="t t-s k-red" text-anchor="middle">① PC 0x18</text>
+<path d="M222 128 L73 128" class="ln s-red" marker-end="url(#m097-red)" style="stroke-width:1.8"/>
+<text x="147.5" y="122.0" class="t t-s k-red" text-anchor="middle">② está: destino 0x04</text>
+<text x="147.5" y="142.0" class="t t-xs k-red" text-anchor="middle">contador 11: «tomado»</text>
+<rect x="62.0" y="150.0" width="16.0" height="22.0" rx="4" class="c-red"/>
+<text x="84.0" y="166.0" class="t t-s k-red" text-anchor="start">③ el próximo PC es 0x04, no 0x1C</text>
+<path d="M73 212 L387 212" class="ln s-tra" marker-end="url(#m097-tra)" style="stroke-width:1.8"/>
+<text x="230.0" y="206.0" class="t t-s k-tra" text-anchor="middle">④ j bucle pasa a ID</text>
+<text x="230.0" y="226.0" class="t t-xs k-tra" text-anchor="middle">IF ya busca 0x04 (el beq)</text>
+<path d="M393 250 L562 250" class="ln s-tra" marker-end="url(#m097-tra)" style="stroke-width:1.8"/>
+<text x="477.5" y="244.0" class="t t-s k-tra" text-anchor="middle">⑤ j bucle pasa a EX</text>
+<text x="477.5" y="264.0" class="t t-xs k-tra" text-anchor="middle">IF busca 0x08</text>
+<rect x="557.0" y="280.0" width="16.0" height="22.0" rx="4" class="c-red"/>
+<text x="551.0" y="296.0" class="t t-s k-red" text-anchor="end">⑥ ¿el destino real es 0x04?</text>
+<text x="551.0" y="310.0" class="t t-xs t-m" text-anchor="end">compara lo calculado con lo predicho</text>
+<path d="M562 352 L228 352" class="ln s-enl" marker-end="url(#m097-enl)" style="stroke-width:1.8"/>
+<text x="395.0" y="346.0" class="t t-s k-enl" text-anchor="middle">⑦ acierto: el contador sube o se queda en 11</text>
+<text x="395.0" y="366.0" class="t t-xs k-enl" text-anchor="middle">lo buscado detrás era correcto: nada se anula</text>
+<path d="M10 381 L640 381" class="ln ln-d"/>
+<path d="M562 412 L73 412" class="ln s-apl" marker-end="url(#m097-apl)" style="stroke-width:1.8;stroke-dasharray:5 4"/>
+<text x="317.5" y="406.0" class="t t-s k-apl" text-anchor="middle">⑧ fallo: anula lo que está en IF e ID y busca en el destino correcto</text>
+<path d="M562 456 L228 456" class="ln s-apl" marker-end="url(#m097-apl)" style="stroke-width:1.8"/>
+<text x="395.0" y="450.0" class="t t-s k-apl" text-anchor="middle">⑨ corrige el contador o crea la entrada</text>
+</svg></div><figcaption><b>Un salto predicho, de IF a EX.</b> Cuatro participantes: la etapa IF, el BTB, la etapa ID y la etapa EX; a la derecha, las fases. Se lee de arriba abajo, con el <code>j bucle</code> de <code>0x18</code> en una vuelta en que ya está en la tabla. ① IF consulta el BTB con el PC <code>0x18</code> y ② la tabla responde «tomado, destino <code>0x04</code>», así que ③ IF busca <code>0x04</code> en el ciclo siguiente, sin esperar. ④ y ⑤ El salto avanza a ID y a EX mientras IF sigue buscando por el camino predicho. ⑥ En EX se calcula el destino real y se compara con el predicho. Si coinciden, ⑦ el contador se refuerza y no se pierde ningún ciclo. Si no, ⑧ EX anula las dos instrucciones que están en IF e ID y busca en el destino correcto, y ⑨ corrige el contador o crea la entrada: 2 ciclos perdidos.</figcaption></figure><div class="prose"><p>Con el predictor de 2 bits y el BTB, el programa de la lista falla solo dos veces: el primer <code>j</code>, que todavía no está en la tabla, y el último <code>beq</code>, el que sale del ciclo. Son <b>4 ciclos de control</b> en lugar de 12.</p></div><div class="lab" id="09-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Predictor de saltos: elige un predictor de 1 o 2 bits y mira su tasa de aciertos en un ciclo <code>for</code> y en datos al azar</h3></div><p class="hint">Elige el <code>beq</code> del programa de la lista, corriendo diez veces con listas de cinco números, y compara los cuatro predictores en la tabla de abajo. ¿Por qué el de 1 bit acierta menos que «siempre no tomado»? Cambia a «un for con el salto al final» y mira qué estático gana. Después prueba los datos al azar: ¿algún predictor pasa del 50 %? Avanza salto a salto para ver moverse el estado del contador.</p><style>
+[id="09-lab-2"] .p9l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:10px 0 6px}
+[id="09-lab-2"] .p9l2-tira{display:flex;flex-wrap:wrap;gap:3px}
+[id="09-lab-2"] .p9l2-tira i{font:700 .66rem/1 var(--f-mono);font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:4px;border:1px solid var(--line);background:var(--paper);color:var(--muted)}
+[id="09-lab-2"] .p9l2-tira i.ok{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+[id="09-lab-2"] .p9l2-tira i.mal{background:var(--warm-soft);border-color:var(--warm);color:var(--warm)}
+[id="09-lab-2"] .p9l2-tira i.ahora{outline:2px solid var(--ink);outline-offset:1px}
+[id="09-lab-2"] .p9l2-maq{max-width:560px}
+[id="09-lab-2"] .p9l2-maq svg{display:block;width:100%;height:auto;font-family:var(--f-display)}
+[id="09-lab-2"] .p9l2-maq .st{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+[id="09-lab-2"] .p9l2-maq .st.t{fill:var(--c-red-s);stroke:var(--c-red)}
+[id="09-lab-2"] .p9l2-maq .st.n{fill:var(--c-fis-s);stroke:var(--c-fis)}
+[id="09-lab-2"] .p9l2-maq .st.on{stroke:var(--ink);stroke-width:3.5}
+[id="09-lab-2"] .p9l2-maq text{fill:var(--ink);font-size:12px}
+[id="09-lab-2"] .p9l2-maq text.s{font-size:10px;fill:var(--muted)}
+[id="09-lab-2"] .p9l2-maq path{fill:none;stroke:var(--muted);stroke-width:1.3}
+[id="09-lab-2"] .p9l2-tbl{width:100%;border-collapse:collapse;font:500 .82rem var(--f-display);margin-top:8px}
+[id="09-lab-2"] .p9l2-tbl td,[id="09-lab-2"] .p9l2-tbl th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+[id="09-lab-2"] .p9l2-tbl td.n{font-family:var(--f-mono);text-align:right}
+[id="09-lab-2"] .p9l2-tbl tr.sel{background:var(--accent-soft)}
+[id="09-lab-2"] .opciones{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+[id="09-lab-2"] .p9l2-bar{display:block;height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+</style>
+<div class="opciones">
+  <label for="p9l2-pred">Predictor
+    <select id="p9l2-pred">
+      <option value="nt">Siempre «no tomado» (estático)</option>
+      <option value="t">Siempre «tomado» (estático)</option>
+      <option value="1bit">1 bit: recuerda el último</option>
+      <option value="2bit" selected>2 bits: contador que satura</option>
+    </select></label>
+  <label for="p9l2-pat">Salto que se predice
+    <select id="p9l2-pat">
+      <option value="beq" selected>El beq de la lista (sale al final)</option>
+      <option value="for">Un for con el salto al final (bne)</option>
+      <option value="alt">Un if que alterna: tomado, no tomado, tomado…</option>
+      <option value="azar">Datos al azar: 50 % tomados</option>
+      <option value="azar90">Datos al azar: 90 % tomados</option>
+    </select></label>
+</div>
+<div class="ctls">
+  <label class="ctl">Elementos por lista (vueltas del ciclo) <output id="p9l2-vo">5</output><input type="range" id="p9l2-v" min="2" max="10" step="1" value="5"></label>
+  <label class="ctl">Veces que corre el ciclo <output id="p9l2-ro">10</output><input type="range" id="p9l2-r" min="1" max="20" step="1" value="10"></label>
+</div>
+<div class="btns" style="margin:8px 0"><button type="button" id="p9l2-azar">Otros datos al azar</button></div>
+<span class="p9l2-rot" id="p9l2-tt">El estado del predictor</span>
+<div class="p9l2-maq" id="p9l2-maq"></div>
+<span class="p9l2-rot">Cada casilla es una ejecución del salto: T = se tomó, N = no se tomó; verde si la predicción acertó, rojo si falló</span>
+<div class="p9l2-tira" id="p9l2-tira"></div>
+<div class="btns" role="group" aria-label="Controles de la animación" style="margin-top:8px">
+  <button type="button" id="p9l2-ini">⏮ Inicio</button><button type="button" id="p9l2-atras">◀ Atrás</button><button type="button" class="primary" id="p9l2-paso">Salto ▶</button><button type="button" id="p9l2-play" aria-pressed="false">▶ Reproducir</button><button type="button" id="p9l2-fin">Fin ⏭</button>
+</div>
+<div class="ctls"><label class="ctl">Velocidad <output id="p9l2-velo">3</output><input type="range" id="p9l2-vel" min="1" max="5" step="1" value="3"></label></div>
+<div class="readout texto" id="p9l2-out" aria-live="polite"></div>
+<table class="p9l2-tbl" id="p9l2-tbl"></table></div><div class="prose"><p>Los números del laboratorio, con el <code>beq</code> de la lista corriendo diez veces (60 ejecuciones del salto), son instructivos. «Siempre no tomado» acierta 50 de 60, el 83,3 %. El de 2 bits, lo mismo: aprende que el <code>beq</code> casi nunca salta y solo falla la salida. El de 1 bit acierta 41, el <b>68,3 %</b>: después de cada salida queda convencido de que el salto se toma y falla también la primera vuelta de la lista siguiente. Con un <code>for</code> que tiene el salto al final, que vuelve cuatro veces y sale una, «siempre tomado» acierta el 80 %, el de 2 bits el 78 % y el de 1 bit el 60 %. Y con datos al azar ningún predictor se aleja del 50 % más que por suerte: no hay patrón que aprender.</p><p>Los procesadores actuales usan predictores mucho más elaborados, que combinan la historia de cada salto con la de los últimos cientos de saltos del programa: la familia TAGE (<i>TAgged GEometric history length</i>, historias de largo geométrico con etiquetas), de André Seznec y Pierre Michaud (2006), y los basados en <b>perceptrones</b> (<i>perceptrons</i>), una forma muy simple de red neuronal, que propusieron Daniel Jiménez y Calvin Lin en 2001 y que AMD presentó en 2016 en sus núcleos Zen. Los necesitan porque sus <i>pipelines</i> son mucho más largos que el del curso.</p></div></section>
+<section><h2>Cuánto se gana de verdad: CPI con riesgos</h2><div class="prose"><p>Cada burbuja suma un ciclo. El CPI real de un <i>pipeline</i> es el ideal, 1, más los ciclos perdidos por instrucción:</p><div class="math-display">\text{CPI} = 1 + \frac{\text{burbujas de datos} + \text{ciclos perdidos en saltos}}{\text{instrucciones}}</div><p>Para el programa de la lista con adelantamiento y «nunca salta»: <span class="math">1 + (5 + 12) / 33 = 1{,}52</span>. Si se cuentan además los 4 ciclos de llenado, que pesan mucho en un programa tan corto, el total es <span class="math">33 + 4 + 5 + 12 = 54</span> ciclos y el CPI medido, <span class="math">54 / 33 = 1{,}64</span>. En un programa largo el llenado se diluye: cada vuelta del ciclo cuesta 6 instrucciones, 1 burbuja y 2 ciclos del <code>j</code>, 9 ciclos, y el CPI tiende a <span class="math">9 / 6 = 1{,}5</span>.</p></div><figure class="fig fig-comparacion" id="09-diagrama-5"><div class="lienzo"><svg viewBox="0 0 780 360" style="min-width:640px" role="img" aria-label="Barras con el tiempo del programa de la lista, 33 instrucciones, en cinco versiones del computador del curso. Un ciclo: 33 ciclos de 800 picosegundos, 26,4 nanosegundos. Segmentado con ciclos de 200 picosegundos: sin adelantamiento, 59 ciclos, 11,8 nanosegundos, 2,24 veces más rápido; con adelantamiento, 54 ciclos, 10,8 nanosegundos, 2,44 veces; con adelantamiento y un predictor de 2 bits con búfer de destinos, 46 ciclos, 9,2 nanosegundos, 2,87 veces; sin ningún riesgo, 37 ciclos, 7,4 nanosegundos, 3,57 veces. Cada barra segmentada se divide en los 37 ciclos ideales, las burbujas de datos y las de control." xmlns="http://www.w3.org/2000/svg">
+
+<text x="14.0" y="20.0" class="t t-xs t-b t-m" text-anchor="start">EL PROGRAMA DE LA LISTA: TIEMPO TOTAL (RELOJ DE 800 ps EN UN CICLO, DE 200 ps SEGMENTADO)</text>
+<text x="14.0" y="54.0" class="t t-s t-b" text-anchor="start">Un ciclo</text>
+<text x="14.0" y="68.0" class="t t-xs t-m" text-anchor="start">33 ciclos × 800 ps</text>
+<rect x="250.0" y="40.0" width="462.0" height="30.0" rx="3" class="c-tra"/>
+<text x="720.0" y="60.0" class="t t-s t-b t-mono" text-anchor="start">26,4 ns</text>
+<text x="14.0" y="106.0" class="t t-s t-b" text-anchor="start">Segmentado, sin adelantamiento</text>
+<text x="14.0" y="120.0" class="t t-xs t-m" text-anchor="start">predice no tomado</text>
+<rect x="250.0" y="92.0" width="129.5" height="30.0" rx="3" class="c-red"/>
+<text x="314.8" y="111.0" class="t t-xs k-red" text-anchor="middle">37 ideales</text>
+<rect x="379.5" y="92.0" width="35.0" height="30.0" rx="3" class="c-fis"/>
+<rect x="414.5" y="92.0" width="42.0" height="30.0" rx="3" class="c-apl"/>
+<text x="464.5" y="112.0" class="t t-s t-b t-mono" text-anchor="start">11,8 ns · 59 ciclos · 2,24×</text>
+<text x="14.0" y="158.0" class="t t-s t-b" text-anchor="start">Segmentado, con adelantamiento</text>
+<text x="14.0" y="172.0" class="t t-xs t-m" text-anchor="start">predice no tomado</text>
+<rect x="250.0" y="144.0" width="129.5" height="30.0" rx="3" class="c-red"/>
+<text x="314.8" y="163.0" class="t t-xs k-red" text-anchor="middle">37 ideales</text>
+<rect x="379.5" y="144.0" width="17.5" height="30.0" rx="3" class="c-fis"/>
+<rect x="397.0" y="144.0" width="42.0" height="30.0" rx="3" class="c-apl"/>
+<text x="447.0" y="164.0" class="t t-s t-b t-mono" text-anchor="start">10,8 ns · 54 ciclos · 2,44×</text>
+<text x="14.0" y="210.0" class="t t-s t-b" text-anchor="start">Con adelantamiento y BTB</text>
+<text x="14.0" y="224.0" class="t t-xs t-m" text-anchor="start">predictor de 2 bits</text>
+<rect x="250.0" y="196.0" width="129.5" height="30.0" rx="3" class="c-red"/>
+<text x="314.8" y="215.0" class="t t-xs k-red" text-anchor="middle">37 ideales</text>
+<rect x="379.5" y="196.0" width="17.5" height="30.0" rx="3" class="c-fis"/>
+<rect x="397.0" y="196.0" width="14.0" height="30.0" rx="3" class="c-apl"/>
+<text x="419.0" y="216.0" class="t t-s t-b t-mono" text-anchor="start">9,2 ns · 46 ciclos · 2,87×</text>
+<text x="14.0" y="262.0" class="t t-s t-b" text-anchor="start">Sin riesgos (ideal)</text>
+<text x="14.0" y="276.0" class="t t-xs t-m" text-anchor="start">33 + 4 ciclos</text>
+<rect x="250.0" y="248.0" width="129.5" height="30.0" rx="3" class="c-red"/>
+<text x="314.8" y="267.0" class="t t-xs k-red" text-anchor="middle">37 ideales</text>
+<text x="387.5" y="268.0" class="t t-s t-b t-mono" text-anchor="start">7,4 ns · 37 ciclos · 3,57×</text>
+<rect x="14.0" y="296.0" width="12.0" height="12.0" rx="2" class="c-red"/>
+<text x="32.0" y="306.0" class="t t-xs" text-anchor="start">ciclos ideales: una instrucción por ciclo + 4 de llenado</text>
+<rect x="330.0" y="296.0" width="12.0" height="12.0" rx="2" class="c-fis"/>
+<text x="348.0" y="306.0" class="t t-xs" text-anchor="start">burbujas de datos (cargas)</text>
+<rect x="520.0" y="296.0" width="12.0" height="12.0" rx="2" class="c-apl"/>
+<text x="538.0" y="306.0" class="t t-xs" text-anchor="start">burbujas de control (saltos)</text>
+<text x="14.0" y="330.0" class="t t-s" text-anchor="start">El reloj segmentado es 4 veces más rápido (200 frente a 800 ps), pero los riesgos se comen parte de la ganancia.</text>
+</svg></div><figcaption><b>Cuánto se gana de verdad.</b> El tiempo total del programa de la lista en cinco versiones del computador del curso. Arriba, el procesador de un ciclo: 33 ciclos de 800 ps, 26,4 ns. Debajo, cuatro barras con ciclos de 200 ps, partidas en los 37 ciclos ideales (azul), las burbujas de datos (naranja) y los ciclos perdidos en saltos (rosa): sin adelantamiento, 59 ciclos y 11,8 ns, 2,24 veces más rápido; con adelantamiento, 54 ciclos y 10,8 ns, 2,44 veces; con adelantamiento y predictor de 2 bits con BTB, 46 ciclos y 9,2 ns, 2,87 veces; sin ningún riesgo, 37 ciclos y 7,4 ns, 3,57 veces.</figcaption></figure><div class="prose"><p>Las cifras, todas para las mismas 33 instrucciones y calculadas con el simulador del laboratorio:</p><div class="tbl"><table><thead><tr><th>Versión</th><th>Ciclos</th><th>Burbujas de datos</th><th>Ciclos en saltos</th><th>CPI</th><th>Tiempo</th><th>Frente a un ciclo</th></tr></thead><tbody><tr><td>Un ciclo (800 ps)</td><td>33</td><td>—</td><td>—</td><td>1</td><td>26,4 ns</td><td>1×</td></tr><tr><td>Sin adelantamiento, «nunca salta»</td><td>59</td><td>10</td><td>12</td><td>1,79</td><td>11,8 ns</td><td>2,24×</td></tr><tr><td>Con adelantamiento, «nunca salta»</td><td>54</td><td>5</td><td>12</td><td>1,64</td><td>10,8 ns</td><td>2,44×</td></tr><tr><td>Con adelantamiento, parar en cada salto</td><td>64</td><td>5</td><td>22</td><td>1,94</td><td>12,8 ns</td><td>2,06×</td></tr><tr><td>Con adelantamiento, 2 bits y BTB</td><td>46</td><td>5</td><td>4</td><td>1,39</td><td>9,2 ns</td><td>2,87×</td></tr><tr><td>Sin riesgos (ideal)</td><td>37</td><td>0</td><td>0</td><td>1,12</td><td>7,4 ns</td><td>3,57×</td></tr></tbody></table></div><p>La ecuación de hierro del capítulo 8 lo explica todo. El número de instrucciones no cambió. El tiempo de ciclo bajó a la cuarta parte. El CPI subió de 1 a 1,64, y esa subida se comió casi un tercio de la ganancia. En este programa, una de cada tres instrucciones es un salto (11 de 33) y solo 5 son cargas: por eso los saltos pesan más que las cargas, y por eso aquí la predicción vale más que el adelantamiento.</p><p>¿Y si se agregan más etapas? Partir la ruta en 10 o 20 etapas acorta el ciclo, pero un salto mal predicho anula más instrucciones, porque se resuelve más tarde. El Pentium 4 de Intel llevó la idea al extremo: 20 etapas en 2000 y 31 en su versión Prescott de 2004, con frecuencias altísimas y un gran consumo. Los núcleos actuales se quedaron en unas 15 a 20: según las mediciones de Agner Fog, un salto mal predicho cuesta entre 15 y 20 ciclos en los Intel Skylake y entre 15 y 25 en los AMD Zen 5. Con esa penalización, cada punto de acierto del predictor se nota.</p></div></section>
+<section><h2>El computador del curso se segmenta</h2><div class="prose"><p>El computador del curso ya es un procesador RV32I segmentado en cinco etapas: IF, ID, EX, MEM y WB, con registros de segmentación entre ellas, adelantamiento desde EX/MEM y MEM/WB, una unidad de detección de riesgos para las cargas y saltos que se predicen no tomados y se resuelven en EX. Ejecuta el programa de la lista en <b>54 ciclos de 200 ps, 10,8 ns</b>: 2,44 veces más rápido que el procesador de un ciclo, sin cambiar una sola instrucción del programa. Con un predictor de 2 bits y un BTB baja a 46 ciclos, 9,2 ns.</p><p>Esas cifras descansan en el supuesto que vienen arrastrando los capítulos 8 a 10: que la memoria responde en un ciclo. El <a href="11-jerarquia-de-memoria.html">capítulo 11</a> lo desmiente, y el <a href="12-la-cache.html">capítulo 12</a> recalcula el tiempo del programa con una memoria lenta y una caché. Y el <i>pipeline</i> del curso termina, en el mejor caso, una instrucción por ciclo; el <a href="10-paralelismo-de-instrucciones.html">capítulo 10</a> rompe ese techo emitiendo varias a la vez.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>El mismo programa en un <i>pipeline</i> real, con y sin adelantamiento</h3></div><p>Vas a ejecutar el programa de la lista en QtRvSim, el simulador RISC-V de la práctica del <a href="08-ruta-de-datos.html">capítulo 8</a>, ahora con la ruta segmentada, y a comparar sus contadores de ciclos y de detenciones.</p><ol class="steps"><li><span>Abre <a href="https://comparch.edu.cvut.cz/qtrvsim/app/" target="_blank" rel="noopener">QtRvSim en línea</a>. En la ventana inicial, ve a la página <i>Core ISA and Hazards</i>: marca <i>Pipelined</i> y, en <i>Hazard unit</i>, elige <i>Stall when hazard is detected</i> (detener, sin adelantamiento). Pulsa <i>Start empty</i>.</span></li><li><span>Crea un archivo de código nuevo (<i>File</i>, <i>New source</i>), pega el programa de la práctica del capítulo 8 y compílalo con <i>Compile Source</i>.</span></li><li><span>Pulsa <i>Run</i> hasta que se detenga en el <code>ebreak</code> y anota los contadores <i>Cycles</i> y <i>Stalls</i> de la vista del núcleo.</span></li><li><span>Abre una simulación nueva (<i>File</i>, <i>New simulation</i>), elige ahora <i>Stall or forward when hazard is detected</i> (detener o adelantar) y repite los pasos 2 y 3.</span></li></ol><p><b>Qué observar:</b> con adelantamiento, <i>Stalls</i> y <i>Cycles</i> bajan, porque solo las cargas seguidas de su uso siguen deteniendo el <i>pipeline</i>. Avanzando de a un paso (<i>Step</i>) se ve la detención después de cada <code>lw</code> y las instrucciones que se descartan detrás de cada <code>j</code>. Los totales no coinciden exactamente con los de este capítulo: el simulador tiene 3 instrucciones más de preámbulo y sus propias decisiones sobre dónde resuelve los saltos, pero la diferencia entre las dos configuraciones cuenta la misma historia.</p></div><div class="caso"><b>Un caso real</b><p>En enero de 2018 se publicaron Spectre y Meltdown, dos familias de ataques que aprovechan exactamente lo que este capítulo presenta como una ventaja: el procesador busca y ejecuta instrucciones por el camino que predice antes de saber si es el correcto, y aunque las anula después, deja rastros en la caché que un atacante puede medir. Spectre, en particular, entrena al predictor de saltos para que la víctima ejecute especulativamente un código que nunca debió correr. El <i>pipeline</i> del curso no da ese flanco por una razón simple: anula las instrucciones antes de que lleguen a MEM, así que ninguna carga buscada por el camino equivocado llega a leer la memoria de datos. Los procesadores fuera de orden del <a href="10-paralelismo-de-instrucciones.html">capítulo 10</a> especulan mucho más lejos, y ahí está el problema.</p></div><div class="ml"><b>En la práctica</b><p><b>Escribir código que se lleva bien con el predictor.</b> Los equipos que optimizan bibliotecas de alto rendimiento (bases de datos, compresores, motores de juegos) miden con contadores de hardware cuántos saltos se predicen mal, por ejemplo con <code>perf stat -e branch-misses</code> en Linux. Cuando un salto depende de datos al azar, como un <code>if</code> dentro de un ciclo sobre datos desordenados, a veces conviene reemplazarlo por aritmética sin saltos, o por una instrucción de <b>movimiento condicional</b> (<i>conditional move</i>), que elige entre dos valores sin cambiar el flujo del programa. El ejemplo clásico es sumar los elementos mayores que un umbral: con los datos ordenados el predictor acierta casi siempre y el ciclo corre varias veces más rápido que con los mismos datos desordenados.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>La <b>segmentación</b> parte la ejecución de cada instrucción en cinco <b>etapas</b>, IF, ID, EX, MEM y WB, separadas por <b>registros de segmentación</b>, y trabaja en cinco instrucciones a la vez. No acorta la <b>latencia</b> de una instrucción: aumenta la <b>productividad</b>, y con ella deja bajar el ciclo de 800 a 200 ps. Los <b>riesgos</b> frenan el flujo: <b>estructurales</b> (dos instrucciones quieren la misma pieza), <b>de datos</b> (una necesita un resultado que no se escribió) y <b>de control</b> (no se sabe cuál es la siguiente). El <b>adelantamiento</b> lleva resultados directo a la ALU y deja una sola <b>burbuja</b> por cada carga seguida de su uso; la <b>predicción de saltos</b> con un contador de 2 bits y un <b>BTB</b> evita la mayoría de los ciclos perdidos en saltos. El programa de la lista pasa de 26,4 ns en un ciclo a 10,8 ns segmentado y a 9,2 ns con predicción. Segmentar no acelera una instrucción: acelera el flujo de instrucciones, siempre que los riesgos no lo detengan.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué la ganancia ideal del <i>pipeline</i> del curso es 4 y no 5, si tiene cinco etapas?</summary><p>Porque las etapas no están equilibradas: el reloj lo fija la más lenta, 200 ps, y las etapas ID y WB solo necesitan 100. El ciclo baja de 800 a 200 ps, no a 160.</p></details><details><summary>¿Qué instrucción del programa de la lista provoca la única burbuja de datos que queda con adelantamiento, y por qué el adelantamiento no la evita?</summary><p>La <code>add a2, a2, t0</code> después de <code>lw t0, 0(a0)</code>. El dato de la carga sale de la memoria al final de MEM, y la <code>add</code> lo necesitaría al principio de su EX en ese mismo ciclo: hay que esperar uno.</p></details><details><summary>Sin adelantamiento, ¿por qué la <code>addi a1, a1, -1</code> no detiene al <code>beq</code> de la vuelta siguiente con la política «nunca salta», y sí con el BTB?</summary><p>Con «nunca salta», el <code>j</code> se resuelve en EX y anula dos instrucciones, así que el <code>beq</code> llega cuatro posiciones detrás de la <code>addi</code>, cuando <code>a1</code> ya se escribió. Con el BTB el <code>j</code> no anula nada, el <code>beq</code> queda dos posiciones detrás y tiene que esperar un ciclo: por eso esa configuración tiene 14 burbujas de datos en lugar de 10.</p></details><details><summary>Con adelantamiento y «nunca salta», ¿cuántos ciclos tarda el programa con una lista de 8 números?</summary><p><span class="math">6 \times 8 + 3 = 51</span> instrucciones, más 4 de llenado, 8 burbujas de carga y 9 saltos tomados × 2 = 18: <span class="math">51 + 4 + 8 + 18 = 81</span> ciclos.</p></details><details><summary>¿Por qué un predictor de 1 bit falla dos veces por cada ciclo <code>for</code> que termina, y uno de 2 bits solo una?</summary><p>El de 1 bit cambia de opinión con un solo resultado: falla al salir del ciclo y, como queda recordando «salir», falla otra vez al entrar al ciclo siguiente. El de 2 bits necesita dos fallos seguidos para cambiar de predicción, así que la salida lo mueve de 11 a 10 y sigue prediciendo «tomado».</p></details><details><summary>¿Por qué se pueden anular las instrucciones buscadas por el camino equivocado sin dejar rastro en el <i>pipeline</i> del curso?</summary><p>Porque se resuelve el salto en EX, cuando esas instrucciones están en IF e ID, y ninguna de esas etapas cambia registros ni memoria: solo MEM y WB lo hacen.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué era la ranura de retardo de salto (<i>branch delay slot</i>) de MIPS y por qué RISC-V decidió no tenerla?<small>Pista: busca «MIPS branch delay slot» y la sección de diseño del manual de RISC-V.</small></li><li>¿Qué es la pila de direcciones de retorno (<i>return address stack</i>) y por qué predice mejor los <code>ret</code> que un BTB?</li><li>¿Qué es el predictor gshare de Scott McFarling (1993) y qué gana al mezclar la historia global con el PC?<small>Pista: busca «McFarling combining branch predictors 1993».</small></li><li>¿Qué es el riesgo de escribir después de leer (<i>write after read</i>, WAR) y por qué no ocurre en el <i>pipeline</i> en orden de cinco etapas?</li><li>¿Cuántas etapas conviene tener, si cada registro de segmentación agrega su propio retardo y cada etapa más encarece los saltos mal predichos? ¿Qué profundidad óptima calcularon Hartstein y Puzak en 2002?<small>Pista: busca «Hartstein Puzak optimum pipeline depth».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://danluu.com/branch-prediction/" target="_blank" rel="noopener">Branch prediction, de Dan Luu <small>una explicación de los predictores de saltos, del de 1 bit a los actuales, con su costo en un <i>pipeline</i>, en inglés</small></a><a class="vid" href="https://en.wikipedia.org/wiki/Classic_RISC_pipeline" target="_blank" rel="noopener">Classic RISC pipeline <small>el <i>pipeline</i> de cinco etapas de MIPS, sus riesgos y sus soluciones, en Wikipedia en inglés</small></a><a class="vid" href="https://www.agner.org/optimize/microarchitecture.pdf" target="_blank" rel="noopener">The microarchitecture of Intel, AMD and VIA CPUs, de Agner Fog <small>mediciones del <i>pipeline</i> y de la predicción de saltos de procesadores reales, en inglés</small></a><a class="vid" href="https://inst.eecs.berkeley.edu/~cs61c/fa24/" target="_blank" rel="noopener">CS 61C de Berkeley <small>el curso que enseña la ruta de datos y el <i>pipeline</i> de RISC-V, con apuntes y videos, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="09-lab-1"]');
+  const $=id=>raiz.querySelector('#p9l1-'+id);
+  /* Núcleo del simulador (el mismo modelo que sim_pipeline.py). */
+  const PROG=[['addi',12,0,0],['beq',11,0,0x1C],['lw',5,0,10],['add',12,12,5],['addi',10,10,4],['addi',11,11,-1],['jal',0,0x04],['ebreak']];
+  const TXT=['addi a2, x0, 0','beq a1, x0, fin','lw t0, 0(a0)','add a2, a2, t0','addi a0, a0, 4','addi a1, a1, -1','j bucle','ebreak'];
+  const CORTO=['addi a2','beq','lw','add','addi a0','addi a1','j','ebreak'];
+  function leeEscribe(i){const op=i[0];
+    if(op==='addi')return[[i[2]],i[1]];if(op==='add')return[[i[2],i[3]],i[1]];if(op==='lw')return[[i[3]],i[1]];
+    if(op==='beq')return[[i[1],i[2]],null];if(op==='jal')return[[],i[1]];return[[],null];}
+  function traza(lista){
+    const r=new Array(32).fill(0);r[10]=0x100;r[11]=lista.length;
+    const mem={};lista.forEach((v,k)=>{mem[0x100+4*k]=v;});
+    let pc=0;const out=[];
+    for(let guard=0;guard<1000;guard++){
+      const i=PROG[pc/4],op=i[0];let tom=false,npc=pc+4;
+      if(op==='ebreak'){out.push({pc,tom:false});break;}
+      if(op==='addi')r[i[1]]=r[i[2]]+i[3];
+      else if(op==='add')r[i[1]]=r[i[2]]+r[i[3]];
+      else if(op==='lw')r[i[1]]=mem[r[i[3]]+i[2]];
+      else if(op==='beq'){if(r[i[1]]===r[i[2]]){npc=i[3];tom=true;}}
+      else if(op==='jal'){npc=i[2];tom=true;}
+      r[0]=0;out.push({pc,tom});pc=npc;
+    }
+    return {tr:out,total:r[12]};
+  }
+  /* politica: 'parar' | 'pnt' (predice no tomado, resuelve en EX) | 'btb' (2 bits + búfer de destinos) | 'perfecta' */
+  function pipeline(lista,adelantar,politica){
+    const {tr,total}=traza(lista);const ex=[],motivo=[],fallo=[];
+    let datos=0,control=0,pend=0;const ult={},btb={};
+    tr.forEach((t,k)=>{
+      const ins=PROG[t.pc/4],op=ins[0];
+      const base=k===0?3:ex[k-1]+1;const [lee,esc]=leeEscribe(ins);
+      let req=base,quien=null;
+      lee.forEach(rg=>{if(rg===0||!(rg in ult))return;const [p,carga]=ult[rg];
+        const q=adelantar?ex[p]+(carga?2:1):ex[p]+3;if(q>req){req=q;quien=p;}});
+      const e=Math.max(base,req,pend);const bc=Math.max(0,pend-base);const bd=e-base-bc;
+      control+=bc;datos+=bd;ex.push(e);motivo.push(bd?quien:null);
+      if(esc!==null)ult[esc]=[k,op==='lw'];
+      pend=0;let f=false;
+      if(op==='beq'||op==='jal'){
+        if(politica==='parar')f=true;else if(politica==='pnt')f=t.tom;else if(politica==='perfecta')f=false;
+        else{const c=btb[t.pc];const pt=c!==undefined&&c>=2;f=pt!==t.tom;
+          if(c===undefined){if(t.tom)btb[t.pc]=2;}else btb[t.pc]=t.tom?Math.min(3,c+1):Math.max(0,c-1);}
+        if(f)pend=e+3;
+      }
+      fallo.push(f);
+    });
+    const ciclos=ex[ex.length-1]+2;
+    return {n:tr.length,ciclos,datos,control,ex,tr,fallo,motivo,total};
+  }
+  /* Qué hay en cada etapa en cada ciclo: occ[c] = {IF,ID,EX,MEM,WB}, cada una {k, txt, tipo} o null (vacía). */
+  function ocupacion(R,politica){
+    const occ={};const pon=(c,et,v)=>{(occ[c]=occ[c]||{})[et]=v;};
+    let dPrev=0,redir=null;
+    R.tr.forEach((t,k)=>{
+      const e=R.ex[k];const i=k===0?1:(redir!==null?redir:dPrev);const d=Math.max(i+1,k?R.ex[k-1]:0);
+      const v={k,txt:TXT[t.pc/4],corto:CORTO[t.pc/4],tipo:'ins'};
+      for(let c=i;c<d;c++)pon(c,'IF',v);for(let c=d;c<e;c++)pon(c,'ID',v);
+      pon(e,'EX',v);pon(e+1,'MEM',v);pon(e+2,'WB',v);
+      redir=null;
+      if(R.fallo[k]){redir=e+1;
+        if(politica==='pnt'||politica==='btb'){
+          const mal=t.tom?[t.pc+4,t.pc+8]:[PROG[t.pc/4][0]==='beq'?PROG[t.pc/4][3]:PROG[t.pc/4][2]];
+          const nom=a=>(a<32?CORTO[a/4]:'0x'+a.toString(16).toUpperCase());
+          const w1={k:-1,txt:'0x'+mal[0].toString(16).toUpperCase().padStart(2,'0'),corto:nom(mal[0]),tipo:'anulada'};
+          for(let c=d;c<e;c++)pon(c,'IF',w1);pon(e,'ID',w1);
+          const a2=t.tom?mal[1]:mal[0]+4;
+          pon(e,'IF',{k:-1,txt:'0x'+a2.toString(16).toUpperCase().padStart(2,'0'),corto:nom(a2),tipo:'anulada'});
+        }
+      }
+      dPrev=d;
+    });
+    return occ;
+  }
+
+  function reproductor(pref,dibujar){
+    const b=id=>raiz.querySelector('#'+pref+'-'+id);
+    let F=0,i=0,t=null;
+    const ms=()=>[1100,700,400,200,80][+b('vel').value-1];
+    function ir(k){if(!F)return;i=Math.max(0,Math.min(F-1,k));dibujar(i);
+      b('atras').disabled=b('ini').disabled=i<=0;b('paso').disabled=b('fin').disabled=i>=F-1;}
+    function parar(){if(t){clearInterval(t);t=null;}b('play').textContent='▶ Reproducir';b('play').setAttribute('aria-pressed','false');}
+    function arrancar(){if(t)clearInterval(t);t=setInterval(()=>{if(i>=F-1){parar();return;}ir(i+1);},ms());}
+    b('play').addEventListener('click',()=>{if(t){parar();return;}if(i>=F-1)ir(0);b('play').textContent='⏸ Pausa';b('play').setAttribute('aria-pressed','true');arrancar();});
+    b('paso').addEventListener('click',()=>{parar();ir(i+1);});
+    b('atras').addEventListener('click',()=>{parar();ir(i-1);});
+    b('ini').addEventListener('click',()=>{parar();ir(0);});
+    b('fin').addEventListener('click',()=>{parar();ir(F-1);});
+    b('vel').addEventListener('input',()=>{b('velo').textContent=b('vel').value;if(t)arrancar();});
+    return {cargar(n,k){parar();F=n;ir(k||0);},indice:()=>i};
+  }
+  const nf=(n,d=2)=>n.toFixed(d).replace('.',',');
+  const LISTA5=[3,7,1,9,5];
+  const NOMREG={5:'t0',10:'a0',11:'a1',12:'a2'};
+  const POLNOM={parar:'parar en cada salto',pnt:'predecir no tomado',btb:'predictor de 2 bits con BTB',perfecta:'predicción perfecta'};
+  const ETS=['IF','ID','EX','MEM','WB'];
+  let R,O,pol,fwd=false,ultimoTotal=null;
+  function lista(){const n=+$('n').value;return n===5?LISTA5.slice():Array.from({length:n},(_,k)=>LISTA5[k%5]);}
+  function productor(k,rg){for(let p=k-1;p>=0;p--){const w=leeEscribe(PROG[R.tr[p].pc/4])[1];if(w===rg)return p;}return -1;}
+  function calcular(){
+    pol=$('pol').value;R=pipeline(lista(),fwd,pol);O=ocupacion(R,pol);
+    $('cic').textContent=R.ciclos;$('ins').textContent=R.n;$('bd').textContent=R.datos;$('bc').textContent=R.control;
+    $('cpi').textContent=nf(R.ciclos/R.n);
+    tira();
+    const prev=ultimoTotal;ultimoTotal=R.ciclos;
+    P.cargar(R.ciclos,0);
+    return prev;
+  }
+  function tira(){
+    let h='<table><thead><tr><th class="et">ciclo</th>';
+    for(let c=1;c<=R.ciclos;c++)h+='<th data-c="'+c+'">'+c+'</th>';
+    h+='</tr></thead><tbody>';
+    ETS.forEach(et=>{h+='<tr><th class="et">'+et+'</th>';
+      for(let c=1;c<=R.ciclos;c++){const v=(O[c]||{})[et];
+        if(v)h+='<td data-c="'+c+'" class="'+(v.tipo==='anulada'?'a':'')+'">'+v.corto+'</td>';
+        else{const lleno=c<=1&&et!=='IF'||(et==='ID'&&c<2)||(et==='EX'&&c<3)||(et==='MEM'&&c<4)||(et==='WB'&&c<5);
+          const fin=c>R.ex[R.ex.length-1]+ETS.indexOf(et)-2;
+          h+='<td data-c="'+c+'" class="'+((lleno||fin)?'f':'b')+'">'+((lleno||fin)?'·':(et==='EX'?'○':'—'))+'</td>';}}
+      h+='</tr>';});
+    $('tira').innerHTML=h+'</tbody></table>';
+  }
+  function dibujar(i){
+    const c=i+1,o=O[c]||{};
+    $('tit').textContent='Ciclo '+c+' de '+R.ciclos+': qué hay en cada etapa';
+    $('et').innerHTML=ETS.map(et=>{const v=o[et];
+      if(!v)return '<div class="p9l1-et vacia"><b>'+et+'</b><span>'+(et==='EX'?'burbuja':'vacía')+'</span></div>';
+      return '<div class="p9l1-et e-'+et+(v.tipo==='anulada'?' anul':'')+'"><b>'+et+'</b><span>'+v.corto+'</span></div>';}).join('');
+    raiz.querySelectorAll('#p9l1-tira [data-c]').forEach(td=>td.classList.toggle('ahora',+td.dataset.c===c));
+    const cont=$('tira'),col=raiz.querySelector('#p9l1-tira th[data-c="'+c+'"]');
+    if(col){const x=col.offsetLeft-cont.clientWidth/2;cont.scrollLeft=Math.max(0,x);}
+    const msgs=[];
+    const id=o.ID,exv=o.EX,wb=o.WB;
+    // detención por datos: la instrucción en ID ya estaba en ID el ciclo anterior
+    const oa=O[c-1]||{};
+    if(id&&id.tipo==='ins'&&oa.ID&&oa.ID.k===id.k){const p=R.motivo[id.k];
+      if(p!==null&&p!==undefined){const ins=PROG[R.tr[id.k].pc/4];const rg=leeEscribe(ins)[0].find(r=>leeEscribe(PROG[R.tr[p].pc/4])[1]===r);
+        msgs.push('<span class="warn">'+id.txt+' espera en ID: necesita '+(NOMREG[rg]||'x'+rg)+', que todavía calcula '+TXT[R.tr[p].pc/4]+'. Entra una burbuja en EX.</span>');}}
+    if(exv&&exv.tipo==='ins'&&fwd){const ins=PROG[R.tr[exv.k].pc/4];
+      leeEscribe(ins)[0].forEach(rg=>{if(!rg)return;const p=productor(exv.k,rg);if(p<0)return;
+        const dist=R.ex[exv.k]-R.ex[p];
+        if(dist===1)msgs.push('<span class="ok">Adelantamiento: '+(NOMREG[rg]||'x'+rg)+' llega a la ALU desde EX/MEM, recién calculado por '+TXT[R.tr[p].pc/4]+'.</span>');
+        else if(dist===2)msgs.push('<span class="ok">Adelantamiento: '+(NOMREG[rg]||'x'+rg)+' llega a la ALU desde MEM/WB ('+TXT[R.tr[p].pc/4]+').</span>');});}
+    if(exv&&exv.tipo==='ins'){const k=exv.k,t=R.tr[k],op=PROG[t.pc/4][0];
+      if(op==='beq'||op==='jal'){
+        if(R.fallo[k]&&pol!=='parar')msgs.push('<span class="warn">'+exv.txt+' se resuelve en EX: '+(t.tom?'salta':'no salta')+' y la predicción falló. Se anulan las 2 instrucciones buscadas detrás: 2 ciclos perdidos.</span>');
+        else if(pol==='parar')msgs.push('<span class="warn">'+exv.txt+' se resuelve en EX. Con «parar», la búsqueda esperó 2 ciclos sin buscar nada.</span>');
+        else msgs.push('<span class="ok">'+exv.txt+' se resuelve en EX: '+(t.tom?'salta':'no salta')+' y la predicción acertó. No se pierde nada.</span>');}}
+    if(wb&&wb.tipo==='ins')msgs.push('<span>Termina '+wb.txt+' (etapa WB).'+(PROG[R.tr[wb.k].pc/4][0]==='ebreak'?' Fin del programa: a2 = '+R.total+'.':'')+'</span>');
+    if(!msgs.length)msgs.push('<span>'+(c<5?'El pipeline se está llenando: hasta el ciclo 5 no termina ninguna instrucción.':'Todas las etapas avanzan una posición.')+'</span>');
+    msgs.push('<span>En total, '+(fwd?'con adelantamiento':'sin adelantamiento')+' y '+POLNOM[pol]+': '+R.ciclos+' ciclos = '+R.n+' instrucciones + 4 de llenado + '+R.datos+' burbujas de datos + '+R.control+' de control. CPI = '+nf(R.ciclos/R.n)+'. Con ciclos de 200 ps son '+nf(R.ciclos*0.2,1)+' ns; el procesador de un ciclo tarda '+R.n+' × 800 ps = '+nf(R.n*0.8,1)+' ns.</span>');
+    $('out').innerHTML=msgs.join('');
+  }
+  const P=reproductor('p9l1',dibujar);
+  $('fwd').addEventListener('click',()=>{fwd=!fwd;$('fwd').setAttribute('aria-pressed',String(fwd));
+    $('fwd').textContent=fwd?'Encendido: apagar':'Apagado: activar';$('fwd').classList.toggle('primary',fwd);calcular();});
+  $('pol').addEventListener('change',calcular);
+  $('n').addEventListener('input',()=>{$('no').textContent=$('n').value;calcular();});
+  calcular();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="09-lab-2"]');
+  const $=id=>raiz.querySelector('#p9l2-'+id);
+  function reproductor(pref,dibujar){
+    const b=id=>raiz.querySelector('#'+pref+'-'+id);
+    let F=0,i=0,t=null;
+    const ms=()=>[900,550,300,140,50][+b('vel').value-1];
+    function ir(k){if(!F)return;i=Math.max(0,Math.min(F-1,k));dibujar(i);
+      b('atras').disabled=b('ini').disabled=i<=0;b('paso').disabled=b('fin').disabled=i>=F-1;}
+    function parar(){if(t){clearInterval(t);t=null;}b('play').textContent='▶ Reproducir';b('play').setAttribute('aria-pressed','false');}
+    function arrancar(){if(t)clearInterval(t);t=setInterval(()=>{if(i>=F-1){parar();return;}ir(i+1);},ms());}
+    b('play').addEventListener('click',()=>{if(t){parar();return;}if(i>=F-1)ir(0);b('play').textContent='⏸ Pausa';b('play').setAttribute('aria-pressed','true');arrancar();});
+    b('paso').addEventListener('click',()=>{parar();ir(i+1);});
+    b('atras').addEventListener('click',()=>{parar();ir(i-1);});
+    b('ini').addEventListener('click',()=>{parar();ir(0);});
+    b('fin').addEventListener('click',()=>{parar();ir(F-1);});
+    b('vel').addEventListener('input',()=>{b('velo').textContent=b('vel').value;if(t)arrancar();});
+    return {cargar(n,k){parar();F=n;ir(k||0);}};
+  }
+  /* Generador pseudoaleatorio con semilla (mulberry32): los mismos datos hasta pulsar «Otros datos al azar». */
+  function azar(sem){return function(){sem|=0;sem=sem+0x6D2B79F5|0;let t=Math.imul(sem^sem>>>15,1|sem);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  let semilla=7;
+  const NOMPRED={nt:'siempre «no tomado»',t:'siempre «tomado»','1bit':'1 bit','2bit':'2 bits'};
+  function patron(){
+    const v=+$('v').value,r=+$('r').value,tipo=$('pat').value,out=[];
+    if(tipo==='beq'){for(let k=0;k<r;k++){for(let j=0;j<v;j++)out.push(false);out.push(true);}}
+    else if(tipo==='for'){for(let k=0;k<r;k++){for(let j=0;j<v-1;j++)out.push(true);out.push(false);}}
+    else if(tipo==='alt'){for(let k=0;k<v*r;k++)out.push(k%2===0);}
+    else{const g=azar(semilla),p=tipo==='azar'?0.5:0.9;for(let k=0;k<v*r;k++)out.push(g()<p);}
+    return out;
+  }
+  /* Simula un predictor: devuelve, por salto, el estado antes, la predicción y si acertó. 1 bit empieza en «no tomado»; 2 bits, en 01. */
+  function simular(pat,tipo){
+    let est=tipo==='1bit'?0:1;const pasos=[];let ok=0;
+    pat.forEach(t=>{let p;const antes=est;
+      if(tipo==='nt')p=false;else if(tipo==='t')p=true;else if(tipo==='1bit'){p=est===1;est=t?1:0;}else{p=est>=2;est=t?Math.min(3,est+1):Math.max(0,est-1);}
+      if(p===t)ok++;pasos.push({t,p,antes,despues:est});});
+    return {pasos,ok};
+  }
+  const pct=(a,b)=>b?(100*a/b).toFixed(1).replace('.',','):'0';
+  let pat,S,tipo;
+  function maquina(paso){
+    const W=560,H=120;let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Estados del predictor; el actual tiene borde grueso">';
+    if(tipo==='2bit'){
+      const est=[['11','fuerte','tomado','t'],['10','débil','tomado','t'],['01','débil','no tomado','n'],['00','fuerte','no tomado','n']];
+      const xs=[70,210,350,490],cod=[3,2,1,0];
+      for(let k=0;k<3;k++){s+='<path d="M'+(xs[k+1]-50)+' 44 Q'+((xs[k]+xs[k+1])/2)+' 22 '+(xs[k]+50)+' 44"/><text x="'+((xs[k]+xs[k+1])/2)+'" y="24" text-anchor="middle" class="s">T</text>';
+        s+='<path d="M'+(xs[k]+50)+' 76 Q'+((xs[k]+xs[k+1])/2)+' 98 '+(xs[k+1]-50)+' 76"/><text x="'+((xs[k]+xs[k+1])/2)+'" y="106" text-anchor="middle" class="s">N</text>';}
+      est.forEach((e,k)=>{const on=paso&&paso.despues===cod[k];
+        s+='<ellipse cx="'+xs[k]+'" cy="60" rx="54" ry="28" class="st '+e[3]+(on?' on':'')+'"/><text x="'+xs[k]+'" y="56" text-anchor="middle" font-weight="700">'+e[0]+'</text><text x="'+xs[k]+'" y="72" text-anchor="middle" class="s">'+e[1]+' '+e[2]+'</text>';});
+    }else if(tipo==='1bit'){
+      const xs=[180,380];[['1','predice tomado','t',1],['0','predice no tomado','n',0]].forEach((e,k)=>{const on=paso&&paso.despues===e[3];
+        s+='<ellipse cx="'+xs[k]+'" cy="60" rx="78" ry="28" class="st '+e[2]+(on?' on':'')+'"/><text x="'+xs[k]+'" y="56" text-anchor="middle" font-weight="700">'+e[0]+'</text><text x="'+xs[k]+'" y="72" text-anchor="middle" class="s">'+e[1]+'</text>';});
+      s+='<path d="M302 44 Q280 22 258 44"/><text x="280" y="24" text-anchor="middle" class="s">T</text><path d="M258 76 Q280 98 302 76"/><text x="280" y="106" text-anchor="middle" class="s">N</text>';
+    }else{
+      const t=tipo==='t';s+='<ellipse cx="280" cy="60" rx="120" ry="28" class="st '+(t?'t':'n')+' on"/><text x="280" y="56" text-anchor="middle" font-weight="700">sin estado</text><text x="280" y="72" text-anchor="middle" class="s">predice siempre '+(t?'tomado':'no tomado')+'</text>';
+    }
+    return s+'</svg>';
+  }
+  function calcular(){
+    tipo=$('pred').value;pat=patron();S=simular(pat,tipo);
+    $('tira').innerHTML=S.pasos.map((p,k)=>'<i class="'+(p.p===p.t?'ok':'mal')+'" title="salto '+(k+1)+'">'+(p.t?'T':'N')+'</i>').join('');
+    let h='<tr><th>predictor</th><th>aciertos</th><th></th><th>ciclos perdidos</th></tr>';
+    ['nt','t','1bit','2bit'].forEach(q=>{const r=simular(pat,q);const pc=pat.length?r.ok/pat.length:0;
+      h+='<tr'+(q===tipo?' class="sel"':'')+'><td>'+NOMPRED[q]+'</td><td class="n">'+r.ok+' de '+pat.length+' ('+pct(r.ok,pat.length)+' %)</td><td style="width:30%"><span class="p9l2-bar" style="width:'+(100*pc).toFixed(1)+'%"></span></td><td class="n">'+(2*(pat.length-r.ok))+'</td></tr>';});
+    $('tbl').innerHTML=h;
+    P.cargar(pat.length,pat.length-1);
+    $('azar').disabled=!($('pat').value.startsWith('azar'));
+  }
+  function dibujar(i){
+    raiz.querySelectorAll('#p9l2-tira i').forEach((e,k)=>{e.classList.toggle('ahora',k===i);e.style.opacity=k<=i?'1':'.35';});
+    const p=S.pasos[i];$('maq').innerHTML=maquina(p);
+    $('tt').textContent='El estado del predictor después del salto '+(i+1)+' de '+pat.length;
+    let ok=0;for(let k=0;k<=i;k++)if(S.pasos[k].p===S.pasos[k].t)ok++;
+    const msgs=[];
+    msgs.push('<span class="'+(p.p===p.t?'ok':'warn')+'">Salto '+(i+1)+': el predictor dijo «'+(p.p?'tomado':'no tomado')+'» y el salto '+(p.t?'se tomó':'no se tomó')+': '+(p.p===p.t?'acierto, no se pierde nada.':'fallo, se anulan 2 instrucciones (2 ciclos).')+'</span>');
+    msgs.push('<span>Hasta aquí: '+ok+' aciertos de '+(i+1)+' ('+pct(ok,i+1)+' %). Con los '+pat.length+' saltos, el predictor de '+NOMPRED[tipo]+' acierta '+S.ok+' ('+pct(S.ok,pat.length)+' %) y pierde '+(2*(pat.length-S.ok))+' ciclos.</span>');
+    $('out').innerHTML=msgs.join('');
+  }
+  const P=reproductor('p9l2',dibujar);
+  $('pred').addEventListener('change',calcular);
+  $('pat').addEventListener('change',calcular);
+  $('v').addEventListener('input',()=>{$('vo').textContent=$('v').value;calcular();});
+  $('r').addEventListener('input',()=>{$('ro').textContent=$('r').value;calcular();});
+  $('azar').addEventListener('click',()=>{semilla=(semilla*48271+11)%2147483647;calcular();});
+  calcular();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Funciones y pila · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="funciones-y-pila">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 07 DE 14</span><h1>Funciones, la pila y el montículo</h1><p class="lede">Un programa de verdad está hecho de funciones que se llaman unas a otras, escritas por personas distintas. Este capítulo baja una función al ensamblador de RISC-V: cómo se llama y cómo se vuelve, quién guarda cada registro, qué hay en un marco de pila, qué pasa en la memoria durante una recursión y dónde vive cada variable de un programa. La suma de la lista, ahora recursiva, se mira marco por marco.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>Del C al ensamblador: variables, expresiones y ciclos (la traducción completa está en Compiladores)</h2><div class="prose"><p>En el capítulo 6, el programa de la lista se escribió directamente en ensamblador. Casi nadie programa así: se escribe en un lenguaje como C, Rust o Python, y un <b>compilador</b> (<i>compiler</i>) lo traduce a instrucciones. C es el lenguaje que más se parece a la máquina, y por eso sirve para ver la traducción casi línea por línea. Esta es la suma de la lista en C, escrita a propósito con la misma forma que el ensamblador del curso:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">int suma(int *lista, int n) {</span>
+<span class="ln">    int total = 0;              // addi a2, x0, 0</span>
+<span class="ln">    while (n != 0) {            // bucle: beq a1, x0, fin</span>
+<span class="ln">        total += *lista;        //   lw t0, 0(a0)   y   add a2, a2, t0</span>
+<span class="ln">        lista++;                //   addi a0, a0, 4</span>
+<span class="ln">        n--;                    //   addi a1, a1, -1</span>
+<span class="ln">    }                           //   j bucle</span>
+<span class="ln">    return total;               // fin</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div></div><figure class="fig fig-esquema" id="07-diagrama-1"><div class="lienzo"><svg viewBox="0 0 900 560" style="min-width:700px" role="img" aria-label="La función suma en C a la izquierda y el programa de la lista en RV32I a la derecha, unidas por colores: lista, n y total viven en a0, a1 y a2; el while se vuelve beq arriba y j abajo; total += *lista se vuelve lw y add; lista++ suma 4. Abajo, otras traducciones: 4 * x + 3 con slli y addi, una variable global con lui y sw, y a * b sin la extensión M con una llamada a __mulsi3." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a07d1-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">C</text>
+<text x="520" y="22" class="t t-xs t-b t-m" text-anchor="start">RV32I (EL PROGRAMA DE LA LISTA)</text>
+<rect x="520" y="40" width="300" height="30" rx="5" class="c-red"/>
+<text x="532" y="60" class="t t-s t-mono t-b" text-anchor="start">addi a2, x0, 0</text>
+<rect x="520" y="78" width="300" height="30" rx="5" class="c-apl"/>
+<text x="532" y="98" class="t t-s t-mono t-b" text-anchor="start">bucle: beq a1, x0, fin</text>
+<rect x="520" y="116" width="300" height="30" rx="5" class="c-enl"/>
+<text x="532" y="136" class="t t-s t-mono t-b" text-anchor="start">lw   t0, 0(a0)</text>
+<rect x="520" y="154" width="300" height="30" rx="5" class="c-enl"/>
+<text x="532" y="174" class="t t-s t-mono t-b" text-anchor="start">add  a2, a2, t0</text>
+<rect x="520" y="192" width="300" height="30" rx="5" class="c-fis"/>
+<text x="532" y="212" class="t t-s t-mono t-b" text-anchor="start">addi a0, a0, 4</text>
+<rect x="520" y="230" width="300" height="30" rx="5" class="c-tra"/>
+<text x="532" y="250" class="t t-s t-mono t-b" text-anchor="start">addi a1, a1, -1</text>
+<rect x="520" y="268" width="300" height="30" rx="5" class="c-apl"/>
+<text x="532" y="288" class="t t-s t-mono t-b" text-anchor="start">j    bucle</text>
+<rect x="520" y="306" width="300" height="30" rx="5" class="caja"/>
+<text x="532" y="326" class="t t-s t-mono t-b" text-anchor="start">fin:  (a2 = total)</text>
+<rect x="20" y="40" width="300" height="32" rx="5" class="c-red"/>
+<text x="32" y="61" class="t t-s t-mono t-b" text-anchor="start">int total = 0;</text>
+<path d="M322 56C420 56 420 55 516 55" class="ln" marker-end="url(#a07d1-m)"/>
+<rect x="20" y="83" width="300" height="32" rx="5" class="c-apl"/>
+<text x="32" y="104" class="t t-s t-mono t-b" text-anchor="start">while (n != 0) {</text>
+<path d="M322 99C420 99 420 93 516 93" class="ln" marker-end="url(#a07d1-m)"/>
+<rect x="20" y="126" width="300" height="32" rx="5" class="c-enl"/>
+<text x="32" y="147" class="t t-s t-mono t-b" text-anchor="start">    total += *lista;</text>
+<path d="M322 142C420 142 420 131 516 131" class="ln" marker-end="url(#a07d1-m)"/>
+<path d="M322 142C420 142 420 169 516 169" class="ln" marker-end="url(#a07d1-m)"/>
+<rect x="20" y="169" width="300" height="32" rx="5" class="c-fis"/>
+<text x="32" y="190" class="t t-s t-mono t-b" text-anchor="start">    lista++;</text>
+<path d="M322 185C420 185 420 207 516 207" class="ln" marker-end="url(#a07d1-m)"/>
+<rect x="20" y="212" width="300" height="32" rx="5" class="c-tra"/>
+<text x="32" y="233" class="t t-s t-mono t-b" text-anchor="start">    n--;</text>
+<path d="M322 228C420 228 420 245 516 245" class="ln" marker-end="url(#a07d1-m)"/>
+<rect x="20" y="255" width="300" height="32" rx="5" class="c-apl"/>
+<text x="32" y="276" class="t t-s t-mono t-b" text-anchor="start">}</text>
+<path d="M322 271C420 271 420 283 516 283" class="ln" marker-end="url(#a07d1-m)"/>
+<rect x="20" y="298" width="300" height="32" rx="5" class="caja"/>
+<text x="32" y="319" class="t t-s t-mono t-b" text-anchor="start">return total;</text>
+<path d="M322 314C420 314 420 321 516 321" class="ln" marker-end="url(#a07d1-m)"/>
+<rect x="20" y="352" width="300" height="46" rx="6" class="caja"/>
+<text x="32" y="372" class="t t-s t-b" text-anchor="start">Variables locales en registros:</text>
+<text x="32" y="390" class="t t-s t-mono" text-anchor="start">lista → a0   n → a1   total → a2</text>
+<text x="520" y="360" class="t t-s t-b" text-anchor="start">lista++ avanza un int = 4 bytes:</text>
+<text x="520" y="378" class="t t-s t-m" text-anchor="start">el compilador multiplica por el tamaño del tipo.</text>
+<text x="20" y="428" class="t t-xs t-b t-m" text-anchor="start">OTRAS TRADUCCIONES TÍPICAS (GCC 14, RV32I)</text>
+<rect x="20" y="438" width="280" height="108" rx="8" class="caja"/>
+<text x="32" y="460" class="t t-s t-mono t-b" text-anchor="start">y = 4 * x + 3;</text>
+<text x="32" y="484" class="t t-s t-mono k-red" text-anchor="start">slli a0, a0, 2</text>
+<text x="32" y="502" class="t t-s t-mono k-red" text-anchor="start">addi a0, a0, 3</text>
+<text x="32" y="534" class="t t-s t-m" text-anchor="start">expresión: ×4 es desplazar 2 bits</text>
+<rect x="313" y="438" width="280" height="108" rx="8" class="caja"/>
+<text x="325" y="460" class="t t-s t-mono t-b" text-anchor="start">total = t;  (global)</text>
+<text x="325" y="484" class="t t-s t-mono k-red" text-anchor="start">lui a5, %hi(total)</text>
+<text x="325" y="502" class="t t-s t-mono k-red" text-anchor="start">sw  a0, %lo(total)(a5)</text>
+<text x="325" y="534" class="t t-s t-m" text-anchor="start">global: dirección fija en memoria</text>
+<rect x="606" y="438" width="280" height="108" rx="8" class="caja"/>
+<text x="618" y="460" class="t t-s t-mono t-b" text-anchor="start">return a * b;</text>
+<text x="618" y="484" class="t t-s t-mono k-red" text-anchor="start">call __mulsi3</text>
+<text x="618" y="534" class="t t-s t-m" text-anchor="start">sin la extensión M no hay mul</text>
+</svg></div><figcaption><b>Del C al ensamblador, pieza por pieza.</b> A la izquierda, la función <code>suma</code> en C; a la derecha, las instrucciones del programa de la lista en la base de enteros de RISC-V. Los colores unen cada pieza con su traducción: las variables locales <code>lista</code>, <code>n</code> y <code>total</code> viven en los registros <code>a0</code>, <code>a1</code> y <code>a2</code>; el <code>while</code> se vuelve una bifurcación arriba y un salto abajo; <code>total += *lista</code> se parte en una carga y una suma, y <code>lista++</code> suma 4, no 1, porque un <code>int</code> ocupa 4 bytes. Abajo, otras traducciones típicas: una expresión, una variable global y una multiplicación sin la extensión M.</figcaption></figure><div class="prose"><p>Tres ideas salen de mirar esa traducción:</p><ul><li><b>Las variables locales viven en registros</b> mientras quepan. <code>lista</code>, <code>n</code> y <code>total</code> nunca tocan la memoria: son <code>a0</code>, <code>a1</code> y <code>a2</code>. Cuando no quedan registros, o cuando el programa necesita la dirección de una variable, el compilador la guarda en la pila, como se ve más adelante.</li><li><b>Una expresión se vuelve una secuencia</b> de instrucciones simples con resultados intermedios en registros temporales. <code>y = 4 * x + 3</code> es <code>slli a0, a0, 2</code> (multiplicar por 4 es desplazar 2 bits a la izquierda) seguido de <code>addi a0, a0, 3</code>. Una multiplicación general, <code>a * b</code>, en RV32I (la base de enteros de RISC-V, de 32 bits) sin la extensión M (la de multiplicar y dividir) se vuelve una llamada a una función de biblioteca, <code>__mulsi3</code>, que multiplica con sumas y desplazamientos.</li><li><b>Las variables globales viven en memoria</b>, en una dirección fija. Para escribir <code>total = t</code> cuando <code>total</code> es global, gcc (<i>GNU Compiler Collection</i>, el compilador libre más usado) arma la dirección en dos partes: <code>lui a5, %hi(total)</code> y <code>sw a0, %lo(total)(a5)</code>.</li></ul><p>La aritmética de punteros también aparece: <code>lista++</code> en C avanza <b>un elemento</b>, y el compilador lo traduce a sumar 4 bytes, el tamaño de un <code>int</code>. Lo que el capítulo 6 hacía a mano, el compilador lo deduce del tipo.</p><p>Un compilador real no traduce línea por línea. Con optimización (la opción <code>-O2</code> de gcc), la función de arriba sale distinta: calcula la dirección final de la lista y compara punteros en lugar de contar, y pone la pregunta del ciclo al final. Cómo un compilador analiza, transforma y elige instrucciones es el tema de <a href="https://aaramirez.github.io/compiladores/temario.html" target="_blank" rel="noopener">Compiladores</a>; aquí importa lo que el procesador necesita para que todo eso funcione: llamar a una función y volver.</p></div></section>
+<section><h2>Llamar y volver: la dirección de retorno</h2><div class="analogia"><b>Imagínalo así</b><p>Estás leyendo una novela y aparece una nota al pie que te manda al apéndice. Antes de ir, dejas un marcapáginas donde estabas. Lees el apéndice y vuelves al marcapáginas. Si el apéndice te manda a otra nota, necesitas un segundo marcapáginas, y vuelves en orden inverso: primero al apéndice, después a la novela.</p></div><div class="prose"><p>Una <b>función</b> (<i>function</i>), también llamada procedimiento o subrutina, es un trozo de código que se puede usar desde muchos lugares. El problema es la vuelta: si <code>suma</code> se llama desde tres partes del programa, al terminar tiene que saber a cuál de las tres volver. La dirección a la que debe volver se llama <b>dirección de retorno</b> (<i>return address</i>), y es la instrucción que sigue a la llamada.</p><p>RISC-V resuelve la ida y la vuelta con las dos instrucciones de salto del capítulo 6:</p><ul><li><code>jal ra, suma</code> (<i>jump and link</i>, saltar y enlazar) hace dos cosas en un solo paso: guarda en el registro <code>ra</code> (<i>return address</i>, <code>x1</code>) la dirección de la instrucción siguiente, PC + 4 (el PC, <i>program counter</i> o contador de programa, es el registro que guarda la dirección de la instrucción en curso), y salta a <code>suma</code>. El ensamblador deja escribirla como <code>call suma</code>.</li><li><code>jalr x0, 0(ra)</code> salta a la dirección que está en <code>ra</code>, y descarta la suya escribiéndola en <code>x0</code>. Es la vuelta, y el ensamblador la deja escribir como <code>ret</code>.</li></ul><p>Si el programa principal está en <code>0x00</code> y hace <code>jal ra, suma</code> en la dirección <code>0x0C</code>, entonces <code>ra</code> queda en <code>0x10</code> y la ejecución sigue en <code>suma</code>. Cuando <code>suma</code> llega a <code>ret</code>, el PC vuelve a <code>0x10</code>, justo después de la llamada.</p></div><figure class="fig fig-flujo" id="07-diagrama-2"><div class="lienzo"><svg viewBox="0 0 900 560" style="min-width:720px" role="img" aria-label="Diagrama de secuencia de una llamada: el programa principal pone a0 = 0x100 y a1 = 5; jal ra, suma en 0x0C escribe ra = 0x10 y salta a suma; suma guarda ra en la pila, trabaja y deja 25 en a0, recupera ra de la pila y ret salta a 0x10. Abajo, en x86-64 call guarda la dirección de retorno en la pila y ret la saca." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a07d2-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="a07d2-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker><marker id="a07d2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker></defs>
+<rect x="60" y="20" width="160" height="36" rx="8" class="caja"/>
+<text x="140" y="43" class="t t-s t-b" text-anchor="middle">programa principal</text>
+<path d="M140 56L140 450" class="vida"/>
+<rect x="280" y="20" width="160" height="36" rx="8" class="caja"/>
+<text x="360" y="43" class="t t-s t-b" text-anchor="middle">suma</text>
+<path d="M360 56L360 450" class="vida"/>
+<rect x="480" y="20" width="160" height="36" rx="8" class="caja"/>
+<text x="560" y="43" class="t t-s t-b" text-anchor="middle">registro ra (x1)</text>
+<path d="M560 56L560 450" class="vida"/>
+<rect x="650" y="20" width="160" height="36" rx="8" class="caja"/>
+<text x="730" y="43" class="t t-s t-b" text-anchor="middle">pila (memoria)</text>
+<path d="M730 56L730 450" class="vida"/>
+<text x="880" y="96" class="t t-s t-m" text-anchor="end">argumentos</text>
+<rect x="20" y="76" width="240" height="28" rx="6" class="c-red"/>
+<text x="140" y="95" class="t t-s t-b" text-anchor="middle">① a0 = 0x100, a1 = 5</text>
+<text x="880" y="146" class="t t-s t-m" text-anchor="end">llamada</text>
+<path d="M140 142L354 142" class="ln s-red" marker-end="url(#a07d2-r)" style="stroke-width:2"/>
+<text x="250" y="134" class="t t-s t-b" text-anchor="middle">② jal ra, suma (en 0x0C): salta a 0x14</text>
+<path d="M140 192L554 192" class="ln s-red" marker-end="url(#a07d2-r)" style="stroke-width:2;stroke-dasharray:5 4"/>
+<text x="450" y="184" class="t t-s t-b" text-anchor="middle">… y en el mismo paso escribe ra = 0x10</text>
+<text x="880" y="236" class="t t-s t-m" text-anchor="end">prólogo</text>
+<path d="M360 232L724 232" class="ln s-enl" marker-end="url(#a07d2-e)" style="stroke-width:2"/>
+<text x="545" y="224" class="t t-s t-b" text-anchor="middle">③ sw ra, 12(sp): guarda 0x10</text>
+<text x="880" y="286" class="t t-s t-m" text-anchor="end">cuerpo</text>
+<rect x="240" y="266" width="240" height="28" rx="6" class="c-enl"/>
+<text x="360" y="285" class="t t-s t-b" text-anchor="middle">④ trabaja… deja el resultado: a0 = 25</text>
+<text x="880" y="336" class="t t-s t-m" text-anchor="end">epílogo</text>
+<path d="M730 332L366 332" class="ln s-enl" marker-end="url(#a07d2-e)" style="stroke-width:2"/>
+<text x="545" y="324" class="t t-s t-b" text-anchor="middle">⑤ lw ra, 12(sp): recupera 0x10</text>
+<text x="880" y="386" class="t t-s t-m" text-anchor="end">vuelta</text>
+<path d="M360 382L146 382" class="ln s-apl" marker-end="url(#a07d2-a)" style="stroke-width:2"/>
+<text x="250" y="374" class="t t-s t-b" text-anchor="middle">⑥ ret = jalr x0, 0(ra): vuelve a 0x10</text>
+<rect x="20" y="470" width="860" height="72" rx="8" class="c-fis"/>
+<text x="36" y="494" class="t t-s" text-anchor="start">En x86-64 no hay registro de enlace: call suma empuja la dirección de retorno a la pila y salta;</text>
+<text x="36" y="514" class="t t-s" text-anchor="start">ret la saca de la pila y salta a ella. En ARM, bl guarda la vuelta en el registro x30, como jal en RISC-V.</text>
+<text x="36" y="532" class="t t-s t-m" text-anchor="start">Si suma no llamara a nadie (una función hoja), podría saltarse ③ y ⑤ y dejar la dirección en ra.</text>
+</svg></div><figcaption><b>Una llamada y su vuelta, paso a paso.</b> Tres líneas de vida: el programa principal, la función <code>suma</code> y el registro <code>ra</code>. ① El principal pone los argumentos: <code>a0 = 0x100</code> y <code>a1 = 5</code>. ② <code>jal ra, suma</code> en <code>0x0C</code> escribe <code>ra = 0x10</code> y salta a <code>0x14</code>. ③ <code>suma</code> guarda <code>ra</code> en la pila, porque va a hacer otra llamada que lo pisaría. ④ <code>suma</code> trabaja y deja el resultado, 25, en <code>a0</code>. ⑤ Restaura <code>ra</code> desde la pila. ⑥ <code>ret</code> salta a <code>0x10</code>, y el principal encuentra el resultado en <code>a0</code>. A la derecha, la misma llamada en x86-64, donde <code>call</code> guarda la dirección de retorno en la pila y <code>ret</code> la saca de ahí.</figcaption></figure><div class="prose"><p>Cada conjunto de instrucciones (ISA, <i>Instruction Set Architecture</i>) lo hace a su manera. En ARM, la instrucción <code>bl</code> (<i>branch with link</i>) guarda la dirección de retorno en el registro de enlace <code>x30</code> (<i>link register</i>), como RISC-V. En x86-64 no hay registro de enlace: <code>call</code> empuja la dirección de retorno a la memoria, a la pila, y <code>ret</code> la saca. Es la lectura de memoria de más que viste en el laboratorio del capítulo 6.</p><p>Un registro de enlace es rápido, pero tiene un problema: <b>solo hay uno</b>. Si <code>suma</code> llama a otra función, el nuevo <code>jal</code> pisa <code>ra</code> y la dirección de vuelta al programa principal se pierde. La solución es guardar <code>ra</code> en la memoria antes de llamar y recuperarla antes de volver. Como las llamadas se anidan y se deshacen en orden inverso, como los marcapáginas, el lugar natural para guardarla es una <b>pila</b>.</p></div></section>
+<section><h2>La convención de llamada: argumentos, valor de retorno y registros que se guardan</h2><div class="analogia"><b>Imagínalo así</b><p>En una cocina compartida hay reglas que nadie escribe en la pared pero todos cumplen: las ollas grandes se devuelven limpias a su estante; las tablas de picar se pueden dejar sucias, y si alguien necesita la suya limpia después, la lava antes de prestarla. Gracias a esas reglas, diez personas cocinan sin pelearse y sin preguntar.</p></div><div class="prose"><p>Una función compilada hoy por una persona tiene que poder llamar a una biblioteca compilada hace diez años por otra. Para eso todos siguen el mismo acuerdo, la <b>convención de llamada</b> (<i>calling convention</i>): dónde van los argumentos, dónde queda el resultado y qué registros puede usar una función sin preguntar. Junto con el tamaño de los tipos y el formato de los archivos ejecutables forma la <b>ABI</b> (<i>Application Binary Interface</i>, interfaz binaria de aplicación), el contrato del código ya compilado, igual que el conjunto de instrucciones es el contrato del hardware.</p><p>En RISC-V, la convención de llamada dice:</p><div class="tbl"><table><thead><tr><th>Registros</th><th>Nombre</th><th>Para qué</th><th>¿Quién lo cuida?</th></tr></thead><tbody><tr><td><code>a0</code> a <code>a7</code></td><td>argumentos</td><td>los primeros 8 argumentos; <code>a0</code> y <code>a1</code> traen el resultado</td><td>el llamador</td></tr><tr><td><code>t0</code> a <code>t6</code></td><td>temporales</td><td>trabajo de paso</td><td>el llamador</td></tr><tr><td><code>s0</code> a <code>s11</code></td><td>guardados</td><td>valores que deben sobrevivir a una llamada</td><td>el llamado</td></tr><tr><td><code>ra</code></td><td>dirección de retorno</td><td>adónde volver</td><td>el llamador</td></tr><tr><td><code>sp</code></td><td>puntero de pila</td><td>el tope de la pila</td><td>el llamado</td></tr><tr><td><code>zero</code>, <code>gp</code>, <code>tp</code></td><td>cero, global, hilo</td><td>constantes del programa</td><td>nadie los cambia</td></tr></tbody></table></div><p>La columna de la derecha es la clave. Los registros <b>guardados por el llamado</b> (<i>callee-saved</i>), <code>s0</code> a <code>s11</code> y <code>sp</code>, son las ollas grandes: una función puede usarlos, pero tiene que dejarlos como los encontró, guardando su valor al entrar y restaurándolo al salir. Los registros <b>guardados por el llamador</b> (<i>caller-saved</i>), los <code>t</code>, los <code>a</code> y <code>ra</code>, son las tablas de picar: cualquier función los puede pisar, y si el llamador necesita uno después de la llamada, lo guarda él antes de llamar.</p><p>¿Por qué dos clases? Porque así cada función paga solo por lo que usa. Una función pequeña que no llama a nadie (una <b>función hoja</b>, <i>leaf function</i>) hace todo su trabajo con temporales y no guarda nada. El programa de la lista del capítulo 6 es así: no toca la memoria más que para leer los números. Una función que llama a otras guarda sus valores importantes en registros <code>s</code>, y solo una vez, al entrar.</p><p>Si una función recibe más de 8 argumentos, los que sobran van en la pila. Y si el resultado no cabe en dos registros, como una estructura grande, el llamador reserva el espacio y pasa su dirección como argumento oculto.</p></div><figure class="fig fig-esquema" id="07-diagrama-3"><div class="lienzo"><svg viewBox="0 0 900 560" style="min-width:700px" role="img" aria-label="La convención de llamada. Arriba, los 32 registros de RISC-V pintados por su papel: a0 a a7 argumentos y resultado, t0 a t6 temporales que cuida el llamador, s0 a s11 guardados por el llamado, ra y sp especiales, y zero, gp y tp fijos. Abajo, x86-64 System V (Linux y macOS) con argumentos en rdi, rsi, rdx, rcx, r8 y r9 y resultado en rax, y x86-64 de Windows con argumentos en rcx, rdx, r8 y r9 y 32 bytes reservados en la pila." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">RISC-V: LOS 32 REGISTROS SEGÚN LA CONVENCIÓN</text>
+<rect x="20" y="34" width="205" height="26" rx="5" class="caja"/>
+<text x="30" y="52" class="t t-s t-mono t-m" text-anchor="start">x0</text>
+<text x="72" y="52" class="t t-s t-b t-mono" text-anchor="start">zero</text>
+<rect x="20" y="66" width="205" height="26" rx="5" class="c-apl"/>
+<text x="30" y="84" class="t t-s t-mono t-m" text-anchor="start">x1</text>
+<text x="72" y="84" class="t t-s t-b t-mono" text-anchor="start">ra</text>
+<rect x="20" y="98" width="205" height="26" rx="5" class="c-apl"/>
+<text x="30" y="116" class="t t-s t-mono t-m" text-anchor="start">x2</text>
+<text x="72" y="116" class="t t-s t-b t-mono" text-anchor="start">sp</text>
+<rect x="20" y="130" width="205" height="26" rx="5" class="caja"/>
+<text x="30" y="148" class="t t-s t-mono t-m" text-anchor="start">x3</text>
+<text x="72" y="148" class="t t-s t-b t-mono" text-anchor="start">gp</text>
+<rect x="20" y="162" width="205" height="26" rx="5" class="c-fis"/>
+<text x="30" y="180" class="t t-s t-mono t-m" text-anchor="start">x4</text>
+<text x="72" y="180" class="t t-s t-b t-mono" text-anchor="start">tp</text>
+<rect x="20" y="194" width="205" height="26" rx="5" class="c-fis"/>
+<text x="30" y="212" class="t t-s t-mono t-m" text-anchor="start">x5</text>
+<text x="72" y="212" class="t t-s t-b t-mono" text-anchor="start">t0</text>
+<rect x="20" y="226" width="205" height="26" rx="5" class="c-fis"/>
+<text x="30" y="244" class="t t-s t-mono t-m" text-anchor="start">x6</text>
+<text x="72" y="244" class="t t-s t-b t-mono" text-anchor="start">t1</text>
+<rect x="20" y="258" width="205" height="26" rx="5" class="c-fis"/>
+<text x="30" y="276" class="t t-s t-mono t-m" text-anchor="start">x7</text>
+<text x="72" y="276" class="t t-s t-b t-mono" text-anchor="start">t2</text>
+<rect x="235" y="34" width="205" height="26" rx="5" class="c-enl"/>
+<text x="245" y="52" class="t t-s t-mono t-m" text-anchor="start">x8</text>
+<text x="287" y="52" class="t t-s t-b t-mono" text-anchor="start">s0 / fp</text>
+<rect x="235" y="66" width="205" height="26" rx="5" class="c-enl"/>
+<text x="245" y="84" class="t t-s t-mono t-m" text-anchor="start">x9</text>
+<text x="287" y="84" class="t t-s t-b t-mono" text-anchor="start">s1</text>
+<rect x="235" y="98" width="205" height="26" rx="5" class="c-red"/>
+<text x="245" y="116" class="t t-s t-mono t-m" text-anchor="start">x10</text>
+<text x="287" y="116" class="t t-s t-b t-mono" text-anchor="start">a0</text>
+<rect x="235" y="130" width="205" height="26" rx="5" class="c-red"/>
+<text x="245" y="148" class="t t-s t-mono t-m" text-anchor="start">x11</text>
+<text x="287" y="148" class="t t-s t-b t-mono" text-anchor="start">a1</text>
+<rect x="235" y="162" width="205" height="26" rx="5" class="c-red"/>
+<text x="245" y="180" class="t t-s t-mono t-m" text-anchor="start">x12</text>
+<text x="287" y="180" class="t t-s t-b t-mono" text-anchor="start">a2</text>
+<rect x="235" y="194" width="205" height="26" rx="5" class="c-red"/>
+<text x="245" y="212" class="t t-s t-mono t-m" text-anchor="start">x13</text>
+<text x="287" y="212" class="t t-s t-b t-mono" text-anchor="start">a3</text>
+<rect x="235" y="226" width="205" height="26" rx="5" class="c-red"/>
+<text x="245" y="244" class="t t-s t-mono t-m" text-anchor="start">x14</text>
+<text x="287" y="244" class="t t-s t-b t-mono" text-anchor="start">a4</text>
+<rect x="235" y="258" width="205" height="26" rx="5" class="c-red"/>
+<text x="245" y="276" class="t t-s t-mono t-m" text-anchor="start">x15</text>
+<text x="287" y="276" class="t t-s t-b t-mono" text-anchor="start">a5</text>
+<rect x="450" y="34" width="205" height="26" rx="5" class="c-red"/>
+<text x="460" y="52" class="t t-s t-mono t-m" text-anchor="start">x16</text>
+<text x="502" y="52" class="t t-s t-b t-mono" text-anchor="start">a6</text>
+<rect x="450" y="66" width="205" height="26" rx="5" class="c-red"/>
+<text x="460" y="84" class="t t-s t-mono t-m" text-anchor="start">x17</text>
+<text x="502" y="84" class="t t-s t-b t-mono" text-anchor="start">a7</text>
+<rect x="450" y="98" width="205" height="26" rx="5" class="c-enl"/>
+<text x="460" y="116" class="t t-s t-mono t-m" text-anchor="start">x18</text>
+<text x="502" y="116" class="t t-s t-b t-mono" text-anchor="start">s2</text>
+<rect x="450" y="130" width="205" height="26" rx="5" class="c-enl"/>
+<text x="460" y="148" class="t t-s t-mono t-m" text-anchor="start">x19</text>
+<text x="502" y="148" class="t t-s t-b t-mono" text-anchor="start">s3</text>
+<rect x="450" y="162" width="205" height="26" rx="5" class="c-enl"/>
+<text x="460" y="180" class="t t-s t-mono t-m" text-anchor="start">x20</text>
+<text x="502" y="180" class="t t-s t-b t-mono" text-anchor="start">s4</text>
+<rect x="450" y="194" width="205" height="26" rx="5" class="c-enl"/>
+<text x="460" y="212" class="t t-s t-mono t-m" text-anchor="start">x21</text>
+<text x="502" y="212" class="t t-s t-b t-mono" text-anchor="start">s5</text>
+<rect x="450" y="226" width="205" height="26" rx="5" class="c-enl"/>
+<text x="460" y="244" class="t t-s t-mono t-m" text-anchor="start">x22</text>
+<text x="502" y="244" class="t t-s t-b t-mono" text-anchor="start">s6</text>
+<rect x="450" y="258" width="205" height="26" rx="5" class="c-enl"/>
+<text x="460" y="276" class="t t-s t-mono t-m" text-anchor="start">x23</text>
+<text x="502" y="276" class="t t-s t-b t-mono" text-anchor="start">s7</text>
+<rect x="665" y="34" width="205" height="26" rx="5" class="c-enl"/>
+<text x="675" y="52" class="t t-s t-mono t-m" text-anchor="start">x24</text>
+<text x="717" y="52" class="t t-s t-b t-mono" text-anchor="start">s8</text>
+<rect x="665" y="66" width="205" height="26" rx="5" class="c-enl"/>
+<text x="675" y="84" class="t t-s t-mono t-m" text-anchor="start">x25</text>
+<text x="717" y="84" class="t t-s t-b t-mono" text-anchor="start">s9</text>
+<rect x="665" y="98" width="205" height="26" rx="5" class="c-enl"/>
+<text x="675" y="116" class="t t-s t-mono t-m" text-anchor="start">x26</text>
+<text x="717" y="116" class="t t-s t-b t-mono" text-anchor="start">s10</text>
+<rect x="665" y="130" width="205" height="26" rx="5" class="c-enl"/>
+<text x="675" y="148" class="t t-s t-mono t-m" text-anchor="start">x27</text>
+<text x="717" y="148" class="t t-s t-b t-mono" text-anchor="start">s11</text>
+<rect x="665" y="162" width="205" height="26" rx="5" class="c-fis"/>
+<text x="675" y="180" class="t t-s t-mono t-m" text-anchor="start">x28</text>
+<text x="717" y="180" class="t t-s t-b t-mono" text-anchor="start">t3</text>
+<rect x="665" y="194" width="205" height="26" rx="5" class="c-fis"/>
+<text x="675" y="212" class="t t-s t-mono t-m" text-anchor="start">x29</text>
+<text x="717" y="212" class="t t-s t-b t-mono" text-anchor="start">t4</text>
+<rect x="665" y="226" width="205" height="26" rx="5" class="c-fis"/>
+<text x="675" y="244" class="t t-s t-mono t-m" text-anchor="start">x30</text>
+<text x="717" y="244" class="t t-s t-b t-mono" text-anchor="start">t5</text>
+<rect x="665" y="258" width="205" height="26" rx="5" class="c-fis"/>
+<text x="675" y="276" class="t t-s t-mono t-m" text-anchor="start">x31</text>
+<text x="717" y="276" class="t t-s t-b t-mono" text-anchor="start">t6</text>
+<rect x="20" y="292" width="16" height="16" rx="3" class="c-red"/>
+<text x="44" y="305" class="t t-s" text-anchor="start">argumentos y resultado (a0, a1): los cuida el llamador</text>
+<rect x="460" y="292" width="16" height="16" rx="3" class="c-fis"/>
+<text x="484" y="305" class="t t-s" text-anchor="start">temporales: los cuida el llamador</text>
+<rect x="20" y="316" width="16" height="16" rx="3" class="c-enl"/>
+<text x="44" y="329" class="t t-s" text-anchor="start">guardados: los cuida el llamado</text>
+<rect x="460" y="316" width="16" height="16" rx="3" class="c-apl"/>
+<text x="484" y="329" class="t t-s" text-anchor="start">ra: lo cuida el llamador · sp: el llamado</text>
+<rect x="20" y="340" width="16" height="16" rx="3" class="caja"/>
+<text x="44" y="353" class="t t-s" text-anchor="start">zero, gp, tp: no se tocan</text>
+<text x="20" y="384" class="t t-xs t-b t-m" text-anchor="start">LA MISMA IDEA EN X86-64: UN PROCESADOR, DOS CONVENCIONES SEGÚN EL SISTEMA OPERATIVO</text>
+<rect x="20" y="398" width="860" height="38" rx="5" class="c-tra"/>
+<text x="30" y="422" class="t t-s t-b" text-anchor="start"></text>
+<text x="206" y="422" class="t t-s t-b" text-anchor="start">argumentos</text>
+<text x="396" y="422" class="t t-s t-b" text-anchor="start">resultado</text>
+<text x="476" y="422" class="t t-s t-b" text-anchor="start">guardados por el llamado</text>
+<text x="700" y="422" class="t t-s t-b" text-anchor="start">detalle</text>
+<rect x="20" y="442" width="860" height="38" rx="5" class="caja"/>
+<text x="30" y="466" class="t t-s t-b" text-anchor="start">System V (Linux, macOS)</text>
+<text x="206" y="466" class="t t-s t-mono" text-anchor="start">rdi, rsi, rdx, rcx, r8, r9</text>
+<text x="396" y="466" class="t t-s t-mono" text-anchor="start">rax</text>
+<text x="476" y="466" class="t t-s t-mono" text-anchor="start">rbx, rbp, r12 a r15</text>
+<text x="700" y="466" class="t t-s" text-anchor="start">call guarda la vuelta en la pila</text>
+<rect x="20" y="486" width="860" height="38" rx="5" class="caja"/>
+<text x="30" y="510" class="t t-s t-b" text-anchor="start">Microsoft (Windows)</text>
+<text x="206" y="510" class="t t-s t-mono" text-anchor="start">rcx, rdx, r8, r9</text>
+<text x="396" y="510" class="t t-s t-mono" text-anchor="start">rax</text>
+<text x="476" y="510" class="t t-s t-mono" text-anchor="start">rbx, rbp, rdi, rsi, r12 a r15</text>
+<text x="700" y="510" class="t t-s" text-anchor="start">32 bytes reservados en la pila</text>
+<text x="20" y="548" class="t t-s t-m" text-anchor="start">RISC-V: 8 argumentos en registros (a0 a a7); del noveno en adelante van en la pila.</text>
+</svg></div><figcaption><b>La convención de llamada en tres ABI.</b> Arriba, los 32 registros de RISC-V pintados por su papel: argumentos y resultado, temporales, guardados por el llamado, y los especiales <code>ra</code> y <code>sp</code>. Abajo, la misma información para x86-64 en Linux y macOS (System V), con los argumentos en <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code> y <code>r9</code> y el resultado en <code>rax</code>, y para x86-64 en Windows, con los argumentos en <code>rcx</code>, <code>rdx</code>, <code>r8</code> y <code>r9</code> y 32 bytes de espacio reservado en la pila. Es el mismo procesador con dos convenciones distintas: el sistema operativo también es parte de la ABI.</figcaption></figure><div class="prose"><p>La última fila de la figura sorprende a mucha gente: un mismo procesador x86-64 sigue dos convenciones distintas según el sistema operativo. En Linux y macOS rige la ABI System V, que pasa el primer argumento en <code>rdi</code>; en Windows, la ABI de Microsoft lo pasa en <code>rcx</code>. Por eso una biblioteca compilada para Linux no se puede enlazar tal cual con un programa de Windows, aunque los dos corran en el mismo chip.</p></div></section>
+<section><h2>El marco de pila: variables locales, puntero de marco y dirección de retorno</h2><div class="analogia"><b>Imagínalo así</b><p>En la bandeja de platos de un comedor solo se toca el de arriba: el que llega pone su plato encima, y el que se va retira el último que se puso. Nadie saca un plato del medio. La pila de un programa funciona así, y cada plato es todo lo que una llamada necesita guardar.</p></div><div class="prose"><p>La <b>pila</b> (<i>stack</i>) es una zona de la memoria que el programa usa con la disciplina del último en entrar, primero en salir (<i>last in, first out</i>, LIFO), la misma de la estructura de datos de <a href="https://aaramirez.github.io/algoritmos/04-estructuras-lineales.html" target="_blank" rel="noopener">Algoritmos, cap. 4</a>. El registro <b><code>sp</code></b> (<i>stack pointer</i>, puntero de pila) apunta a su tope. Por costumbre, en RISC-V, ARM y x86, la pila <b>crece hacia abajo</b>: empieza en una dirección alta y, para apilar, <code>sp</code> baja. Apilar 16 bytes es <code>addi sp, sp, -16</code>; desapilarlos, <code>addi sp, sp, 16</code>. No hay instrucciones especiales para la pila en RISC-V: es memoria común, manejada con <code>sw</code>, <code>lw</code> y aritmética sobre <code>sp</code>.</p><p>Cada llamada apila un bloque llamado <b>marco de pila</b> o <b>marco de activación</b> (<i>stack frame</i> o <i>activation record</i>) con lo que esa llamada necesita guardar:</p><ul><li>la <b>dirección de retorno</b>, si la función va a llamar a otra;</li><li>los <b>registros guardados</b> (<code>s0</code>, <code>s1</code>…) que la función va a usar;</li><li>las <b>variables locales</b> que no caben en registros, o cuya dirección se necesita;</li><li>los argumentos de más para las funciones que llame.</li></ul><p>La convención de RISC-V pide además que <code>sp</code> sea siempre múltiplo de 16, así que los marcos miden 16, 32, 48 bytes…</p><p>El código que arma el marco al entrar se llama <b>prólogo</b> (<i>prologue</i>), y el que lo desarma al salir, <b>epílogo</b> (<i>epilogue</i>). Esta es la versión recursiva de la suma de la lista, que se usa en el resto del capítulo:</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">int suma(int *lista, int n) {</span>
+<span class="ln">    if (n == 0)</span>
+<span class="ln">        return 0;</span>
+<span class="ln">    return lista[0] + suma(lista + 1, n - 1);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Y esta es su traducción a RV32I, con un programa principal que la llama. El código empieza en <code>0x00</code>, la lista sigue en <code>0x100</code> y la pila empieza en <code>0x1000</code>:</p><div class="tbl"><table><thead><tr><th>Dirección</th><th>Código</th><th>Instrucción</th><th>Comentario</th></tr></thead><tbody><tr><td>0x00</td><td><code>10000513</code></td><td><code>addi a0, x0, 0x100</code></td><td>a0 = dirección de la lista</td></tr><tr><td>0x04</td><td><code>00500593</code></td><td><code>addi a1, x0, 5</code></td><td>a1 = n</td></tr><tr><td>0x08</td><td><code>00001137</code></td><td><code>lui sp, 0x1</code></td><td>sp = 0x1000: la pila empieza arriba</td></tr><tr><td>0x0C</td><td><code>008000EF</code></td><td><code>jal ra, suma</code></td><td>llamar</td></tr><tr><td>0x10</td><td><code>00100073</code></td><td><code>ebreak</code></td><td>fin: a0 = 25</td></tr><tr><td>0x14</td><td><code>FF010113</code></td><td><code>addi sp, sp, -16</code></td><td><b>suma:</b> abrir un marco de 16 bytes</td></tr><tr><td>0x18</td><td><code>00112623</code></td><td><code>sw ra, 12(sp)</code></td><td>guardar la dirección de retorno</td></tr><tr><td>0x1C</td><td><code>00812423</code></td><td><code>sw s0, 8(sp)</code></td><td>guardar el s0 del llamador</td></tr><tr><td>0x20</td><td><code>00912223</code></td><td><code>sw s1, 4(sp)</code></td><td>guardar el s1 del llamador</td></tr><tr><td>0x24</td><td><code>01010413</code></td><td><code>addi s0, sp, 16</code></td><td>s0 = puntero de marco</td></tr><tr><td>0x28</td><td><code>00058E63</code></td><td><code>beq a1, x0, base</code></td><td>si n = 0, ir al caso base</td></tr><tr><td>0x2C</td><td><code>00052483</code></td><td><code>lw s1, 0(a0)</code></td><td>s1 = lista[0]</td></tr><tr><td>0x30</td><td><code>00450513</code></td><td><code>addi a0, a0, 4</code></td><td>el resto de la lista</td></tr><tr><td>0x34</td><td><code>FFF58593</code></td><td><code>addi a1, a1, -1</code></td><td>n − 1</td></tr><tr><td>0x38</td><td><code>FDDFF0EF</code></td><td><code>jal ra, suma</code></td><td>llamada recursiva</td></tr><tr><td>0x3C</td><td><code>00950533</code></td><td><code>add a0, a0, s1</code></td><td>resultado + lista[0]</td></tr><tr><td>0x40</td><td><code>0080006F</code></td><td><code>j salir</code></td><td></td></tr><tr><td>0x44</td><td><code>00000513</code></td><td><code>addi a0, x0, 0</code></td><td><b>base:</b> la suma de nada es 0</td></tr><tr><td>0x48</td><td><code>00C12083</code></td><td><code>lw ra, 12(sp)</code></td><td><b>salir:</b> recuperar la dirección de retorno</td></tr><tr><td>0x4C</td><td><code>00812403</code></td><td><code>lw s0, 8(sp)</code></td><td>recuperar s0</td></tr><tr><td>0x50</td><td><code>00412483</code></td><td><code>lw s1, 4(sp)</code></td><td>recuperar s1</td></tr><tr><td>0x54</td><td><code>01010113</code></td><td><code>addi sp, sp, 16</code></td><td>cerrar el marco</td></tr><tr><td>0x58</td><td><code>00008067</code></td><td><code>jalr x0, 0(ra)</code></td><td>volver (<code>ret</code>)</td></tr></tbody></table></div><p>Las cinco primeras instrucciones de <code>suma</code>, de <code>0x14</code> a <code>0x24</code>, son el prólogo; las cinco últimas, de <code>0x48</code> a <code>0x58</code>, el epílogo. Fíjate en por qué <code>lista[0]</code> va a <code>s1</code> y no a un temporal: tiene que sobrevivir a la llamada recursiva de <code>0x38</code>, y la convención solo garantiza eso para los registros <code>s</code>. A cambio, <code>suma</code> debe guardar el <code>s1</code> de quien la llamó y devolvérselo intacto.</p></div><figure class="fig fig-esquema" id="07-diagrama-4"><div class="lienzo"><svg viewBox="0 0 900 470" style="min-width:700px" role="img" aria-label="El marco de la primera llamada a suma, de 0xFF0 a 0xFFF: en 0xFFC la dirección de retorno 0x10, en 0xFF8 el s0 del llamador, en 0xFF4 su s1 y en 0xFF0 cuatro bytes de relleno. sp apunta a 0xFF0 y el puntero de marco s0 a 0x1000. A la derecha, el prólogo que lo arma y el epílogo que lo desarma." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a07d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker><marker id="a07d4-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="a07d4-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-enl)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">LA PILA (DIRECCIONES ALTAS ARRIBA)</text>
+<text x="150" y="72" class="t t-s t-mono t-m" text-anchor="end">0x1000</text>
+<rect x="160" y="44" width="250" height="44" rx="4" class="caja" style="stroke-dasharray:4 3"/>
+<text x="172" y="71" class="t t-s t-b t-m" text-anchor="start">fuera de la pila (tope inicial)</text>
+<text x="150" y="124" class="t t-s t-mono t-m" text-anchor="end">0xFFC</text>
+<rect x="160" y="96" width="250" height="44" rx="4" class="c-apl"/>
+<text x="172" y="123" class="t t-s t-b " text-anchor="start">ra guardada = 0x10</text>
+<text x="150" y="176" class="t t-s t-mono t-m" text-anchor="end">0xFF8</text>
+<rect x="160" y="148" width="250" height="44" rx="4" class="c-enl"/>
+<text x="172" y="175" class="t t-s t-b " text-anchor="start">s0 del llamador = 0</text>
+<text x="150" y="228" class="t t-s t-mono t-m" text-anchor="end">0xFF4</text>
+<rect x="160" y="200" width="250" height="44" rx="4" class="c-enl"/>
+<text x="172" y="227" class="t t-s t-b " text-anchor="start">s1 del llamador = 0</text>
+<text x="150" y="280" class="t t-s t-mono t-m" text-anchor="end">0xFF0</text>
+<rect x="160" y="252" width="250" height="44" rx="4" class="caja"/>
+<text x="172" y="279" class="t t-s t-b t-m" text-anchor="start">relleno (el marco mide 16)</text>
+<text x="150" y="332" class="t t-s t-mono t-m" text-anchor="end">0xFEC</text>
+<rect x="160" y="304" width="250" height="44" rx="4" class="caja" style="stroke-dasharray:4 3"/>
+<text x="172" y="331" class="t t-s t-b t-m" text-anchor="start">libre: aquí irá el siguiente marco</text>
+<rect x="158" y="92" width="254" height="212" rx="6" class="caja" style="fill:none;stroke-width:2.4"/>
+<text x="420" y="272" class="t t-s t-b" text-anchor="start">marco de suma(lista, 5):</text>
+<text x="420" y="288" class="t t-s t-m" text-anchor="start">16 bytes, de 0xFF0 a 0xFFF</text>
+<path d="M70 292L156 292" class="ln s-red" marker-end="url(#a07d4-r)" style="stroke-width:2"/>
+<text x="20" y="286" class="t t-s t-b k-red" text-anchor="start">sp = 0xFF0</text>
+<path d="M70 90L156 90" class="ln s-enl" marker-end="url(#a07d4-e)" style="stroke-width:2"/>
+<text x="20" y="84" class="t t-s t-b k-enl" text-anchor="start">s0 = fp</text>
+<text x="20" y="102" class="t t-s t-mono k-enl" text-anchor="start">= 0x1000</text>
+<text x="560" y="22" class="t t-xs t-b t-m" text-anchor="start">PRÓLOGO (AL ENTRAR)</text>
+<rect x="560" y="34" width="200" height="24" rx="4" class="caja"/>
+<text x="570" y="51" class="t t-s t-mono" text-anchor="start">addi sp, sp, -16</text>
+<rect x="560" y="64" width="200" height="24" rx="4" class="caja"/>
+<text x="570" y="81" class="t t-s t-mono" text-anchor="start">sw   ra, 12(sp)</text>
+<path d="M558 76C500 76 470 118 414 118" class="ln" marker-end="url(#a07d4-m)"/>
+<rect x="560" y="94" width="200" height="24" rx="4" class="caja"/>
+<text x="570" y="111" class="t t-s t-mono" text-anchor="start">sw   s0, 8(sp)</text>
+<path d="M558 106C500 106 470 170 414 170" class="ln" marker-end="url(#a07d4-m)"/>
+<rect x="560" y="124" width="200" height="24" rx="4" class="caja"/>
+<text x="570" y="141" class="t t-s t-mono" text-anchor="start">sw   s1, 4(sp)</text>
+<path d="M558 136C500 136 470 222 414 222" class="ln" marker-end="url(#a07d4-m)"/>
+<rect x="560" y="154" width="200" height="24" rx="4" class="caja"/>
+<text x="570" y="171" class="t t-s t-mono" text-anchor="start">addi s0, sp, 16</text>
+<text x="560" y="206" class="t t-s t-m" text-anchor="start">… el cuerpo de la función …</text>
+<text x="560" y="236" class="t t-xs t-b t-m" text-anchor="start">EPÍLOGO (AL SALIR)</text>
+<rect x="560" y="248" width="240" height="24" rx="4" class="caja"/>
+<text x="570" y="265" class="t t-s t-mono" text-anchor="start">lw   ra, 12(sp)</text>
+<rect x="560" y="278" width="240" height="24" rx="4" class="caja"/>
+<text x="570" y="295" class="t t-s t-mono" text-anchor="start">lw   s0, 8(sp)</text>
+<rect x="560" y="308" width="240" height="24" rx="4" class="caja"/>
+<text x="570" y="325" class="t t-s t-mono" text-anchor="start">lw   s1, 4(sp)</text>
+<rect x="560" y="338" width="240" height="24" rx="4" class="caja"/>
+<text x="570" y="355" class="t t-s t-mono" text-anchor="start">addi sp, sp, 16</text>
+<rect x="560" y="368" width="240" height="24" rx="4" class="caja"/>
+<text x="570" y="385" class="t t-s t-mono" text-anchor="start">jalr x0, 0(ra)   # ret</text>
+<text x="560" y="420" class="t t-s" text-anchor="start">El epílogo deshace el prólogo en orden inverso:</text>
+<text x="560" y="438" class="t t-s" text-anchor="start">recupera los valores y devuelve sp a 0x1000.</text>
+</svg></div><figcaption><b>El marco de una llamada a <code>suma</code>.</b> La memoria de la pila con las direcciones altas arriba. El marco de la primera llamada ocupa de <code>0xFF0</code> a <code>0xFFF</code>: en <code>0xFFC</code> la dirección de retorno (<code>0x10</code>), en <code>0xFF8</code> el <code>s0</code> del llamador, en <code>0xFF4</code> su <code>s1</code>, y en <code>0xFF0</code> 4 bytes de relleno para que el marco mida 16. <code>sp</code> apunta a la base del marco, <code>0xFF0</code>, y el puntero de marco <code>s0</code> a su borde de arriba, <code>0x1000</code>. A la derecha, el prólogo que lo arma y el epílogo que lo desarma, unidos con flechas a cada casilla.</figcaption></figure><div class="prose"><p>El registro <code>s0</code> cumple aquí un segundo papel, el de <b>puntero de marco</b> (<i>frame pointer</i>, por eso también se llama <code>fp</code>). <code>sp</code> puede moverse mientras la función trabaja, por ejemplo si apila argumentos para otra llamada; <code>s0</code> queda fijo en el borde del marco, así que una variable local siempre está a la misma distancia de él. Los compiladores, con optimización, suelen omitirlo y usar <code>s0</code> como un registro más. Pero los depuradores y los perfiladores lo agradecen, porque siguiendo la cadena de punteros de marco reconstruyen quién llamó a quién: desde 2023, Fedora y luego Ubuntu volvieron a compilar sus paquetes con puntero de marco por esa razón.</p></div></section>
+<section><h2>Recursión vista desde la pila</h2><div class="prose"><p>Una función <b>recursiva</b> (<i>recursive</i>) se llama a sí misma. Para la máquina no hay nada especial en eso: cada llamada es una llamada más, con su propio marco y sus propias copias de <code>ra</code>, <code>s0</code> y <code>s1</code>. Es la pila de llamadas que viste desde Python en <a href="https://aaramirez.github.io/algoritmos/02-divide-y-venceras.html" target="_blank" rel="noopener">Algoritmos, cap. 2</a>, ahora con sus direcciones y sus bytes.</p><p>Con la lista de 5 números, <code>suma</code> se llama 6 veces: con 5, 4, 3, 2, 1 y 0 elementos. La pila llega a 6 marcos de 16 bytes, y <code>sp</code> baja de <code>0x1000</code> a <code>0xFA0</code>. Cada marco guarda una dirección de retorno: el primero, <code>0x10</code>, la del programa principal; los otros cinco, <code>0x3C</code>, la instrucción que sigue a la llamada recursiva. Después los marcos se desapilan en orden inverso, y cada uno devuelve en <code>a0</code> la suma de su parte: 0, 5, 14, 15, 22 y 25.</p></div><figure class="fig fig-esquema" id="07-diagrama-5"><div class="lienzo"><svg viewBox="0 0 900 520" style="min-width:720px" role="img" aria-label="La pila durante suma(lista, 5): de izquierda a derecha, seis columnas en que se apilan los marcos hasta 6 en el caso base, con sp de 0xFF0 a 0xFA0, y seis columnas en que se desapilan dejando en a0 los resultados 0, 5, 14, 15, 22 y 25. Arriba, el contenido guardado en cada marco: n, la dirección de retorno (0x10 en el primero, 0x3C en los demás) y el s1 del nivel de arriba (0, 3, 7, 1, 9 y 5)." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">QUÉ GUARDA CADA MARCO</text>
+<text x="20" y="42" class="t t-s t-b t-m" text-anchor="start">marco</text>
+<text x="110" y="42" class="t t-s t-b t-m" text-anchor="start">n</text>
+<text x="170" y="42" class="t t-s t-b t-m" text-anchor="start">ra guardada</text>
+<text x="290" y="42" class="t t-s t-b t-m" text-anchor="start">s0 guardado</text>
+<text x="410" y="42" class="t t-s t-b t-m" text-anchor="start">s1 guardado</text>
+<text x="530" y="42" class="t t-s t-b t-m" text-anchor="start">dirección</text>
+<rect x="20" y="52" width="80" height="18" rx="3" class="c-apl"/>
+<text x="60" y="66" class="t t-s t-b" text-anchor="middle">1</text>
+<text x="110" y="66" class="t t-s t-mono" text-anchor="start">5</text>
+<text x="170" y="66" class="t t-s t-mono" text-anchor="start">0x10</text>
+<text x="290" y="66" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="410" y="66" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="530" y="66" class="t t-s t-mono" text-anchor="start">0xFF0</text>
+<rect x="20" y="74" width="80" height="18" rx="3" class="c-red"/>
+<text x="60" y="88" class="t t-s t-b" text-anchor="middle">2</text>
+<text x="110" y="88" class="t t-s t-mono" text-anchor="start">4</text>
+<text x="170" y="88" class="t t-s t-mono" text-anchor="start">0x3C</text>
+<text x="290" y="88" class="t t-s t-mono" text-anchor="start">0x1000</text>
+<text x="410" y="88" class="t t-s t-mono" text-anchor="start">3</text>
+<text x="530" y="88" class="t t-s t-mono" text-anchor="start">0xFE0</text>
+<rect x="20" y="96" width="80" height="18" rx="3" class="c-red"/>
+<text x="60" y="110" class="t t-s t-b" text-anchor="middle">3</text>
+<text x="110" y="110" class="t t-s t-mono" text-anchor="start">3</text>
+<text x="170" y="110" class="t t-s t-mono" text-anchor="start">0x3C</text>
+<text x="290" y="110" class="t t-s t-mono" text-anchor="start">0xFF0</text>
+<text x="410" y="110" class="t t-s t-mono" text-anchor="start">7</text>
+<text x="530" y="110" class="t t-s t-mono" text-anchor="start">0xFD0</text>
+<rect x="20" y="118" width="80" height="18" rx="3" class="c-red"/>
+<text x="60" y="132" class="t t-s t-b" text-anchor="middle">4</text>
+<text x="110" y="132" class="t t-s t-mono" text-anchor="start">2</text>
+<text x="170" y="132" class="t t-s t-mono" text-anchor="start">0x3C</text>
+<text x="290" y="132" class="t t-s t-mono" text-anchor="start">0xFE0</text>
+<text x="410" y="132" class="t t-s t-mono" text-anchor="start">1</text>
+<text x="530" y="132" class="t t-s t-mono" text-anchor="start">0xFC0</text>
+<rect x="20" y="140" width="80" height="18" rx="3" class="c-red"/>
+<text x="60" y="154" class="t t-s t-b" text-anchor="middle">5</text>
+<text x="110" y="154" class="t t-s t-mono" text-anchor="start">1</text>
+<text x="170" y="154" class="t t-s t-mono" text-anchor="start">0x3C</text>
+<text x="290" y="154" class="t t-s t-mono" text-anchor="start">0xFD0</text>
+<text x="410" y="154" class="t t-s t-mono" text-anchor="start">9</text>
+<text x="530" y="154" class="t t-s t-mono" text-anchor="start">0xFB0</text>
+<rect x="20" y="162" width="80" height="18" rx="3" class="c-red"/>
+<text x="60" y="176" class="t t-s t-b" text-anchor="middle">6</text>
+<text x="110" y="176" class="t t-s t-mono" text-anchor="start">0</text>
+<text x="170" y="176" class="t t-s t-mono" text-anchor="start">0x3C</text>
+<text x="290" y="176" class="t t-s t-mono" text-anchor="start">0xFC0</text>
+<text x="410" y="176" class="t t-s t-mono" text-anchor="start">5</text>
+<text x="530" y="176" class="t t-s t-mono" text-anchor="start">0xFA0</text>
+<text x="650" y="66" class="t t-s" text-anchor="start">El s1 guardado de cada marco</text>
+<text x="650" y="84" class="t t-s" text-anchor="start">es el número que cargó el</text>
+<text x="650" y="102" class="t t-s" text-anchor="start">nivel de arriba: 3, 7, 1, 9, 5.</text>
+<text x="650" y="130" class="t t-s" text-anchor="start">Las ra son 0x3C (después de la</text>
+<text x="650" y="148" class="t t-s" text-anchor="start">llamada recursiva), salvo la</text>
+<text x="650" y="166" class="t t-s" text-anchor="start">primera: 0x10, en el principal.</text>
+<text x="20" y="204" class="t t-xs t-b t-m" text-anchor="start">LA PILA EN EL TIEMPO</text>
+<text x="290" y="220" class="t t-s t-b" text-anchor="middle">al bajar: cada llamada apila un marco</text>
+<text x="650" y="220" class="t t-s t-b" text-anchor="middle">al subir: cada vuelta lo cierra</text>
+<path d="M114 234L114 438" class="vida"/>
+<rect x="118" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="141" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<text x="141" y="456" class="t t-s t-mono t-m" text-anchor="middle">FF0</text>
+<path d="M174 234L174 438" class="vida"/>
+<rect x="178" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="201" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="178" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="201" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<text x="201" y="456" class="t t-s t-mono t-m" text-anchor="middle">FE0</text>
+<path d="M234 234L234 438" class="vida"/>
+<rect x="238" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="261" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="238" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="261" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<rect x="238" y="304" width="46" height="30" rx="4" class="c-red"/>
+<text x="261" y="324" class="t t-s t-mono" text-anchor="middle">n=3</text>
+<text x="261" y="456" class="t t-s t-mono t-m" text-anchor="middle">FD0</text>
+<path d="M294 234L294 438" class="vida"/>
+<rect x="298" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="321" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="298" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="321" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<rect x="298" y="304" width="46" height="30" rx="4" class="c-red"/>
+<text x="321" y="324" class="t t-s t-mono" text-anchor="middle">n=3</text>
+<rect x="298" y="338" width="46" height="30" rx="4" class="c-red"/>
+<text x="321" y="358" class="t t-s t-mono" text-anchor="middle">n=2</text>
+<text x="321" y="456" class="t t-s t-mono t-m" text-anchor="middle">FC0</text>
+<path d="M354 234L354 438" class="vida"/>
+<rect x="358" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="381" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="358" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="381" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<rect x="358" y="304" width="46" height="30" rx="4" class="c-red"/>
+<text x="381" y="324" class="t t-s t-mono" text-anchor="middle">n=3</text>
+<rect x="358" y="338" width="46" height="30" rx="4" class="c-red"/>
+<text x="381" y="358" class="t t-s t-mono" text-anchor="middle">n=2</text>
+<rect x="358" y="372" width="46" height="30" rx="4" class="c-red"/>
+<text x="381" y="392" class="t t-s t-mono" text-anchor="middle">n=1</text>
+<text x="381" y="456" class="t t-s t-mono t-m" text-anchor="middle">FB0</text>
+<path d="M414 234L414 438" class="vida"/>
+<rect x="418" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="441" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="418" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="441" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<rect x="418" y="304" width="46" height="30" rx="4" class="c-red"/>
+<text x="441" y="324" class="t t-s t-mono" text-anchor="middle">n=3</text>
+<rect x="418" y="338" width="46" height="30" rx="4" class="c-red"/>
+<text x="441" y="358" class="t t-s t-mono" text-anchor="middle">n=2</text>
+<rect x="418" y="372" width="46" height="30" rx="4" class="c-red"/>
+<text x="441" y="392" class="t t-s t-mono" text-anchor="middle">n=1</text>
+<rect x="418" y="406" width="46" height="30" rx="4" class="c-red"/>
+<text x="441" y="426" class="t t-s t-mono" text-anchor="middle">n=0</text>
+<text x="441" y="456" class="t t-s t-mono t-m" text-anchor="middle">FA0</text>
+<path d="M474 234L474 438" class="vida"/>
+<rect x="478" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="501" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="478" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="501" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<rect x="478" y="304" width="46" height="30" rx="4" class="c-red"/>
+<text x="501" y="324" class="t t-s t-mono" text-anchor="middle">n=3</text>
+<rect x="478" y="338" width="46" height="30" rx="4" class="c-red"/>
+<text x="501" y="358" class="t t-s t-mono" text-anchor="middle">n=2</text>
+<rect x="478" y="372" width="46" height="30" rx="4" class="c-red"/>
+<text x="501" y="392" class="t t-s t-mono" text-anchor="middle">n=1</text>
+<rect x="478" y="406" width="46" height="30" rx="4" class="c-red"/>
+<text x="501" y="426" class="t t-s t-mono" text-anchor="middle">n=0</text>
+<text x="501" y="456" class="t t-s t-mono t-m" text-anchor="middle">FA0</text>
+<rect x="476" y="464" width="50" height="22" rx="4" class="c-enl"/>
+<text x="501" y="480" class="t t-s t-b t-mono" text-anchor="middle">0</text>
+<path d="M534 234L534 438" class="vida"/>
+<rect x="538" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="561" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="538" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="561" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<rect x="538" y="304" width="46" height="30" rx="4" class="c-red"/>
+<text x="561" y="324" class="t t-s t-mono" text-anchor="middle">n=3</text>
+<rect x="538" y="338" width="46" height="30" rx="4" class="c-red"/>
+<text x="561" y="358" class="t t-s t-mono" text-anchor="middle">n=2</text>
+<rect x="538" y="372" width="46" height="30" rx="4" class="c-red"/>
+<text x="561" y="392" class="t t-s t-mono" text-anchor="middle">n=1</text>
+<text x="561" y="456" class="t t-s t-mono t-m" text-anchor="middle">FB0</text>
+<rect x="536" y="464" width="50" height="22" rx="4" class="c-enl"/>
+<text x="561" y="480" class="t t-s t-b t-mono" text-anchor="middle">5</text>
+<path d="M594 234L594 438" class="vida"/>
+<rect x="598" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="621" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="598" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="621" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<rect x="598" y="304" width="46" height="30" rx="4" class="c-red"/>
+<text x="621" y="324" class="t t-s t-mono" text-anchor="middle">n=3</text>
+<rect x="598" y="338" width="46" height="30" rx="4" class="c-red"/>
+<text x="621" y="358" class="t t-s t-mono" text-anchor="middle">n=2</text>
+<text x="621" y="456" class="t t-s t-mono t-m" text-anchor="middle">FC0</text>
+<rect x="596" y="464" width="50" height="22" rx="4" class="c-enl"/>
+<text x="621" y="480" class="t t-s t-b t-mono" text-anchor="middle">14</text>
+<path d="M654 234L654 438" class="vida"/>
+<rect x="658" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="681" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="658" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="681" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<rect x="658" y="304" width="46" height="30" rx="4" class="c-red"/>
+<text x="681" y="324" class="t t-s t-mono" text-anchor="middle">n=3</text>
+<text x="681" y="456" class="t t-s t-mono t-m" text-anchor="middle">FD0</text>
+<rect x="656" y="464" width="50" height="22" rx="4" class="c-enl"/>
+<text x="681" y="480" class="t t-s t-b t-mono" text-anchor="middle">15</text>
+<path d="M714 234L714 438" class="vida"/>
+<rect x="718" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="741" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<rect x="718" y="270" width="46" height="30" rx="4" class="c-red"/>
+<text x="741" y="290" class="t t-s t-mono" text-anchor="middle">n=4</text>
+<text x="741" y="456" class="t t-s t-mono t-m" text-anchor="middle">FE0</text>
+<rect x="716" y="464" width="50" height="22" rx="4" class="c-enl"/>
+<text x="741" y="480" class="t t-s t-b t-mono" text-anchor="middle">22</text>
+<path d="M774 234L774 438" class="vida"/>
+<rect x="778" y="236" width="46" height="30" rx="4" class="c-apl"/>
+<text x="801" y="256" class="t t-s t-mono" text-anchor="middle">n=5</text>
+<text x="801" y="456" class="t t-s t-mono t-m" text-anchor="middle">FF0</text>
+<rect x="776" y="464" width="50" height="22" rx="4" class="c-enl"/>
+<text x="801" y="480" class="t t-s t-b t-mono" text-anchor="middle">25</text>
+<text x="20" y="456" class="t t-s t-m" text-anchor="start">sp = 0x…</text>
+<text x="20" y="480" class="t t-s t-m" text-anchor="start">a0 al volver</text>
+<path d="M470 230L470 488" class="ln ln-d"/>
+</svg></div><figcaption><b>La pila durante <code>suma(lista, 5)</code>.</b> El tiempo corre de izquierda a derecha y cada columna es una foto de la pila. Al bajar, cada llamada apila un marco de 16 bytes con su <code>ra</code>, <code>s0</code> y <code>s1</code>: en el caso base hay 6 marcos y <code>sp = 0xFA0</code>. Al subir, cada marco se cierra y deja su resultado en <code>a0</code>: 0, 5, 14, 15, 22 y 25. Arriba, el contenido de cada marco: el <code>s1</code> guardado de cada nivel es el número que el nivel de arriba había cargado (3, 7, 1, 9 y 5), y todas las direcciones de retorno son <code>0x3C</code>, salvo la del primer marco, <code>0x10</code>.</figcaption></figure><div class="lab" id="07-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La pila en vivo: ejecuta una función recursiva paso a paso y mira los marcos apilarse y desapilarse</h3></div><p class="hint">Avanza instrucción por instrucción por la suma recursiva. A la izquierda, el código con la instrucción actual marcada; al centro, los registros que importan; a la derecha, la memoria de la pila, con cada marco de un color y <code>sp</code> y <code>s0</code> señalados. Cambia el número de elementos y el tamaño de la pila: con poco espacio, mira qué pasa cuando un marco ya no cabe.</p><style>
+[id="07-lab-1"] .r7l1-tres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;align-items:start}
+[id="07-lab-1"] .r7l1-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:2px 0 6px}
+[id="07-lab-1"] .r7l1-cod{font:500 .76rem/1.5 var(--f-mono);display:grid;gap:0}
+[id="07-lab-1"] .r7l1-cod div{display:grid;grid-template-columns:2.6em 1fr;gap:6px;padding:0 6px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[id="07-lab-1"] .r7l1-cod div span:first-child{color:var(--muted)}
+[id="07-lab-1"] .r7l1-cod div.et{margin-top:4px}
+[id="07-lab-1"] .r7l1-cod div.pc{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent);font-weight:700}
+[id="07-lab-1"] .r7l1-regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:4px;font:500 .78rem var(--f-mono)}
+[id="07-lab-1"] .r7l1-regs div{border:1px solid var(--line);border-radius:6px;padding:3px 7px;display:flex;justify-content:space-between;background:var(--card)}
+[id="07-lab-1"] .r7l1-regs div.cambio{background:var(--warm-soft);border-color:var(--warm)}
+[id="07-lab-1"] .r7l1-pila{font:500 .74rem var(--f-mono);display:grid;gap:1px}
+[id="07-lab-1"] .r7l1-pila div{display:grid;grid-template-columns:3.6em 1fr 4.2em;gap:6px;align-items:center;padding:2px 6px;border-radius:3px;border:1px solid transparent}
+[id="07-lab-1"] .r7l1-pila div.m0{background:var(--c-apl-s);border-color:var(--c-apl)}
+[id="07-lab-1"] .r7l1-pila div.m1{background:var(--c-red-s);border-color:var(--c-red)}
+[id="07-lab-1"] .r7l1-pila div.m2{background:var(--c-enl-s);border-color:var(--c-enl)}
+[id="07-lab-1"] .r7l1-pila div.libre{color:var(--muted)}
+[id="07-lab-1"] .r7l1-pila div.escrito{outline:2px solid var(--warm);outline-offset:-2px}
+[id="07-lab-1"] .r7l1-pila div.techo{border-top:2px solid var(--ink);margin-top:2px}
+[id="07-lab-1"] .r7l1-pila div.limite{border-top:2px dashed var(--warm);margin-top:4px;color:var(--warm);font-weight:700;grid-template-columns:1fr}
+[id="07-lab-1"] .r7l1-pila b{font-weight:700}
+[id="07-lab-1"] .r7l1-pila .ptr{color:var(--accent);font-weight:700;text-align:right}
+[id="07-lab-1"] .r7l1-res{font:600 .9rem var(--f-display)}
+</style>
+<div class="opciones">
+  <label>Elementos de la lista (n)<select id="r7l1-n">
+    <option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
+  </select></label>
+</div>
+<div class="ctls">
+  <div class="ctl"><label for="r7l1-esp">Espacio reservado para la pila (bytes)</label><output id="r7l1-espo">112</output><input type="range" id="r7l1-esp" min="32" max="112" step="16" value="112"></div>
+  <div class="ctl"><label for="r7l1-vel">Velocidad</label><output id="r7l1-velo">3</output><input type="range" id="r7l1-vel" min="1" max="5" step="1" value="3"></div>
+</div>
+<div class="btns" role="group" aria-label="Controles de la ejecución">
+  <button type="button" id="r7l1-ini">⏮ Inicio</button><button type="button" id="r7l1-atras">◀ Atrás</button><button type="button" class="primary" id="r7l1-paso">Paso ▶</button><button type="button" id="r7l1-play" aria-pressed="false">▶ Reproducir</button><button type="button" id="r7l1-sig">Hasta la próxima llamada o vuelta</button><button type="button" id="r7l1-fin">Fin ⏭</button>
+</div>
+<div class="r7l1-tres">
+  <div><span class="r7l1-rot">El código (lista en 0x100, pila desde 0x1000)</span><div class="r7l1-cod" id="r7l1-cod"></div></div>
+  <div><span class="r7l1-rot">Registros</span><div class="r7l1-regs" id="r7l1-regs"></div>
+    <p class="r7l1-res" id="r7l1-marcos" aria-live="polite"></p></div>
+  <div><span class="r7l1-rot">La pila (direcciones altas arriba)</span><div class="r7l1-pila" id="r7l1-pila" role="img" aria-label="La memoria de la pila palabra por palabra, con un color por marco"></div></div>
+</div>
+<div class="legend"><span><i style="background:var(--c-apl-s);border:1.5px solid var(--c-apl)"></i>marco 1 (llamado desde el principal)</span><span><i style="background:var(--c-red-s);border:1.5px solid var(--c-red)"></i><i style="background:var(--c-enl-s);border:1.5px solid var(--c-enl)"></i>marcos de las llamadas recursivas</span><span><i style="background:var(--warm-soft);border:1.5px solid var(--warm)"></i>lo que acaba de cambiar</span></div>
+<div class="readout texto" id="r7l1-out" aria-live="polite"></div></div><div class="prose"><p>La recursión tiene un precio que el procesador hace visible. La versión con ciclo del capítulo 6 ejecuta 33 instrucciones y solo lee 5 palabras de memoria. La recursiva ejecuta <b>102</b> instrucciones, escribe 18 palabras en la pila y lee 23 (las 5 de la lista y 18 para restaurar registros). Y usa memoria en proporción a <span class="math">n</span>: un marco por elemento.</p><p>Esa memoria se acaba. Si una recursión se hunde demasiado, <code>sp</code> sale de la zona reservada para la pila y pisa otra cosa: es un <b>desbordamiento de pila</b> (<i>stack overflow</i>). Los sistemas operativos ponen una página prohibida justo debajo de la pila para que el error se detecte en lugar de corromper datos, y el programa muere con un error de segmentación. En Linux, la pila del hilo principal tiene por omisión 8 MiB; en Windows, 1 MB. Python pone su propio tope, de 1.000 llamadas, para fallar antes con un <code>RecursionError</code> legible.</p><p>A veces el compilador elimina la recursión. Si compilas la <code>suma</code> recursiva con <code>gcc -O2</code>, el resultado no tiene ninguna llamada: gcc reconoce el patrón, reordena las sumas y produce un ciclo como el del capítulo 6. Es lo que muestra la práctica que sigue.</p></div><div class="practica"><div class="practica-title"><span class="tag">En el navegador</span><h3>Compila una función recursiva con y sin optimización</h3></div><p>Vas a ver en Compiler Explorer (godbolt.org), sin instalar nada, el prólogo, el epílogo y la llamada de la <code>suma</code> recursiva, y qué hace con ellos el optimizador.</p><ol class="steps"><li><span>Abre <a href="https://godbolt.org" target="_blank" rel="noopener">godbolt.org</a>, elige C y pega la función:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">int suma(int *lista, int n) {</span>
+<span class="ln">    if (n == 0)</span>
+<span class="ln">        return 0;</span>
+<span class="ln">    return lista[0] + suma(lista + 1, n - 1);</span>
+<span class="ln">}</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Elige el compilador «RISC-V (32-bits) gcc» con las opciones <code>-O0 -march=rv32i -mabi=ilp32</code>. Busca el prólogo al principio de <code>suma</code> y el epílogo al final.</span></li><li><span>Abre un segundo compilador, «x86-64 gcc», con <code>-O0</code>, y busca las instrucciones <code>push rbp</code>, <code>call suma</code> y <code>ret</code>.</span></li><li><span>Cambia <code>-O0</code> por <code>-O1</code> y después por <code>-O2</code> en los dos paneles.</span></li></ol><p><b>Qué observar:</b> con <code>-O0</code>, RISC-V abre un marco de 32 bytes (<code>addi sp,sp,-32</code>), guarda la dirección de retorno con <code>sw ra,28(sp)</code>, usa <code>s0</code> como puntero de marco (<code>addi s0,sp,32</code>) y guarda hasta los argumentos en la pila; x86-64 empuja <code>rbp</code> y su <code>call</code> deja la dirección de retorno en la pila. Con <code>-O1</code> el marco baja a 16 bytes y solo guarda <code>ra</code> y <code>s0</code>. Con <code>-O2</code> desaparecen el <code>call</code>, el prólogo y el epílogo: gcc convirtió la recursión en un ciclo con <code>bne</code> (o <code>jne</code>). Con otras versiones de gcc el código exacto puede variar.</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira la pila de Python: profundidad, tope y la instrucción que llama</h3></div><p>Python también tiene una pila de llamadas, con un marco por llamada. Vas a contar sus marcos, a chocar con su tope y a ver con el módulo <code>dis</code> las instrucciones de su máquina virtual que llaman y vuelven. Solo necesitas Python 3.</p><ol class="steps"><li><span>Guarda este programa como <code>pila.py</code>:</span></li></ol><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">"""La pila de llamadas de Python: profundidad, tope y el código de bytes de una llamada.</span>
+<span class="ln"></span>
+<span class="ln">Uso: python pila.py</span>
+<span class="ln">"""</span>
+<span class="ln">import dis</span>
+<span class="ln">import sys</span>
+<span class="ln"></span>
+<span class="ln">hondo = 0</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def profundidad():</span>
+<span class="ln">    """Cuántos marcos hay en la pila de Python, contando desde el del programa principal."""</span>
+<span class="ln">    marco, k = sys._getframe(1), 0</span>
+<span class="ln">    while marco is not None:</span>
+<span class="ln">        marco, k = marco.f_back, k + 1</span>
+<span class="ln">    return k</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">def suma(lista, n):</span>
+<span class="ln">    """La suma de la lista del curso, escrita con recursión: un marco por elemento."""</span>
+<span class="ln">    global hondo</span>
+<span class="ln">    if n == 0:</span>
+<span class="ln">        hondo = profundidad()       # en el caso base la pila está en su punto más alto</span>
+<span class="ln">        return 0</span>
+<span class="ln">    return lista[n - 1] + suma(lista, n - 1)</span>
+<span class="ln"></span>
+<span class="ln"></span>
+<span class="ln">lista = [3, 7, 1, 9, 5]</span>
+<span class="ln">print("suma de la lista:", suma(lista, len(lista)), "| marcos en el caso base:", hondo)</span>
+<span class="ln">print("tope de recursión de Python:", sys.getrecursionlimit())</span>
+<span class="ln">for n in (500, 5_000):</span>
+<span class="ln">    try:</span>
+<span class="ln">        print(f"suma de {n} números:", suma(list(range(n)), n), "| marcos en el caso base:", hondo)</span>
+<span class="ln">    except RecursionError as e:</span>
+<span class="ln">        print(f"suma de {n} números: RecursionError ({e})")</span>
+<span class="ln">print("\nEl código de bytes de suma (busca CALL y RETURN_VALUE):")</span>
+<span class="ln">dis.dis(suma)</span></code></pre><button type="button" class="ver-todo" aria-expanded="false">Ver las 37 líneas</button><button type="button" class="copiar copiar-todo">Copiar</button></div><ol class="steps" start="2" style="counter-reset:st 1"><li><span>Córrelo:</span></li></ol><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac linux">macOS y Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>python pila.py</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac linux"><div class="cmd-l"><code>python3 pila.py</code><button type="button" class="copiar">Copiar</button></div></div></div><p><b>Qué observar:</b> la suma da 25 con 7 marcos en el caso base: el del programa principal y 6 de <code>suma</code>, los mismos 6 que en RISC-V. Con 500 números hay 502 marcos y todo funciona; con 5.000 aparece <code>RecursionError</code>, el tope de 1.000 de Python. En el listado de <code>dis</code>, <code>CALL</code> es la llamada y <code>RETURN_VALUE</code> (o <code>RETURN_CONST</code>) la vuelta; los nombres cambian un poco entre versiones de Python, porque son de la máquina virtual de Python, no de tu procesador.</p></div></section>
+<section><h2>El mapa de memoria de un programa: código, datos, montículo y pila</h2><div class="analogia"><b>Imagínalo así</b><p>Piensa en un edificio. En la planta baja está el código, que nadie debe cambiar. Arriba, las oficinas de los datos fijos. Desde el segundo piso hacia arriba crece una bodega que se agranda según lo que llega. Y desde la azotea hacia abajo se apilan las cajas de trabajo de cada tarea. La bodega sube, las cajas bajan, y entre las dos queda el espacio libre.</p></div><div class="prose"><p>Cuando un sistema operativo carga un programa, le arma un <b>mapa de memoria</b> (<i>memory map</i>) con regiones de usos distintos. En un programa de C en Linux son, de las direcciones bajas a las altas:</p><ul><li><b>Código</b> (<i>text</i>): las instrucciones. Se puede leer y ejecutar, pero no escribir.</li><li><b>Datos de solo lectura</b> (<i>read-only data</i>, <code>.rodata</code>): constantes y textos fijos, como <code>"lista vacía"</code>.</li><li><b>Datos</b> (<i>data</i>, <code>.data</code>): las variables globales con valor inicial, como <code>int lista[5] = {3, 7, 1, 9, 5};</code>.</li><li><b>Datos en cero</b> (<code>.bss</code>): las globales sin valor inicial, que arrancan en cero y no ocupan espacio en el archivo ejecutable.</li><li><b>Montículo</b> (<i>heap</i>): la memoria que el programa pide mientras corre, con <code>malloc</code> en C, <code>new</code> en C++ y Java, o cada vez que Python crea un objeto. Crece hacia las direcciones altas.</li><li><b>Pila</b> (<i>stack</i>): los marcos de las llamadas, que crece hacia abajo desde las direcciones altas.</li></ul><p>Ojo con el nombre: el <b>montículo</b> de este capítulo es una <b>región de memoria dinámica</b>; no tiene relación con el montículo binario, la estructura de datos de <a href="https://aaramirez.github.io/algoritmos/07-monticulos.html" target="_blank" rel="noopener">Algoritmos, cap. 7</a>. Comparten el nombre en inglés, <i>heap</i>, y nada más.</p><p>Las dos regiones que crecen se manejan de formas muy distintas. La <b>pila</b> es automática: el código que genera el compilador la agranda y la achica moviendo <code>sp</code>, y una variable local desaparece sola cuando su función vuelve. El <b>montículo</b> es manual en C: <code>malloc</code> busca un bloque libre y devuelve su dirección, y el bloque vive hasta que el programa llama a <code>free</code>. Olvidar el <code>free</code> deja memoria ocupada para siempre, y usar un bloque después de liberarlo es uno de los errores más peligrosos de C. Java, Python y Go lo resuelven con un recolector de basura (<i>garbage collector</i>), que está en <a href="https://aaramirez.github.io/compiladores/temario.html" target="_blank" rel="noopener">Compiladores</a>; cómo el sistema operativo le entrega más memoria al montículo está en <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>.</p></div><figure class="fig fig-esquema" id="07-diagrama-6"><div class="lienzo"><svg viewBox="0 0 900 560" style="min-width:720px" role="img" aria-label="Dos mapas de memoria. A la izquierda, un programa de C en Linux x86-64, sin escala: de abajo hacia arriba código, datos de solo lectura, datos, datos en cero, el montículo que crece hacia arriba, las bibliotecas compartidas y la pila que crece hacia abajo cerca de 0x7FFF_FFFF_FFFF; arriba, el núcleo. A la derecha, el computador del curso de 4 KiB a escala: código desde 0x000, la lista desde 0x100, la zona del capítulo 13 de 0x200 a 0x3FF, el montículo desde 0x400 hacia arriba y la pila desde 0x1000 hacia abajo." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a07d6-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">PROGRAMA DE C EN LINUX X86-64 (SIN ESCALA)</text>
+<rect x="20" y="34" width="250" height="30" rx="4" class="caja"/>
+<text x="30" y="53" class="t t-s t-b" text-anchor="start">núcleo (el programa no entra)</text>
+<text x="280" y="53" class="t t-s t-mono t-m" text-anchor="start">desde 0xFFFF_8000_0000_0000</text>
+<rect x="20" y="68" width="250" height="36" rx="4" class="c-apl"/>
+<text x="30" y="90" class="t t-s t-b" text-anchor="start">pila ↓ (marcos de las llamadas)</text>
+<text x="280" y="90" class="t t-s t-mono t-m" text-anchor="start">tope cerca de 0x7FFF_FFFF_F000</text>
+<rect x="20" y="108" width="250" height="30" rx="4" class="caja" style="stroke-dasharray:4 3"/>
+<text x="30" y="127" class="t t-s t-m" text-anchor="start">… libre …</text>
+<rect x="20" y="142" width="250" height="30" rx="4" class="c-tra"/>
+<text x="30" y="161" class="t t-s t-b" text-anchor="start">bibliotecas compartidas</text>
+<text x="280" y="161" class="t t-s t-mono t-m" text-anchor="start">cerca de 0x7FFF_F7xx_xxxx</text>
+<rect x="20" y="176" width="250" height="30" rx="4" class="caja" style="stroke-dasharray:4 3"/>
+<text x="30" y="195" class="t t-s t-m" text-anchor="start">… libre …</text>
+<rect x="20" y="210" width="250" height="36" rx="4" class="c-fis"/>
+<text x="30" y="232" class="t t-s t-b" text-anchor="start">montículo ↑ (malloc)</text>
+<text x="280" y="232" class="t t-s t-mono t-m" text-anchor="start">justo después de los datos</text>
+<rect x="20" y="250" width="250" height="26" rx="4" class="c-enl"/>
+<text x="30" y="267" class="t t-s t-b" text-anchor="start">.bss: globales en cero</text>
+<rect x="20" y="280" width="250" height="26" rx="4" class="c-enl"/>
+<text x="30" y="297" class="t t-s t-b" text-anchor="start">.data: globales con valor</text>
+<rect x="20" y="310" width="250" height="26" rx="4" class="c-enl"/>
+<text x="30" y="327" class="t t-s t-b" text-anchor="start">.rodata: constantes y textos</text>
+<rect x="20" y="340" width="250" height="32" rx="4" class="c-red"/>
+<text x="30" y="360" class="t t-s t-b" text-anchor="start">código (.text)</text>
+<text x="280" y="360" class="t t-s t-mono t-m" text-anchor="start">cerca de 0x40_0000 (sin PIE)</text>
+<text x="20" y="394" class="t t-s t-m" text-anchor="start">0x0 (la página cero queda sin usar: atrapa punteros nulos)</text>
+<text x="20" y="416" class="t t-s" text-anchor="start">Con ASLR, pila, montículo y bibliotecas cambian de lugar en cada ejecución.</text>
+<text x="530" y="22" class="t t-xs t-b t-m" text-anchor="start">EL COMPUTADOR DEL CURSO (4 KIB, A ESCALA)</text>
+<rect x="600" y="446.5" width="160" height="27.5" rx="2" class="c-red"/>
+<text x="680" y="464.25" class="t t-s t-b" text-anchor="middle">código</text>
+<text x="592" y="478" class="t t-s t-mono t-m" text-anchor="end">0x000</text>
+<rect x="600" y="419" width="160" height="27.5" rx="2" class="c-enl"/>
+<text x="680" y="436.75" class="t t-s t-b" text-anchor="middle">datos: la lista en 0x100</text>
+<text x="592" y="450.5" class="t t-s t-mono t-m" text-anchor="end">0x100</text>
+<rect x="600" y="364" width="160" height="55" rx="2" class="caja"/>
+<text x="680" y="395.5" class="t t-s t-b" text-anchor="middle">cap. 13: manejador y teclado</text>
+<text x="592" y="423" class="t t-s t-mono t-m" text-anchor="end">0x200</text>
+<rect x="600" y="309" width="160" height="55" rx="2" class="c-fis"/>
+<text x="680" y="340.5" class="t t-s t-b" text-anchor="middle">montículo ↑</text>
+<text x="592" y="368" class="t t-s t-mono t-m" text-anchor="end">0x400</text>
+<rect x="600" y="61.5" width="160" height="247.5" rx="2" class="caja" style="stroke-dasharray:4 3"/>
+<text x="680" y="189.25" class="t t-s t-m" text-anchor="middle">libre</text>
+<text x="592" y="313" class="t t-s t-mono t-m" text-anchor="end">0x600</text>
+<rect x="600" y="34" width="160" height="27.5" rx="2" class="c-apl"/>
+<text x="680" y="51.75" class="t t-s t-b" text-anchor="middle">pila ↓</text>
+<text x="592" y="65.5" class="t t-s t-mono t-m" text-anchor="end">0xF00</text>
+<text x="592" y="44" class="t t-s t-mono t-m" text-anchor="end">0x1000</text>
+<text x="770" y="471.125" class="t t-s t-mono t-m" text-anchor="start">suma: 0x00–0x5B</text>
+<text x="770" y="433.312" class="t t-s t-mono t-m" text-anchor="start">lista: 0x100–0x113</text>
+<text x="770" y="48" class="t t-s t-m" text-anchor="start">6 marcos:</text>
+<text x="770" y="64" class="t t-s t-mono t-m" text-anchor="start">0xFA0–0xFFF</text>
+<path d="M680 305.0L680 281.5" class="ln" marker-end="url(#a07d6-m)"/>
+<path d="M680 65.5L680 89.0" class="ln" marker-end="url(#a07d6-m)"/>
+</svg></div><figcaption><b>El mapa de memoria de un programa.</b> A la izquierda, el de un programa de C en Linux x86-64, de abajo hacia arriba: código, datos de solo lectura, datos, datos en cero, el montículo creciendo hacia arriba, las bibliotecas compartidas, y la pila creciendo hacia abajo desde cerca de <code>0x7FFF_FFFF_FFFF</code>, el final de la mitad baja de las direcciones de 48 bits; por encima está el núcleo del sistema operativo, al que el programa no puede entrar. A la derecha, el mapa del computador del curso, de 4 KiB: el código desde <code>0x000</code>, la lista desde <code>0x100</code>, la zona del manejador de interrupciones y del teclado del capítulo 13 de <code>0x200</code> a <code>0x3FF</code>, el montículo desde <code>0x400</code> y la pila desde <code>0x1000</code> hacia abajo.</figcaption></figure><div class="prose"><p>En un Linux real, las direcciones cambian en cada ejecución: el sistema operativo coloca la pila, el montículo y las bibliotecas en lugares al azar, una defensa llamada <b>ASLR</b> (<i>Address Space Layout Randomization</i>, aleatorización del espacio de direcciones). En el computador del curso todo está quieto, para poder seguirlo con el dedo.</p></div><div class="lab" id="07-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Mapa de memoria: declara variables globales, locales y dinámicas y mira en qué región cae cada una</h3></div><p class="hint">Toca cada línea del programa en C para declarar su variable y mira dónde aparece en el mapa de memoria del computador del curso, con su dirección. Después mueve la profundidad de las llamadas y los bloques pedidos con <code>malloc</code>: la pila baja, el montículo sube, y si se encuentran, el programa se queda sin memoria.</p><style>
+[id="07-lab-2"] .r7l2-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+[id="07-lab-2"] .r7l2-rot{font:700 .7rem var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin:2px 0 6px}
+[id="07-lab-2"] .r7l2-cod{display:grid;gap:4px}
+[id="07-lab-2"] .r7l2-cod button{font:500 .78rem/1.35 var(--f-mono);text-align:left;white-space:normal;overflow-wrap:anywhere;padding:5px 8px}
+[id="07-lab-2"] .r7l2-cod button.sangria{margin-left:1.4em}
+[id="07-lab-2"] .r7l2-cod .fijo{font:500 .78rem var(--f-mono);color:var(--muted);padding:2px 8px}
+[id="07-lab-2"] .r7l2-mapa{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:6px}
+[id="07-lab-2"] .r7l2-ejes{position:relative;font:500 .68rem var(--f-mono);color:var(--muted)}
+[id="07-lab-2"] .r7l2-ejes span{position:absolute;right:0;transform:translateY(-50%)}
+[id="07-lab-2"] .r7l2-barra{position:relative;height:420px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper)}
+[id="07-lab-2"] .r7l2-barra div{position:absolute;left:0;right:0;box-sizing:border-box;font:600 .7rem var(--f-display);display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+[id="07-lab-2"] .r7l2-barra .zona{border-top:1px solid var(--line);color:var(--muted);font-weight:500;justify-content:flex-start;padding-left:8px;text-align:left}
+[id="07-lab-2"] .r7l2-barra .cod{background:var(--c-red-s)}
+[id="07-lab-2"] .r7l2-barra .dat{background:var(--c-enl-s)}
+[id="07-lab-2"] .r7l2-barra .c13{background:var(--card)}
+[id="07-lab-2"] .r7l2-barra .item{right:auto;width:22%;border-radius:3px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);min-height:15px;font:600 .62rem/1 var(--f-mono);white-space:nowrap;text-overflow:ellipsis}
+[id="07-lab-2"] .r7l2-barra .etq{right:auto;padding:0 8px;font:600 .7rem/1.3 var(--f-display);color:var(--ink);background:none;justify-content:flex-start}
+[id="07-lab-2"] .r7l2-barra .item.nuevo{border-color:var(--warm);background:var(--warm-soft)}
+[id="07-lab-2"] .r7l2-barra .heap{background:var(--c-fis-s);border-top:2px solid var(--c-fis);color:var(--ink)}
+[id="07-lab-2"] .r7l2-barra .stack{background:var(--c-apl-s);border-bottom:2px solid var(--c-apl);color:var(--ink)}
+[id="07-lab-2"] .r7l2-barra .choque{background:var(--warm);opacity:.85;color:var(--card)}
+[id="07-lab-2"] table{border-collapse:collapse;font:500 .78rem var(--f-mono);width:100%;margin-top:8px}
+[id="07-lab-2"] td,[id="07-lab-2"] th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left}
+[id="07-lab-2"] th{font:700 .68rem var(--f-display);color:var(--muted)}
+[id="07-lab-2"] tr.nuevo td{background:var(--warm-soft)}
+</style>
+<div class="r7l2-dos">
+  <div>
+    <span class="r7l2-rot">El programa en C: toca una línea para declararla</span>
+    <div class="r7l2-cod" id="r7l2-cod"></div>
+    <div class="ctls">
+      <div class="ctl"><label for="r7l2-prof">Profundidad de las llamadas a suma (marcos de 16 bytes; 32 con tmp)</label><output id="r7l2-profo">0</output><input type="range" id="r7l2-prof" min="0" max="96" step="1" value="0"></div>
+      <div class="ctl"><label for="r7l2-blq">Bloques de 64 bytes pedidos con malloc</label><output id="r7l2-blqo">0</output><input type="range" id="r7l2-blq" min="0" max="40" step="1" value="0"></div>
+    </div>
+    <div class="btns"><button type="button" id="r7l2-todo">Declarar todo</button><button type="button" id="r7l2-borrar">Empezar de nuevo</button></div>
+  </div>
+  <div>
+    <span class="r7l2-rot">Memoria del computador del curso: 4 KiB</span>
+    <div class="r7l2-mapa"><div class="r7l2-ejes" id="r7l2-ejes"></div><div class="r7l2-barra" id="r7l2-barra" role="img" aria-label="El mapa de memoria de 4 KiB con las regiones de código, datos, montículo y pila, y las variables declaradas"></div></div>
+    <table><thead><tr><th>Declaración</th><th>Región</th><th>Dirección</th></tr></thead><tbody id="r7l2-tab"></tbody></table>
+  </div>
+</div>
+<div class="legend"><span><i style="background:var(--c-red-s);border:1.5px solid var(--c-red)"></i>código y constantes</span><span><i style="background:var(--c-enl-s);border:1.5px solid var(--c-enl)"></i>datos globales</span><span><i style="background:var(--c-fis-s);border:1.5px solid var(--c-fis)"></i>montículo</span><span><i style="background:var(--c-apl-s);border:1.5px solid var(--c-apl)"></i>pila</span></div>
+<div class="readout texto" id="r7l2-out" aria-live="polite"></div></div></section>
+<section><h2>Por qué escribir fuera de un arreglo es peligroso (la explotación está en Seguridad informática)</h2><div class="prose"><p>C no revisa los límites de un arreglo. Si una función tiene un arreglo local <code>char nombre[8]</code> y copia en él 16 bytes, C copia los 16: los 8 que sobran caen en lo que haya a continuación en la memoria. Y lo que hay a continuación, en el marco de pila, es justo lo más delicado.</p><p>En RISC-V, un marco típico con un arreglo de 8 bytes pone el arreglo abajo, en <code>0(sp)</code> a <code>7(sp)</code>, el <code>s0</code> guardado en <code>8(sp)</code> y la dirección de retorno en <code>12(sp)</code>. Como el arreglo se llena hacia las direcciones altas, el byte 9 pisa el <code>s0</code> del llamador y los bytes 13 a 16 pisan la <b>dirección de retorno</b>. La función sigue su trabajo sin enterarse, llega al epílogo, carga en <code>ra</code> lo que haya quedado ahí y salta. Si son bytes de un nombre largo, el programa salta a una dirección sin sentido y muere. Si alguien eligió esos bytes a propósito, el programa salta adonde ese alguien quiso.</p></div><figure class="fig fig-esquema" id="07-diagrama-7"><div class="lienzo"><svg viewBox="0 0 900 490" style="min-width:720px" role="img" aria-label="Un marco de 16 bytes con el arreglo nombre[8] abajo, el s0 guardado y la dirección de retorno arriba. Al copiar teclado más el cero final, 8 bytes, todo queda en su sitio. Al copiar procesador_RISCV, 16 bytes, los 8 de más pisan s0 (0x525F726F) y la dirección de retorno (0x56435349), y ret salta a esa dirección." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a07d7-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-apl)"/></marker></defs>
+<text x="20" y="22" class="t t-xs t-b t-m" text-anchor="start">EL MARCO ANTES DE COPIAR</text>
+<text x="20" y="54" class="t t-s t-mono t-m" text-anchor="start">12(sp)</text>
+<text x="80" y="54" class="t t-s t-b" text-anchor="start">ra guardada</text>
+<rect x="20" y="62" width="56" height="36" rx="4" class="c-apl"/>
+<text x="48" y="86" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="82" y="62" width="56" height="36" rx="4" class="c-apl"/>
+<text x="110" y="86" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="144" y="62" width="56" height="36" rx="4" class="c-apl"/>
+<text x="172" y="86" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="206" y="62" width="56" height="36" rx="4" class="c-apl"/>
+<text x="234" y="86" class="t t-s t-m" text-anchor="middle">·</text>
+<text x="20" y="116" class="t t-s t-mono t-m" text-anchor="start">0x0000003C (válida)</text>
+<text x="20" y="136" class="t t-s t-mono t-m" text-anchor="start">8(sp)</text>
+<text x="80" y="136" class="t t-s t-b" text-anchor="start">s0 guardado</text>
+<rect x="20" y="144" width="56" height="36" rx="4" class="c-enl"/>
+<text x="48" y="168" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="82" y="144" width="56" height="36" rx="4" class="c-enl"/>
+<text x="110" y="168" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="144" y="144" width="56" height="36" rx="4" class="c-enl"/>
+<text x="172" y="168" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="206" y="144" width="56" height="36" rx="4" class="c-enl"/>
+<text x="234" y="168" class="t t-s t-m" text-anchor="middle">·</text>
+<text x="20" y="218" class="t t-s t-mono t-m" text-anchor="start">4(sp)</text>
+<text x="80" y="218" class="t t-s t-b" text-anchor="start">nombre[4..7]</text>
+<rect x="20" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="48" y="250" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="82" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="110" y="250" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="144" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="172" y="250" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="206" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="234" y="250" class="t t-s t-m" text-anchor="middle">·</text>
+<text x="20" y="300" class="t t-s t-mono t-m" text-anchor="start">0(sp)</text>
+<text x="80" y="300" class="t t-s t-b" text-anchor="start">nombre[0..3]</text>
+<rect x="20" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="48" y="332" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="82" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="110" y="332" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="144" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="172" y="332" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="206" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="234" y="332" class="t t-s t-m" text-anchor="middle">·</text>
+<text x="320" y="22" class="t t-xs t-b t-m" text-anchor="start">COPIAR "teclado" (8 BYTES)</text>
+<text x="320" y="54" class="t t-s t-mono t-m" text-anchor="start">12(sp)</text>
+<text x="380" y="54" class="t t-s t-b" text-anchor="start">ra guardada</text>
+<rect x="320" y="62" width="56" height="36" rx="4" class="c-apl"/>
+<text x="348" y="86" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="382" y="62" width="56" height="36" rx="4" class="c-apl"/>
+<text x="410" y="86" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="444" y="62" width="56" height="36" rx="4" class="c-apl"/>
+<text x="472" y="86" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="506" y="62" width="56" height="36" rx="4" class="c-apl"/>
+<text x="534" y="86" class="t t-s t-m" text-anchor="middle">·</text>
+<text x="320" y="116" class="t t-s t-mono t-m" text-anchor="start">0x0000003C: intacta</text>
+<text x="320" y="136" class="t t-s t-mono t-m" text-anchor="start">8(sp)</text>
+<text x="380" y="136" class="t t-s t-b" text-anchor="start">s0 guardado</text>
+<rect x="320" y="144" width="56" height="36" rx="4" class="c-enl"/>
+<text x="348" y="168" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="382" y="144" width="56" height="36" rx="4" class="c-enl"/>
+<text x="410" y="168" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="444" y="144" width="56" height="36" rx="4" class="c-enl"/>
+<text x="472" y="168" class="t t-s t-m" text-anchor="middle">·</text>
+<rect x="506" y="144" width="56" height="36" rx="4" class="c-enl"/>
+<text x="534" y="168" class="t t-s t-m" text-anchor="middle">·</text>
+<text x="320" y="218" class="t t-s t-mono t-m" text-anchor="start">4(sp)</text>
+<text x="380" y="218" class="t t-s t-b" text-anchor="start">nombre[4..7]</text>
+<rect x="320" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="348" y="250" class="t t-s t-mono t-b" text-anchor="middle">'a'</text>
+<rect x="382" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="410" y="250" class="t t-s t-mono t-b" text-anchor="middle">'d'</text>
+<rect x="444" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="472" y="250" class="t t-s t-mono t-b" text-anchor="middle">'o'</text>
+<rect x="506" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="534" y="250" class="t t-s t-mono t-b" text-anchor="middle">'\0'</text>
+<text x="320" y="300" class="t t-s t-mono t-m" text-anchor="start">0(sp)</text>
+<text x="380" y="300" class="t t-s t-b" text-anchor="start">nombre[0..3]</text>
+<rect x="320" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="348" y="332" class="t t-s t-mono t-b" text-anchor="middle">'t'</text>
+<rect x="382" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="410" y="332" class="t t-s t-mono t-b" text-anchor="middle">'e'</text>
+<rect x="444" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="472" y="332" class="t t-s t-mono t-b" text-anchor="middle">'c'</text>
+<rect x="506" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="534" y="332" class="t t-s t-mono t-b" text-anchor="middle">'l'</text>
+<text x="620" y="22" class="t t-xs t-b t-m" text-anchor="start">COPIAR "procesador_RISCV" (16)</text>
+<text x="620" y="54" class="t t-s t-mono t-m" text-anchor="start">12(sp)</text>
+<text x="680" y="54" class="t t-s t-b" text-anchor="start">ra guardada</text>
+<rect x="620" y="62" width="56" height="36" rx="4" class="c-fis"/>
+<text x="648" y="86" class="t t-s t-mono t-b" text-anchor="middle">'I'</text>
+<rect x="682" y="62" width="56" height="36" rx="4" class="c-fis"/>
+<text x="710" y="86" class="t t-s t-mono t-b" text-anchor="middle">'S'</text>
+<rect x="744" y="62" width="56" height="36" rx="4" class="c-fis"/>
+<text x="772" y="86" class="t t-s t-mono t-b" text-anchor="middle">'C'</text>
+<rect x="806" y="62" width="56" height="36" rx="4" class="c-fis"/>
+<text x="834" y="86" class="t t-s t-mono t-b" text-anchor="middle">'V'</text>
+<text x="620" y="116" class="t t-s t-mono k-apl t-b" text-anchor="start">ra = 0x56435349</text>
+<text x="620" y="136" class="t t-s t-mono t-m" text-anchor="start">8(sp)</text>
+<text x="680" y="136" class="t t-s t-b" text-anchor="start">s0 guardado</text>
+<rect x="620" y="144" width="56" height="36" rx="4" class="c-fis"/>
+<text x="648" y="168" class="t t-s t-mono t-b" text-anchor="middle">'o'</text>
+<rect x="682" y="144" width="56" height="36" rx="4" class="c-fis"/>
+<text x="710" y="168" class="t t-s t-mono t-b" text-anchor="middle">'r'</text>
+<rect x="744" y="144" width="56" height="36" rx="4" class="c-fis"/>
+<text x="772" y="168" class="t t-s t-mono t-b" text-anchor="middle">'_'</text>
+<rect x="806" y="144" width="56" height="36" rx="4" class="c-fis"/>
+<text x="834" y="168" class="t t-s t-mono t-b" text-anchor="middle">'R'</text>
+<text x="620" y="198" class="t t-s t-mono k-apl t-b" text-anchor="start">s0 = 0x525F726F</text>
+<text x="620" y="218" class="t t-s t-mono t-m" text-anchor="start">4(sp)</text>
+<text x="680" y="218" class="t t-s t-b" text-anchor="start">nombre[4..7]</text>
+<rect x="620" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="648" y="250" class="t t-s t-mono t-b" text-anchor="middle">'e'</text>
+<rect x="682" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="710" y="250" class="t t-s t-mono t-b" text-anchor="middle">'s'</text>
+<rect x="744" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="772" y="250" class="t t-s t-mono t-b" text-anchor="middle">'a'</text>
+<rect x="806" y="226" width="56" height="36" rx="4" class="c-red"/>
+<text x="834" y="250" class="t t-s t-mono t-b" text-anchor="middle">'d'</text>
+<text x="620" y="300" class="t t-s t-mono t-m" text-anchor="start">0(sp)</text>
+<text x="680" y="300" class="t t-s t-b" text-anchor="start">nombre[0..3]</text>
+<rect x="620" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="648" y="332" class="t t-s t-mono t-b" text-anchor="middle">'p'</text>
+<rect x="682" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="710" y="332" class="t t-s t-mono t-b" text-anchor="middle">'r'</text>
+<rect x="744" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="772" y="332" class="t t-s t-mono t-b" text-anchor="middle">'o'</text>
+<rect x="806" y="308" width="56" height="36" rx="4" class="c-red"/>
+<text x="834" y="332" class="t t-s t-mono t-b" text-anchor="middle">'c'</text>
+<text x="320" y="386" class="t t-s t-m" text-anchor="start">Los bytes se escriben de las direcciones bajas a las altas (de abajo hacia arriba en el dibujo).</text>
+<rect x="20" y="400" width="860" height="74" rx="8" class="c-fis"/>
+<text x="36" y="424" class="t t-s" text-anchor="start">Al volver, el epílogo hace lw ra, 12(sp) y carga 0x56435349 (los bytes 'I', 'S', 'C', 'V' en orden little endian).</text>
+<text x="36" y="444" class="t t-s" text-anchor="start">ret salta ahí: con bytes al azar el programa muere; con bytes elegidos, salta adonde quiso quien los escribió.</text>
+<text x="36" y="464" class="t t-s t-b" text-anchor="start">C no revisa el largo del arreglo. Python sí: lista[8] sobre una lista de 8 elementos lanza IndexError.</text>
+</svg></div><figcaption><b>Escribir fuera de un arreglo pisa el marco.</b> A la izquierda, un marco de 16 bytes con el arreglo <code>nombre[8]</code> abajo, el <code>s0</code> guardado y la dirección de retorno arriba. En el medio, después de copiar un nombre de 7 letras más el cero final: todo en su sitio. A la derecha, después de copiar 16 bytes: los 8 de más pisaron el <code>s0</code> y la dirección de retorno, y al volver, <code>ret</code> salta a una dirección que nadie eligió, o que eligió quien escribió los datos.</figcaption></figure><div class="prose"><p>Este error, el <b>desbordamiento de búfer</b> (<i>buffer overflow</i>), es tan viejo como C y sigue apareciendo. Hay defensas en varias capas: el compilador pone un valor testigo (<i>stack canary</i>) entre las variables y la dirección de retorno y revisa que siga intacto antes de volver; el procesador marca la pila como no ejecutable; el sistema operativo cambia las direcciones con ASLR. Y hay lenguajes que revisan cada acceso: en Python, <code>lista[5]</code> sobre una lista de 5 elementos lanza <code>IndexError</code> en lugar de leer lo que siga en la memoria, y Rust revisa los límites salvo que el programador lo desactive explícitamente. Cómo se explota un desbordamiento y cómo se combinan las defensas es tema de <a href="https://aaramirez.github.io/seguridad-informatica/temario.html" target="_blank" rel="noopener">Seguridad informática</a>.</p></div><div class="caso"><b>Un caso real</b><p>El 2 de noviembre de 1988, un programa empezó a copiarse solo de un computador a otro por Internet, que entonces unía unas 60.000 máquinas. Fue el gusano de Morris, y una de sus vías de entrada era el servicio <code>fingerd</code>, que leía una línea de la red con la función <code>gets</code> de C en un arreglo de 512 bytes en la pila. <code>gets</code> no sabe cuánto mide el arreglo: copia hasta el fin de línea. El gusano mandaba una línea más larga, que pisaba la dirección de retorno con una dirección dentro de sus propios datos. Se estima que infectó varios miles de máquinas en un día. <code>gets</code> fue declarada obsoleta y quedó eliminada del lenguaje en la norma C11.</p></div><div class="ml"><b>En la práctica</b><p><b>Leer una traza de la pila.</b> Cuando un programa falla, el mensaje que muestra Python (<i>Traceback</i>), Java o un depurador como gdb (<code>bt</code>, <i>backtrace</i>) es la pila de llamadas leída marco por marco: qué función llamó a cuál, de la más reciente a la más antigua. Los equipos de soporte la leen de abajo hacia arriba para entender cómo se llegó al error. Los perfiladores, como <code>perf</code> en Linux, toman miles de fotos de la pila por segundo para contar en qué funciones pasa el tiempo un programa; esas fotos son las que dibujan los gráficos de llamas (<i>flame graphs</i>), y son más fáciles de tomar cuando los programas guardan el puntero de marco.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>Llamar a una función es guardar adónde volver y saltar; en RISC-V lo hace <code>jal ra</code>, y <code>ret</code> vuelve. Como las llamadas se anidan, cada una apila un <b>marco de pila</b> con su dirección de retorno, los registros que debe preservar y sus variables locales, y lo desapila al volver: el prólogo y el epílogo. La <b>convención de llamada</b> decide quién guarda qué: argumentos y resultado en <code>a0</code> a <code>a7</code>, temporales que cuida el llamador y registros <code>s</code> que cuida el llamado. Gracias a ese acuerdo se combina código de distintos autores y compiladores. La recursión es una llamada más: la suma de la lista apila 6 marcos y ejecuta 102 instrucciones en lugar de 33. El mapa de memoria reparte el programa en código, datos, un montículo que sube y una pila que baja. Y como C no revisa los límites, escribir fuera de un arreglo puede pisar la dirección de retorno.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Qué hace exactamente <code>jal ra, suma</code> si está en la dirección <code>0x0C</code>?</summary><p>Guarda <code>0x10</code> (PC + 4) en <code>ra</code> y salta a la dirección de <code>suma</code>. Al terminar, <code>ret</code> (<code>jalr x0, 0(ra)</code>) vuelve a <code>0x10</code>.</p></details><details><summary>¿Por qué <code>suma</code> guarda <code>ra</code> en la pila si <code>jal</code> ya lo dejó en un registro?</summary><p>Porque <code>suma</code> llama a otra función (a sí misma), y ese segundo <code>jal</code> pisaría <code>ra</code>. Una función hoja, que no llama a nadie, puede dejar <code>ra</code> en su registro.</p></details><details><summary>Una función usa <code>t0</code> y <code>s2</code>, y llama a otra. ¿Cuál de los dos puede encontrar cambiado después de la llamada y quién debe guardar cada uno?</summary><p><code>t0</code> puede volver cambiado: es temporal, y si el llamador lo necesita, lo guarda él antes de llamar. <code>s2</code> vuelve intacto: lo debe guardar y restaurar la función llamada si lo usa.</p></details><details><summary>Con la pila en <code>0x1000</code> y marcos de 16 bytes, ¿cuánto vale <code>sp</code> en el caso base de <code>suma</code> con una lista de 3 elementos?</summary><p>Hay 4 llamadas (con 3, 2, 1 y 0 elementos), así que 4 marcos: <code>0x1000 − 64 = 0xFC0</code>.</p></details><details><summary>¿En qué región del mapa de memoria vive cada uno: una variable global con valor inicial, una variable local, el bloque que devuelve <code>malloc</code> y el código de <code>suma</code>?</summary><p>En los datos (<code>.data</code>), en la pila (o en un registro), en el montículo y en el código, respectivamente.</p></details><details><summary>¿Por qué copiar 16 bytes en un arreglo local de 8 puede hacer que una función «vuelva» a un lugar equivocado?</summary><p>Porque en el marco, por encima del arreglo, están el <code>s0</code> guardado y la dirección de retorno; los bytes de más los pisan, y el epílogo carga en <code>ra</code> lo que quedó y salta ahí.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la zona roja (<i>red zone</i>) de 128 bytes de la ABI de x86-64 en Linux y por qué una función hoja puede usar la pila sin mover <code>rsp</code>?<small>Pista: busca «System V ABI red zone».</small></li><li>¿Por qué la convención de RISC-V y la de x86-64 piden que el puntero de pila esté alineado a 16 bytes?<small>Pista: busca «stack alignment 16 bytes SSE».</small></li><li>¿Qué es una llamada de cola (<i>tail call</i>) y por qué algunos lenguajes garantizan que no gasta pila mientras Python decidió no hacerlo?<small>Pista: busca «tail call optimization Guido van Rossum».</small></li><li>¿Qué es una pila sombra (<i>shadow stack</i>) por hardware, como la de Intel CET, y qué ataque frena?</li><li>¿Cómo hace <code>malloc</code> para recordar qué bloques del montículo están libres, y qué es la fragmentación?<small>Pista: busca «malloc free list fragmentation».</small></li><li>¿Qué hace <code>alloca</code> en C y por qué se considera arriesgado?</li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://github.com/riscv-non-isa/riscv-elf-psabi-doc" target="_blank" rel="noopener">ABI de RISC-V (psABI) <small>la convención de llamada oficial de RISC-V, con los papeles de cada registro, en inglés</small></a><a class="vid" href="https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention" target="_blank" rel="noopener">Convención de llamada x64 de Microsoft <small>cómo llama Windows a una función en x86-64, con el espacio reservado en la pila</small></a><a class="vid" href="https://csapp.cs.cmu.edu/" target="_blank" rel="noopener">Computer Systems: A Programmer's Perspective <small>el libro de Bryant y O'Hallaron, de Carnegie Mellon, cuyo capítulo 3 recorre funciones, pilas y desbordamientos en x86-64, en inglés</small></a><a class="vid" href="https://godbolt.org" target="_blank" rel="noopener">Compiler Explorer <small>para ver el prólogo y el epílogo de cualquier función en decenas de ISA</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="07-lab-1"]');
+const $=id=>raiz.querySelector('#r7l1-'+id);
+/*RV-INICIO*/
+/* RV: ensamblador y simulador mínimo de RV32I para los laboratorios del curso «Arquitectura del computador».
+   Va copiado dentro de la IIFE de cada laboratorio (el motor solo admite <script> en línea). Sin dependencias.
+   - RV.ensamblar(texto) -> {ins:[{pc,m,ops,linea,nl,code,fmt,campos}], etq, error}
+   - RV.estado(mem) -> {r:Int32Array(32), pc, mem:{dir:valor}, fin}
+   - RV.paso(prog, st) ejecuta una instrucción y devuelve {cambio:{reg o mem}, salto, acceso} */
+const RV=(function(){
+  const ABI=['zero','ra','sp','gp','tp','t0','t1','t2','s0','s1','a0','a1','a2','a3','a4','a5','a6','a7','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','t3','t4','t5','t6'];
+  const REG={};ABI.forEach((n,i)=>{REG[n]=i;REG['x'+i]=i;});REG.fp=8;
+  const R={add:[0,0],sub:[0,32],sll:[1,0],slt:[2,0],sltu:[3,0],xor:[4,0],srl:[5,0],sra:[5,32],or:[6,0],and:[7,0]};
+  const IA={addi:0,slti:2,sltiu:3,xori:4,ori:6,andi:7};
+  const SH={slli:[1,0],srli:[5,0],srai:[5,32]};
+  const BR={beq:0,bne:1,blt:4,bge:5,bltu:6,bgeu:7};
+  const hex=(v,n)=>(v>>>0).toString(16).toUpperCase().padStart(n||8,'0');
+  function num(s){s=String(s).trim().toLowerCase();let neg=false;if(s[0]==='-'){neg=true;s=s.slice(1);}else if(s[0]==='+')s=s.slice(1);
+    if(!/^(0x[0-9a-f]+|[0-9]+)$/.test(s))return NaN;const v=s.startsWith('0x')?parseInt(s,16):parseInt(s,10);return neg?-v:v;}
+  function reg(s){const k=String(s||'').trim().toLowerCase();if(!(k in REG))throw 'registro desconocido «'+s+'»';return REG[k];}
+  function memop(s){const m=/^\s*([-+]?(?:0x[0-9a-fA-F]+|\d+))?\s*\(\s*([a-z0-9]+)\s*\)\s*$/i.exec(s||'');
+    if(!m)throw 'se esperaba desplazamiento(registro), como 0(a0); llegó «'+(s||'')+'»';return [m[1]?num(m[1]):0,reg(m[2])];}
+  function expandir(m,o){
+    switch(m){
+      case 'j':return ['jal',['x0',o[0]]];
+      case 'mv':return ['addi',[o[0],o[1],'0']];
+      case 'li':return ['addi',[o[0],'x0',o[1]]];
+      case 'neg':return ['sub',[o[0],'x0',o[1]]];
+      case 'ret':return ['jalr',['x0','0(ra)']];
+      case 'nop':return ['addi',['x0','x0','0']];
+      case 'ble':return ['bge',[o[1],o[0],o[2]]];
+      case 'bgt':return ['blt',[o[1],o[0],o[2]]];
+      case 'beqz':return ['beq',[o[0],'x0',o[1]]];
+      case 'bnez':return ['bne',[o[0],'x0',o[1]]];
+      case 'call':return ['jal',['ra',o[0]]];
+    }
+    if(m==='jal'&&o.length===1)return ['jal',['ra',o[0]]];
+    return [m,o];
+  }
+  function nops(o,k,m){if(o.length!==k)throw m+' lleva '+k+' operando'+(k>1?'s':'')+', separados por comas';}
+  function imm12(v,m){if(isNaN(v))throw 'el inmediato de '+m+' no es un número';if(v<-2048||v>2047)throw 'el inmediato de '+m+' debe estar entre −2048 y 2047 (12 bits con signo)';return v&0xFFF;}
+  function destino(t,etq,pc,m){if(t in etq)return etq[t]-pc;const v=num(t);if(isNaN(v))throw 'etiqueta desconocida «'+t+'» en '+m;return v;}
+  /* Codifica una instrucción. Devuelve {code, fmt, campos:[{n:nombre, a:bit alto, b:bit bajo, v:valor, c:clase}]}. */
+  function codificar(m0,o0,pc,etq){
+    const [m,o]=expandir(m0,o0);
+    const C=(n,a,b,v,c)=>({n,a,b,v,c});
+    if(m in R){nops(o,3,m);const [f3,f7]=R[m],rd=reg(o[0]),r1=reg(o[1]),r2=reg(o[2]);
+      return {code:((f7<<25)|(r2<<20)|(r1<<15)|(f3<<12)|(rd<<7)|0x33)>>>0,fmt:'R',campos:[C('funct7',31,25,f7,'f'),C('rs2',24,20,r2,'s'),C('rs1',19,15,r1,'s'),C('funct3',14,12,f3,'f'),C('rd',11,7,rd,'d'),C('opcode',6,0,0x33,'o')]};}
+    if(m in IA){nops(o,3,m);const rd=reg(o[0]),r1=reg(o[1]),i=imm12(num(o[2]),m);
+      return {code:((i<<20)|(r1<<15)|(IA[m]<<12)|(rd<<7)|0x13)>>>0,fmt:'I',campos:[C('imm[11:0]',31,20,i,'i'),C('rs1',19,15,r1,'s'),C('funct3',14,12,IA[m],'f'),C('rd',11,7,rd,'d'),C('opcode',6,0,0x13,'o')]};}
+    if(m in SH){nops(o,3,m);const [f3,f7]=SH[m],rd=reg(o[0]),r1=reg(o[1]),s=num(o[2]);if(!(s>=0&&s<32))throw 'el desplazamiento de '+m+' va de 0 a 31';
+      return {code:((f7<<25)|(s<<20)|(r1<<15)|(f3<<12)|(rd<<7)|0x13)>>>0,fmt:'I',campos:[C('funct7',31,25,f7,'f'),C('shamt',24,20,s,'i'),C('rs1',19,15,r1,'s'),C('funct3',14,12,f3,'f'),C('rd',11,7,rd,'d'),C('opcode',6,0,0x13,'o')]};}
+    if(m==='lw'||m==='jalr'){nops(o,2,m);const rd=reg(o[0]),[v,r1]=memop(o[1]),i=imm12(v,m),op=m==='lw'?0x03:0x67,f3=m==='lw'?2:0;
+      return {code:((i<<20)|(r1<<15)|(f3<<12)|(rd<<7)|op)>>>0,fmt:'I',campos:[C('imm[11:0]',31,20,i,'i'),C('rs1',19,15,r1,'s'),C('funct3',14,12,f3,'f'),C('rd',11,7,rd,'d'),C('opcode',6,0,op,'o')]};}
+    if(m==='sw'){nops(o,2,m);const r2=reg(o[0]),[v,r1]=memop(o[1]),i=imm12(v,m);
+      return {code:(((i>>5)<<25)|(r2<<20)|(r1<<15)|(2<<12)|((i&31)<<7)|0x23)>>>0,fmt:'S',campos:[C('imm[11:5]',31,25,i>>5,'i'),C('rs2',24,20,r2,'s'),C('rs1',19,15,r1,'s'),C('funct3',14,12,2,'f'),C('imm[4:0]',11,7,i&31,'i'),C('opcode',6,0,0x23,'o')]};}
+    if(m in BR){nops(o,3,m);const r1=reg(o[0]),r2=reg(o[1]),off=destino(o[2],etq,pc,m);
+      if(off%2||off<-4096||off>4094)throw 'el salto de '+m+' queda fuera de alcance (±4 KiB, par)';const x=off&0x1FFF;
+      const hi=(((x>>12)&1)<<6)|((x>>5)&0x3F),lo=(((x>>1)&0xF)<<1)|((x>>11)&1);
+      return {code:((hi<<25)|(r2<<20)|(r1<<15)|(BR[m]<<12)|(lo<<7)|0x63)>>>0,fmt:'B',off,campos:[C('imm[12|10:5]',31,25,hi,'i'),C('rs2',24,20,r2,'s'),C('rs1',19,15,r1,'s'),C('funct3',14,12,BR[m],'f'),C('imm[4:1|11]',11,7,lo,'i'),C('opcode',6,0,0x63,'o')]};}
+    if(m==='jal'){nops(o,2,m);const rd=reg(o[0]),off=destino(o[1],etq,pc,m);
+      if(off%2||off<-(1<<20)||off>=(1<<20))throw 'el salto de jal queda fuera de alcance (±1 MiB, par)';const x=off&0x1FFFFF;
+      const im=(((x>>20)&1)<<19)|(((x>>1)&0x3FF)<<9)|(((x>>11)&1)<<8)|((x>>12)&0xFF);
+      return {code:((im<<12)|(rd<<7)|0x6F)>>>0,fmt:'J',off,campos:[C('imm[20|10:1|11|19:12]',31,12,im,'i'),C('rd',11,7,rd,'d'),C('opcode',6,0,0x6F,'o')]};}
+    if(m==='lui'||m==='auipc'){nops(o,2,m);const rd=reg(o[0]),v=num(o[1]);if(isNaN(v)||v<0||v>0xFFFFF)throw 'el inmediato de '+m+' va de 0 a 0xFFFFF (20 bits)';const op=m==='lui'?0x37:0x17;
+      return {code:((v<<12)|(rd<<7)|op)>>>0,fmt:'U',campos:[C('imm[31:12]',31,12,v,'i'),C('rd',11,7,rd,'d'),C('opcode',6,0,op,'o')]};}
+    if(m==='ebreak'||m==='ecall'){nops(o,0,m);const i=m==='ebreak'?1:0;
+      return {code:((i<<20)|0x73)>>>0,fmt:'I',campos:[C('imm[11:0]',31,20,i,'i'),C('rs1',19,15,0,'s'),C('funct3',14,12,0,'f'),C('rd',11,7,0,'d'),C('opcode',6,0,0x73,'o')]};}
+    throw 'instrucción desconocida «'+m0+'» (este simulador entiende la base RV32I sin bytes ni medias palabras)';
+  }
+  function ensamblar(texto){
+    const ins=[],etq={};let pc=0;const lineas=String(texto).split('\n');
+    try{
+      lineas.forEach((l,k)=>{let s=l.split('#')[0].trim();
+        let mm;while((mm=/^([A-Za-z_][\w.]*)\s*:/.exec(s))){if(mm[1] in etq)throw {k,e:'la etiqueta «'+mm[1]+'» se repite'};etq[mm[1]]=pc;s=s.slice(mm[0].length).trim();}
+        if(!s)return;const p=s.split(/\s+/);const m=p.shift().toLowerCase();const ops=p.length?s.slice(m.length).split(',').map(x=>x.trim()).filter(x=>x!==''):[];
+        ins.push({pc,m,ops,linea:l.trim(),nl:k+1});pc+=4;});
+      ins.forEach(i=>{try{Object.assign(i,codificar(i.m,i.ops,i.pc,etq));}catch(e){throw {k:i.nl-1,e:String(e)};}});
+    }catch(e){return {ins:[],etq:{},error:'Línea '+(e.k+1)+': '+(e.e||e)};}
+    if(!ins.length)return {ins:[],etq:{},error:'No hay instrucciones.'};
+    return {ins,etq,error:null};
+  }
+  function estado(mem,regs){const st={r:new Int32Array(32),pc:0,mem:Object.assign({},mem||{}),fin:false,n:0};
+    if(regs)for(const k in regs)st.r[REG[k]]=regs[k];return st;}
+  /* Ejecuta una instrucción. Devuelve {reg, mem, salto, acceso} para pintar lo que cambió. */
+  function paso(prog,st){
+    if(st.fin)return null;const i=prog.ins.find(x=>x.pc===st.pc);
+    if(!i){st.fin=true;st.error='el contador de programa (0x'+hex(st.pc,2)+') no apunta a ninguna instrucción';return {error:st.error};}
+    const [m,o]=expandir(i.m,i.ops);const r=st.r;let npc=st.pc+4;const ev={ins:i};
+    const W=(k,v)=>{if(k!==0){r[k]=v|0;ev.reg=k;}};
+    const ld=a=>{if(a&3)throw 'dirección 0x'+hex(a,3)+' no alineada a 4 bytes';return st.mem[a]|0;};
+    try{
+      if(m in R){const a=r[reg(o[1])],b=r[reg(o[2])];let v;
+        switch(m){case 'add':v=a+b;break;case 'sub':v=a-b;break;case 'and':v=a&b;break;case 'or':v=a|b;break;case 'xor':v=a^b;break;
+          case 'slt':v=a<b?1:0;break;case 'sltu':v=(a>>>0)<(b>>>0)?1:0;break;case 'sll':v=a<<(b&31);break;case 'srl':v=a>>>(b&31);break;case 'sra':v=a>>(b&31);break;}
+        W(reg(o[0]),v);}
+      else if(m in IA){const a=r[reg(o[1])],x=num(o[2]);let v;
+        switch(m){case 'addi':v=a+x;break;case 'slti':v=a<x?1:0;break;case 'sltiu':v=(a>>>0)<(x>>>0)?1:0;break;case 'xori':v=a^x;break;case 'ori':v=a|x;break;case 'andi':v=a&x;break;}
+        W(reg(o[0]),v);}
+      else if(m in SH){const a=r[reg(o[1])],s=num(o[2]);W(reg(o[0]),m==='slli'?a<<s:m==='srli'?a>>>s:a>>s);}
+      else if(m==='lw'){const [x,b]=memop(o[1]);const a=(r[b]+x)|0;W(reg(o[0]),ld(a));ev.acceso={tipo:'lee',dir:a};}
+      else if(m==='sw'){const [x,b]=memop(o[1]);const a=(r[b]+x)|0;if(a&3)throw 'dirección 0x'+hex(a,3)+' no alineada a 4 bytes';st.mem[a]=r[reg(o[0])];ev.mem=a;ev.acceso={tipo:'escribe',dir:a};}
+      else if(m in BR){const a=r[reg(o[0])],b=r[reg(o[1])];let ok;
+        switch(m){case 'beq':ok=a===b;break;case 'bne':ok=a!==b;break;case 'blt':ok=a<b;break;case 'bge':ok=a>=b;break;case 'bltu':ok=(a>>>0)<(b>>>0);break;case 'bgeu':ok=(a>>>0)>=(b>>>0);break;}
+        if(ok){npc=st.pc+i.off;ev.salto=true;}else ev.salto=false;}
+      else if(m==='jal'){W(reg(o[0]),st.pc+4);npc=st.pc+i.off;ev.salto=true;}
+      else if(m==='jalr'){const [x,b]=memop(o[1]);const t=(r[b]+x)&~1;W(reg(o[0]),st.pc+4);npc=t;ev.salto=true;}
+      else if(m==='lui'){W(reg(o[0]),num(o[1])<<12);}
+      else if(m==='auipc'){W(reg(o[0]),st.pc+(num(o[1])<<12));}
+      else if(m==='ebreak'||m==='ecall'){st.fin=true;st.n++;ev.fin=true;return ev;}
+    }catch(e){st.fin=true;st.error=String(e);ev.error=st.error;return ev;}
+    r[0]=0;st.pc=npc>>>0;st.n++;return ev;
+  }
+  return {ABI,REG,hex,ensamblar,estado,paso,codificar};
+})();
+/*RV-FIN*/
+const FUENTE=['        addi a0, x0, 0x100  # a0 = dirección de la lista','        addi a1, x0, 5      # a1 = n','        lui  sp, 0x1        # sp = 0x1000','        jal  ra, suma       # llamar','        ebreak              # fin: a0 = resultado',
+'suma:   addi sp, sp, -16    # abrir el marco','        sw   ra, 12(sp)     # guardar la dirección de retorno','        sw   s0, 8(sp)      # guardar s0','        sw   s1, 4(sp)      # guardar s1','        addi s0, sp, 16     # s0 = puntero de marco',
+'        beq  a1, x0, base   # caso base','        lw   s1, 0(a0)      # s1 = lista[0]','        addi a0, a0, 4      # el resto de la lista','        addi a1, a1, -1     # n - 1','        jal  ra, suma       # llamada recursiva','        add  a0, a0, s1     # resultado + lista[0]','        j    salir',
+'base:   addi a0, x0, 0      # la suma de nada es 0','salir:  lw   ra, 12(sp)','        lw   s0, 8(sp)','        lw   s1, 4(sp)','        addi sp, sp, 16     # cerrar el marco','        jalr x0, 0(ra)      # volver (ret)'];
+const LISTA=[3,7,1,9,5],TOPE=0x1000;
+const hx=(v,n)=>'0x'+RV.hex(v,n||3);
+const ETQ={ra:'ra guardada',s0:'s0 guardado',s1:'s1 guardado',r:'relleno'};
+const MUESTRA=['a0','a1','s1','ra','sp','s0'];
+let F=[],i=0,t=null;
+function simular(){
+  const n=+$('n').value,esp=+$('esp').value,lim=TOPE-esp;
+  const fuente=FUENTE.slice();fuente[1]='        addi a1, x0, '+n+'      # a1 = n';
+  const prog=RV.ensamblar(fuente.join('\n'));
+  const mem={};LISTA.forEach((v,k)=>mem[0x100+4*k]=v);
+  const st=RV.estado(mem);
+  const marcos=[];let llamadas=0,maxProf=0;
+  const cuadro=(ev,msg,extra)=>F.push(Object.assign({pc:st.pc,r:Array.from(st.r),mem:Object.assign({},st.mem),marcos:marcos.map(m=>Object.assign({},m)),msg,n:st.n,ev:ev||{},llamadas,maxProf},extra||{}));
+  F=[];cuadro(null,'Listo para empezar: el programa principal va a poner los argumentos y llamar a suma con n = '+n+'. Pulsa «Paso».');
+  let guard=0;
+  while(!st.fin&&guard<400){guard++;
+    const pc=st.pc,antes=Array.from(st.r);const ev=RV.paso(prog,st);if(!ev)break;
+    const nombre=ev.ins?ev.ins.linea.replace(/#.*$/,'').replace(/^\s*\w+:\s*/,'').trim():'';let msg='<b>'+hx(pc,2)+'</b> '+nombre+': ';
+    if(ev.error){msg+=ev.error;cuadro(ev,msg);break;}
+    if(pc===0x14){marcos.push({base:st.r[2],n:antes[11],prof:marcos.length+1});maxProf=Math.max(maxProf,marcos.length);
+      if(st.r[2]<lim){st.fin=true;marcos.pop();msg+='sp bajaría a '+hx(st.r[2])+', por debajo del límite de la pila ('+hx(lim)+').';
+        cuadro(ev,'<span class="warn">Desbordamiento de pila (stack overflow).</span> '+msg+' El marco número '+(marcos.length+1)+' ya no cabe: escribirlo pisaría la memoria de otra región. En un sistema real, el sistema operativo detiene el programa con un error de segmentación.',{desborde:true});break;}
+      msg+='abre el marco '+marcos.length+' (n = '+antes[11]+'): sp baja de '+hx(antes[2])+' a '+hx(st.r[2])+'.';}
+    else if(pc===0x54){const m=marcos.pop();msg+='cierra el marco '+(m?m.prof:'')+': sp sube a '+hx(st.r[2])+'.';}
+    else if(ev.ins&&ev.ins.m==='jal'&&ev.ins.ops[0]==='ra'){llamadas++;msg+='llama a suma: guarda en ra la dirección de vuelta, '+hx(st.r[1],2)+', y salta a 0x14.';}
+    else if(ev.ins&&ev.ins.m==='jalr'){msg+='vuelve a '+hx(st.pc,2)+' con el resultado a0 = '+st.r[10]+(st.pc===0x10?': de vuelta en el programa principal.':': de vuelta en la llamada de arriba, que va a sumarle su número.');}
+    else if(ev.ins&&ev.ins.m==='sw'){msg+='guarda '+hx(st.mem[ev.mem])+' en '+hx(ev.mem)+'.';}
+    else if(ev.ins&&ev.ins.m==='lw'){msg+=(ev.acceso.dir>=0x800?'recupera ':'lee la lista: ')+RV.ABI[ev.reg]+' = '+(ev.acceso.dir>=0x800?hx(st.r[ev.reg]):st.r[ev.reg])+' desde '+hx(ev.acceso.dir)+'.';}
+    else if(ev.ins&&ev.ins.m==='beq'){msg+=ev.salto?'n = 0: caso base, salta a 0x44.':'n = '+antes[11]+' ≠ 0: sigue con la recursión.';}
+    else if(ev.fin){msg+='fin. El resultado está en a0 = '+st.r[10]+'. Ejecutó '+st.n+' instrucciones, con '+llamadas+' llamadas a suma y hasta '+maxProf+' marcos a la vez.';}
+    else if(ev.reg!==undefined){const k=ev.reg;msg+=RV.ABI[k]+' = '+(k===2||k===8||k===1?hx(st.r[k]):st.r[k])+'.';}
+    cuadro(ev,msg);
+  }
+}
+function pintar(){
+  if(!F.length)return;const f=F[i];
+  const C=$('cod');C.innerHTML='';
+  FUENTE.forEach((l,k)=>{const d=document.createElement('div');const pc=k*4;d.className=(pc===f.pc&&!F[i].desborde?'pc':'')+(/^\w+:/.test(l)?' et':'');
+    const txt=(k===1?'        addi a1, x0, '+$('n').value:l).replace(/#.*$/,'').trim();
+    d.innerHTML='<span></span><span></span>';d.firstChild.textContent=RV.hex(pc,2);d.lastChild.textContent=txt;C.appendChild(d);});
+  const R=$('regs');R.innerHTML='';const ev=f.ev||{};
+  const filas=[['pc',f.pc,true]].concat(MUESTRA.map(n=>[n,f.r[RV.REG[n]],n==='sp'||n==='s0'||n==='ra']));
+  filas.forEach(([n,v,h])=>{const d=document.createElement('div');d.className=(ev.reg!==undefined&&RV.ABI[ev.reg]===n)?'cambio':'';
+    d.innerHTML='<b></b><span></span>';d.firstChild.textContent=n==='s0'?'s0 (fp)':n;d.lastChild.textContent=h?hx(v):String(v);R.appendChild(d);});
+  $('marcos').textContent='Marcos en la pila: '+f.marcos.length+' · instrucciones: '+f.n;
+  const P=$('pila');P.innerHTML='';const esp=+$('esp').value,lim=TOPE-esp;
+  const sp=f.r[2]>>>0,fp=f.r[8]>>>0;
+  const tope=document.createElement('div');tope.className='libre';tope.innerHTML='<span>'+hx(TOPE)+'</span><span>tope inicial de la pila</span><span class="ptr">'+(fp===TOPE?'← s0':'')+'</span>';P.appendChild(tope);
+  for(let a=TOPE-4;a>=lim;a-=4){
+    const m=f.marcos.find(x=>a>=x.base&&a<x.base+16);const off=m?a-m.base:null;
+    const d=document.createElement('div');
+    const tipo=off===12?'ra':off===8?'s0':off===4?'s1':off===0?'r':null;
+    d.className=(m?'m'+(m.prof===1?0:(m.prof%2?2:1)):'libre')+(ev.mem===a?' escrito':'')+(m&&off===12?' techo':'');
+    const val=(a in f.mem)?(tipo==='s1'?String(f.mem[a]):hx(f.mem[a])):'·';
+    const ptr=(sp===a?'← sp ':'')+(fp===a?'← s0':'');
+    d.innerHTML='<span></span><span></span><span class="ptr"></span>';
+    d.children[0].textContent=hx(a);d.children[1].textContent=m?(ETQ[tipo]+(tipo==='r'?'':' = '+val)+(off===12?'  · marco '+m.prof+', n = '+m.n:'')):(a in f.mem?'(viejo) '+val:'libre');d.children[2].textContent=ptr;
+    P.appendChild(d);}
+  const L=document.createElement('div');L.className='limite';L.textContent='límite de la pila: '+hx(lim)+' (abajo, otra región)';P.appendChild(L);
+  $('out').innerHTML='<span>Paso '+i+' de '+(F.length-1)+'. '+f.msg+'</span>';
+  $('atras').disabled=$('ini').disabled=i<=0;$('paso').disabled=$('fin').disabled=$('sig').disabled=i>=F.length-1;
+}
+const ms=()=>[900,550,300,140,50][+$('vel').value-1];
+function parar(){if(t){clearInterval(t);t=null;}$('play').textContent='▶ Reproducir';$('play').setAttribute('aria-pressed','false');}
+function ir(k){i=Math.max(0,Math.min(F.length-1,k));pintar();}
+function arrancar(){if(t)clearInterval(t);t=setInterval(()=>{if(i>=F.length-1){parar();return;}ir(i+1);},ms());}
+$('play').addEventListener('click',()=>{if(t){parar();return;}if(i>=F.length-1)ir(0);$('play').textContent='⏸ Pausa';$('play').setAttribute('aria-pressed','true');arrancar();});
+$('paso').addEventListener('click',()=>{parar();ir(i+1);});
+$('atras').addEventListener('click',()=>{parar();ir(i-1);});
+$('ini').addEventListener('click',()=>{parar();ir(0);});
+$('fin').addEventListener('click',()=>{parar();ir(F.length-1);});
+$('sig').addEventListener('click',()=>{parar();let k=i+1;while(k<F.length-1){const e=F[k].ev||{};if(e.ins&&(e.ins.m==='jal'&&e.ins.ops[0]==='ra'||e.ins.m==='jalr')||F[k].desborde)break;k++;}ir(k);});
+$('vel').addEventListener('input',()=>{$('velo').textContent=$('vel').value;if(t)arrancar();});
+function rehacer(){parar();$('espo').textContent=$('esp').value;simular();ir(0);}
+$('n').addEventListener('change',rehacer);
+$('esp').addEventListener('input',rehacer);
+rehacer();
+})();
+</script>
+<script>
+(function(){
+const raiz=document.querySelector('[id="07-lab-2"]');
+const $=id=>raiz.querySelector('#r7l2-'+id);
+const TAM=0x1000,TOPE=0x1000,HEAP=0x400,ALTO=420;
+/* Columna de cada marcador en el mapa: las variables vecinas van en columnas distintas para que sus nombres no se encimen. */
+const COL={lista:28,llam:51,aviso:74,suma:28,buf:51,copia:74};
+const hx=v=>'0x'+(v>>>0).toString(16).toUpperCase().padStart(3,'0');
+/* Cada declaración: texto, región, dirección, tamaño y explicación. Las direcciones son las del computador del curso. */
+const D=[
+  {id:'lista',et:'lista',txt:'int lista[5] = {3, 7, 1, 9, 5};',reg:'datos (.data)',dir:0x100,tam:20,
+   exp:'Una global con valor inicial va a la región de datos: el valor viaja dentro del programa. Ocupa 5 × 4 = 20 bytes, de 0x100 a 0x113.'},
+  {id:'llam',et:'llamadas',txt:'int llamadas;',reg:'datos en cero (.bss)',dir:0x114,tam:4,
+   exp:'Una global sin valor inicial va a .bss, justo después de los datos: arranca en cero y no ocupa lugar en el archivo del programa.'},
+  {id:'aviso',et:'aviso',txt:'const char aviso[] = "lista vacia";',reg:'solo lectura (.rodata)',dir:0x60,tam:12,
+   exp:'Una constante va a la región de solo lectura, junto al código: 11 letras más el cero final, 12 bytes. Escribir ahí provoca una excepción.'},
+  {id:'suma',et:'suma',txt:'int suma(int *a, int n) {',reg:'código (.text)',dir:0x14,tam:72,
+   exp:'El código de la función va a la región de código: sus 18 instrucciones ocupan 72 bytes, de 0x14 a 0x5B, como en la tabla del capítulo.'},
+  {id:'total',txt:'int total = 0;',reg:'registro (a2)',dir:null,tam:0,ind:true,
+   exp:'Una variable local pequeña ni siquiera llega a la memoria: el compilador la deja en un registro, aquí a2. Si no quedaran registros, iría al marco de pila.'},
+  {id:'buf',et:'tmp',txt:'int tmp[4];',reg:'pila (marco de suma)',dir:null,tam:16,ind:true,pila:true,
+   exp:'Un arreglo local no cabe en un registro: va al marco de pila de la función. Existe mientras la llamada esté viva y desaparece al volver.'},
+  {id:'copia',et:'copia',txt:'int *copia = malloc(5 * sizeof(int));',reg:'montículo',dir:HEAP,tam:20,ind:true,heap:true,
+   exp:'malloc pide 20 bytes al montículo y devuelve su dirección, 0x400. El puntero copia es local (registro o pila); el bloque vive en el montículo hasta que alguien llame a free.'},
+];
+const fijos={antes:'#include <stdlib.h>',cierre:'}'};
+let hechos={},ultimo=null;
+function y(a){return (1-a/TAM)*100;}
+function caja(cls,a,b,txt,title){const d=document.createElement('div');d.className=cls;d.style.top=y(b)+'%';d.style.height=Math.max(0.9,(b-a)/TAM*100)+'%';d.textContent=txt||'';if(title)d.title=title;return d;}
+function pintar(msg){
+  const prof=+$('prof').value,blq=+$('blq').value;$('profo').textContent=prof;$('blqo').textContent=blq;
+  // código
+  const C=$('cod');C.innerHTML='';
+  const fx=t=>{const p=document.createElement('div');p.className='fijo';p.textContent=t;C.appendChild(p);};
+  fx(fijos.antes);
+  D.forEach(d=>{const b=document.createElement('button');b.type='button';b.textContent=d.txt;b.className=d.ind?'sangria':'';
+    b.setAttribute('aria-pressed',hechos[d.id]?'true':'false');b.addEventListener('click',()=>{declarar(d.id);});C.appendChild(b);
+});
+  fx(fijos.cierre);
+  // mapa
+  const B=$('barra');B.innerHTML='';
+  B.appendChild(caja('zona cod',0x000,0x100,'código'));
+  B.appendChild(caja('zona dat',0x100,0x200,'datos'));
+  B.appendChild(caja('zona c13',0x200,0x400,'cap. 13: manejador y teclado'));
+  B.appendChild(caja('zona',0x400,TOPE,''));
+  const marco=16+(hechos.buf?16:0);
+  const pilaBajo=TOPE-marco*prof;
+  const heapAlto=HEAP+(hechos.copia?32:0)+64*blq;
+  const chica=(a,b)=>(b-a)/TAM*ALTO<18;
+  const etq=(txt,a,arriba)=>{const d=document.createElement('div');d.className='etq';d.style.top=y(a)+'%';if(arriba)d.style.transform='translateY(-100%)';d.textContent=txt;B.appendChild(d);};
+  if(heapAlto>HEAP){const t='montículo ↑ '+(heapAlto-HEAP)+' B',h=Math.min(heapAlto,TOPE),c=chica(HEAP,h);B.appendChild(caja('heap',HEAP,h,c?'':t));if(c)etq(t,h,true);}
+  if(pilaBajo<TOPE){const t='pila ↓ '+(TOPE-pilaBajo)+' B',l=Math.max(pilaBajo,HEAP),c=chica(l,TOPE);B.appendChild(caja('stack',l,TOPE,c?'':t));if(c)etq(t,l,false);}
+  const choque=heapAlto>pilaBajo;
+  if(choque)B.appendChild(caja('choque',pilaBajo,Math.min(heapAlto,TOPE),'¡choque!'));
+  D.forEach(d=>{if(!hechos[d.id]||d.dir===null&&!d.pila)return;let a=d.dir;
+    if(d.pila)a=TOPE-marco*Math.max(prof,1);
+    const it=caja('item'+(ultimo===d.id?' nuevo':''),a,a+Math.max(d.tam,4),d.et,d.txt);if(a<TOPE-0xA0){it.style.top='auto';it.style.bottom=(a/TAM*100)+'%';}it.style.left=COL[d.id]+'%';B.appendChild(it);});
+  // ejes
+  const E=$('ejes');E.innerHTML='';[0x000,0x100,0x200,0x400,0x800,0xC00,0x1000].forEach(a=>{const s=document.createElement('span');s.style.top=y(a)+'%';s.textContent=hx(a);E.appendChild(s);});
+  E.style.height='420px';
+  // tabla
+  const T=$('tab');T.innerHTML='';
+  D.forEach(d=>{if(!hechos[d.id])return;const tr=document.createElement('tr');tr.className=ultimo===d.id?'nuevo':'';
+    let dir=d.dir===null?(d.pila?hx(TOPE-marco*Math.max(prof,1)):'—'):hx(d.dir);
+    tr.innerHTML='<td></td><td></td><td></td>';tr.children[0].textContent=d.txt.replace(/\s*\{$/,'');tr.children[1].textContent=d.reg;tr.children[2].textContent=dir;T.appendChild(tr);});
+  // lectura
+  let s=msg||'';
+  const libre=pilaBajo-heapAlto;
+  s+='<span>Pila: '+(TOPE-pilaBajo)+' bytes ('+prof+' marco'+(prof===1?'':'s')+(hechos.buf&&prof?', de 32 bytes con tmp':'')+'). Montículo: '+(heapAlto-HEAP)+' bytes. ';
+  s+=choque?'</span><span class="warn">La pila y el montículo se encontraron: se pisan '+(heapAlto-pilaBajo)+' bytes. En un sistema real, malloc devolvería NULL (sin memoria) o la pila tocaría la página de guarda y el programa moriría.</span>'
+    :'Libre entre los dos: '+libre+' bytes.</span>';
+  $('out').innerHTML=s;
+}
+function declarar(id){const d=D.find(x=>x.id===id);if(!d)return;
+  if(hechos[id]){delete hechos[id];ultimo=null;pintar('<span>Quitaste <code></code>.</span>');$('out').querySelector('code').textContent=d.txt;return;}
+  hechos[id]=true;ultimo=id;
+  if(d.pila&&+$('prof').value===0){$('prof').value=1;}
+  pintar('<span class="big"></span><span>'+d.exp+'</span>');$('out').querySelector('.big').textContent=d.txt+' → '+d.reg;
+}
+$('prof').addEventListener('input',()=>pintar());
+$('blq').addEventListener('input',()=>pintar());
+$('todo').addEventListener('click',()=>{D.forEach(d=>hechos[d.id]=true);ultimo=null;if(+$('prof').value===0)$('prof').value=1;
+  pintar('<span>Todas las declaraciones en su lugar: código y constantes abajo, datos encima, el montículo desde 0x400 y la pila desde 0x1000 hacia abajo.</span>');});
+$('borrar').addEventListener('click',()=>{hechos={};ultimo=null;$('prof').value=0;$('blq').value=0;pintar('<span>Memoria vacía. Toca una línea del programa.</span>');});
+pintar('<span>Toca una línea del programa para declarar su variable y mira en qué región cae. Después mueve los deslizadores.</span>');
+})();
+</script>
+</body>
+</html>

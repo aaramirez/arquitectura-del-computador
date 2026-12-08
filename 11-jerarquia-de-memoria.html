@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="es">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-KX76XF8R');</script>
+<!-- End Google Tag Manager -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jerarquía de memoria · Arquitectura del computador · Arquitectura del computador</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KX76XF8R"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<div class="wrap" data-page="jerarquia-de-memoria">
+<header class="topbar"><a class="brand" href="index.html">Arquitectura del <b>computador</b></a><span class="eyebrow">Curso visual e interactivo · Computación</span><a class="al-sitio" href="https://aaramirez.github.io/">← Todos los cursos</a></header>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="Ruta de aprendizaje"></nav>
+<main>
+<header class="page-head"><span class="num">CAPÍTULO 11 DE 14</span><h1>La jerarquía de memoria</h1><p class="lede">Hasta aquí el computador del curso leía la memoria en un ciclo. Es mentira: en un procesador de 4 GHz, traer un dato de la RAM (Random Access Memory, memoria de acceso aleatorio) cuesta unos 246 ciclos. Este capítulo mide esa distancia, explica por qué la memoria se organiza en niveles, del registro al disco, y fija las latencias de referencia que usa el resto del curso.</p></header>
+<p class="aviso-curado" role="note">El material de Computación está en proceso de curado: puede tener errores.</p>
+<section><h2>El muro de la memoria: el procesador se aceleró mucho más que la RAM</h2><div class="prose"><p>En los capítulos 8 a 10, el computador del curso ejecutó el programa de la lista con un supuesto cómodo: la memoria responde en un ciclo. El procesador de un ciclo del <a href="08-ruta-de-datos.html">capítulo 8</a> busca la instrucción, lee el dato con <code>lw</code> y escribe el resultado, todo antes del siguiente pulso de reloj, y el <i>pipeline</i> del <a href="09-segmentacion.html">capítulo 9</a> dedica una etapa, MEM, a un acceso que nunca se demora. Este capítulo desmiente ese supuesto.</p><p>Recuerda el programa: suma la lista <code>[3, 7, 1, 9, 5]</code>, guardada desde la dirección <code>0x100</code>, y deja 25 en <code>a2</code>.</p><div class="code-copia code-lineas"><pre tabindex="0"><code><span class="ln">0x00  addi a2, x0, 0       # total = 0</span>
+<span class="ln">0x04  beq  a1, x0, fin     # bucle: si no quedan, terminar</span>
+<span class="ln">0x08  lw   t0, 0(a0)       # t0 = lista[i]</span>
+<span class="ln">0x0C  add  a2, a2, t0      # total += t0</span>
+<span class="ln">0x10  addi a0, a0, 4       # siguiente palabra</span>
+<span class="ln">0x14  addi a1, a1, -1      # queda uno menos</span>
+<span class="ln">0x18  j    bucle           # volver</span>
+<span class="ln">0x1C  ebreak               # fin</span></code></pre><button type="button" class="copiar copiar-todo">Copiar</button></div><p>Ejecuta 33 instrucciones. Cada una hay que leerla de la memoria, y las 5 <code>lw</code> leen además un dato: son <b>38 accesos a memoria</b>. Con la memoria de un ciclo, el programa entero cabe en unas pocas decenas de ciclos. Con una memoria real, cada acceso cuesta centenares.</p><p>La <b>latencia</b> (<i>latency</i>) de una memoria es el tiempo desde que se pide un dato hasta que llega. En un procesador Intel Core i7-6700 a 4 GHz, su frecuencia turbo (la base es 3,4 GHz, la del <a href="05-circuitos-secuenciales.html">capítulo 5</a>), un ciclo dura 0,25 ns, y leer un dato de la memoria principal tarda unos 61,5 ns medidos: <b>246 ciclos</b>. No siempre fue así. En 1997, un Pentium MMX a 200 MHz esperaba unos 35 ciclos por la memoria; en 2002, un Celeron de la familia Pentium 4 a 2,2 GHz, unos 282.</p></div><figure class="fig fig-comparacion" id="11-diagrama-1"><div class="lienzo"><svg viewBox="0 0 860 350" style="min-width:680px" role="img" aria-label="Cuatro procesadores medidos por 7-cpu.com: Pentium MMX de 1997, ciclo de 5 ns y RAM de 174 ns, 35 ciclos de espera; Celeron Pentium 4 de 2002, ciclo de 0,455 ns y RAM de 128 ns, 282 ciclos; Core i7-6700 de 2015, ciclo de 0,25 ns y RAM de 61,5 ns, 246 ciclos; Ryzen 5 5600G de 2021, ciclo de 0,225 ns y RAM de 85 ns, 376 ciclos. El ciclo se acortó 22 veces y la RAM casi no." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="24" class="t t-xs t-b t-m">CUÁNTOS CICLOS ESPERA EL PROCESADOR UN DATO DE LA RAM (MEDIDO POR 7-CPU.COM)</text>
+<text x="20" y="52" class="t t-s t-b t-m">procesador</text>
+<text x="250" y="52" class="t t-s t-b t-m" text-anchor="end">ciclo</text>
+<text x="330" y="52" class="t t-s t-b t-m" text-anchor="end">RAM</text>
+<text x="350" y="52" class="t t-s t-b t-m">espera en ciclos</text>
+<text x="20" y="86" class="t t-b">Pentium MMX</text>
+<text x="20" y="103" class="t t-s t-m">1997 · 200 MHz</text>
+<text x="250" y="92" class="t t-s t-mono" text-anchor="end">5 ns</text>
+<text x="330" y="92" class="t t-s t-mono" text-anchor="end">174 ns</text>
+<rect x="350" y="74" width="39.15" height="26" rx="4" class="c-fis"/>
+<text x="397.15" y="93" class="t t-b">35 ciclos</text>
+<text x="20" y="142" class="t t-b">Celeron (Pentium 4)</text>
+<text x="20" y="159" class="t t-s t-m">2002 · 2,2 GHz</text>
+<text x="250" y="148" class="t t-s t-mono" text-anchor="end">0,455 ns</text>
+<text x="330" y="148" class="t t-s t-mono" text-anchor="end">128 ns</text>
+<rect x="350" y="130" width="317.25" height="26" rx="4" class="c-fis"/>
+<text x="675.25" y="149" class="t t-b">282 ciclos</text>
+<text x="20" y="198" class="t t-b">Core i7-6700</text>
+<text x="20" y="215" class="t t-s t-m">2015 · 4,0 GHz</text>
+<text x="250" y="204" class="t t-s t-mono" text-anchor="end">0,250 ns</text>
+<text x="330" y="204" class="t t-s t-mono" text-anchor="end">62 ns</text>
+<rect x="350" y="186" width="276.75" height="26" rx="4" class="c-fis"/>
+<text x="634.75" y="205" class="t t-b">246 ciclos</text>
+<text x="20" y="254" class="t t-b">Ryzen 5 5600G</text>
+<text x="20" y="271" class="t t-s t-m">2021 · 4,45 GHz</text>
+<text x="250" y="260" class="t t-s t-mono" text-anchor="end">0,225 ns</text>
+<text x="330" y="260" class="t t-s t-mono" text-anchor="end">85 ns</text>
+<rect x="350" y="242" width="423.337" height="26" rx="4" class="c-fis"/>
+<text x="781.337" y="261" class="t t-b">376 ciclos</text>
+<path d="M350 64L350 296" class="ln"/>
+<text x="20" y="316" class="t t-s">En 24 años el ciclo se hizo 22 veces más corto (5 → 0,225 ns); la RAM apenas bajó de 174 a 60–85 ns.</text>
+<text x="20" y="336" class="t t-s t-m">Wulf y McKee (1995) supusieron procesador +80 % por año y DRAM +7 %: lo llamaron el muro de la memoria.</text>
+</svg></div><figcaption><b>El muro de la memoria, en cuatro procesadores.</b> Cada fila es un procesador medido por el sitio 7-cpu.com: su año, cuánto dura su ciclo y cuánto tarda en llegar un dato de la RAM, en nanosegundos. La barra es la misma espera contada en ciclos del procesador. En 24 años el ciclo se hizo 22 veces más corto (de 5 a 0,225 ns), pero la RAM solo pasó de 174 a unos 60 a 85 ns: la espera subió de 35 a 376 ciclos.</figcaption></figure><div class="prose"><p>La causa es que las dos tecnologías mejoran a ritmos distintos. El procesador ganó velocidad con transistores más pequeños y con todo lo que viste en los capítulos 9 y 10: segmentar, emitir varias instrucciones, adelantarse. La memoria principal se hizo enorme y barata, pero una celda de DRAM sigue siendo un capacitor que hay que leer con cuidado, y eso tarda casi lo mismo que hace treinta años.</p><p>En 1995, William Wulf y Sally McKee bautizaron el problema en un artículo breve, <i>Hitting the Memory Wall: Implications of the Obvious</i>. Supusieron que el rendimiento del procesador crecía un 80 % por año y la velocidad de la DRAM un 7 %, y calcularon que el promedio de ciclos por acceso a memoria pasaría de 1,52 en 2000 a 8,25 en 2005 y a 98,8 en 2010. Desde entonces se habla del <b>muro de la memoria</b> (<i>memory wall</i>): un punto en que el procesador pasa casi todo su tiempo esperando datos.</p><p>Hay dos medidas que no hay que confundir. La latencia dice cuánto tarda <b>un</b> dato. El <b>ancho de banda</b> (<i>bandwidth</i>) dice cuántos bytes por segundo llegan cuando se piden muchos seguidos. La DRAM moderna mejoró mucho en ancho de banda y poco en latencia: es como una autopista a la que le agregan carriles, pero cuya distancia no se acorta.</p></div></section>
+<section><h2>La biblioteca como analogía: el escritorio, el estante y el depósito</h2><div class="analogia"><b>Imagínalo así</b><p>Estudias en una biblioteca. El libro que lees está abierto sobre el escritorio: lo consultas en un segundo. Los que usaste esta semana están en el estante junto a tu mesa, a unos pasos. El resto de la colección está en el depósito del sótano: un bibliotecario baja a buscarlo y vuelve en unos minutos. Y lo que la biblioteca no tiene se pide a otra sede, en otra ciudad, y llega en días. Nadie pone toda la colección en el escritorio, porque no cabe; pero si cada vez que necesitas un libro lo tuvieras que pedir al sótano, no terminarías nunca. El truco es que, casi siempre, el libro que necesitas ya está en tu escritorio o en tu estante.</p></div><div class="prose"><p>La <b>jerarquía de memoria</b> (<i>memory hierarchy</i>) es esa biblioteca: varios niveles de memoria, cada uno más grande, más barato por byte y más lento que el de arriba. El procesador trabaja con el nivel más cercano, y cada nivel guarda copias de una parte del siguiente. Si el dato está en un nivel, es un <b>acierto</b> (<i>hit</i>); si no está y hay que bajar al siguiente, es un <b>fallo</b> (<i>miss</i>).</p></div><figure class="fig fig-esquema" id="11-diagrama-2"><div class="lienzo"><svg viewBox="0 0 860 356" style="min-width:680px" role="img" aria-label="La analogía de la biblioteca: el escritorio son los registros y la L1 (1 y 4 segundos si un ciclo durara un segundo), el estante junto a la mesa la L2 (12 s), la estantería de la sala la L3 (42 s), el depósito del sótano la RAM (unos 4 minutos), otra sede la SSD (3,5 días) y el archivo histórico el disco (algo más de un año)." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a11d2-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b t-m">LA BIBLIOTECA Y LA JERARQUÍA: CUÁNTO TARDA UN DATO SI UN CICLO DURARA UN SEGUNDO</text>
+<rect x="20" y="44" width="250" height="110" rx="10" class="c-tra"/>
+<text x="34" y="70" class="t t-b">Escritorio</text>
+<text x="34" y="94" class="t t-b k-tra">registros y L1</text>
+<text x="34" y="124" class="t t-mono t-b">1 s y 4 s</text>
+<text x="34" y="142" class="t t-s t-m">lo tienes a mano</text>
+<rect x="300" y="44" width="250" height="110" rx="10" class="c-red"/>
+<text x="314" y="70" class="t t-b">Estante junto a la mesa</text>
+<text x="314" y="94" class="t t-b k-red">caché L2</text>
+<text x="314" y="124" class="t t-mono t-b">12 s</text>
+<text x="314" y="142" class="t t-s t-m">a unos pasos</text>
+<rect x="580" y="44" width="250" height="110" rx="10" class="c-red"/>
+<text x="594" y="70" class="t t-b">Estantería de la sala</text>
+<text x="594" y="94" class="t t-b k-red">caché L3</text>
+<text x="594" y="124" class="t t-mono t-b">42 s</text>
+<text x="594" y="142" class="t t-s t-m">una caminata corta</text>
+<rect x="20" y="184" width="250" height="110" rx="10" class="c-fis"/>
+<text x="34" y="210" class="t t-b">Depósito del sótano</text>
+<text x="34" y="234" class="t t-b k-fis">RAM (DRAM)</text>
+<text x="34" y="264" class="t t-mono t-b">unos 4 min</text>
+<text x="34" y="282" class="t t-s t-m">baja el bibliotecario</text>
+<rect x="300" y="184" width="250" height="110" rx="10" class="d-inet"/>
+<text x="314" y="210" class="t t-b">Otra sede, otra ciudad</text>
+<text x="314" y="234" class="t t-b k-inet">SSD</text>
+<text x="314" y="264" class="t t-mono t-b">3,5 días</text>
+<text x="314" y="282" class="t t-s t-m">llega por correo</text>
+<rect x="580" y="184" width="250" height="110" rx="10" class="d-inet"/>
+<text x="594" y="210" class="t t-b">Archivo histórico</text>
+<text x="594" y="234" class="t t-b k-inet">disco</text>
+<text x="594" y="264" class="t t-mono t-b">algo más de un año</text>
+<text x="594" y="282" class="t t-s t-m">lo buscan en otra era</text>
+<path d="M20 326L820 326" class="ln" marker-end="url(#a11d2-m)"/>
+<text x="20" y="346" class="t t-s t-m">más cerca, más chico y más caro por libro</text>
+<text x="820" y="346" class="t t-s t-m" text-anchor="end">más lejos, más grande y más barato</text>
+</svg></div><figcaption><b>La biblioteca y la jerarquía.</b> Cada lugar de la biblioteca se empareja con un nivel de la memoria y con el tiempo que tardaría en llegar un dato si un ciclo del procesador durara un segundo: el escritorio son los registros (1 s) y la caché L1, la memoria pequeña y rápida más cercana al procesador (4 s); el estante junto a la mesa, la L2 (12 s); la estantería de la sala, la L3 (42 s); el depósito del sótano, la RAM (unos 4 minutos); otra sede de la biblioteca, el SSD (<i>Solid State Drive</i>, unidad de estado sólido; 3,5 días), y el archivo histórico, el disco (algo más de un año).</figcaption></figure><div class="prose"><p>Con esta organización, el procesador ve una memoria casi tan rápida como la de arriba y casi tan grande como la de abajo. Que lo consiga depende de una sola propiedad de los programas: la localidad.</p></div></section>
+<section><h2>Localidad temporal y espacial</h2><div class="prose"><p>Los programas no leen la memoria al azar. Tienen dos hábitos, que juntos se llaman el <b>principio de localidad</b> (<i>principle of locality</i>), estudiado por Peter Denning a fines de los años sesenta:</p><ul><li><b>Localidad temporal</b> (<i>temporal locality</i>): lo que se usó hace poco se volverá a usar pronto. Un bucle lee las mismas instrucciones en cada vuelta; una variable como <code>total</code> se lee y se escribe una y otra vez.</li><li><b>Localidad espacial</b> (<i>spatial locality</i>): si se usó una dirección, pronto se usarán las de al lado. Las instrucciones se ejecutan en orden, una tras otra, y los arreglos se recorren elemento por elemento.</li></ul><p>El programa de la lista tiene las dos. Sus 33 lecturas de instrucción tocan solo 8 direcciones distintas, de <code>0x00</code> a <code>0x1C</code>, y las 6 del bucle se repiten cinco veces: localidad temporal. Sus 5 lecturas de datos van a <code>0x100</code>, <code>0x104</code>, <code>0x108</code>, <code>0x10C</code> y <code>0x110</code>, cada una a 4 bytes de la anterior: localidad espacial.</p></div><figure class="fig fig-esquema" id="11-diagrama-3"><div class="lienzo"><svg viewBox="0 0 860 372" style="min-width:680px" role="img" aria-label="Los 38 accesos del programa de la lista en orden. Arriba, en morado, las 33 lecturas de instrucción entre 0x00 y 0x1C, con el mismo dibujo del bucle repetido cinco veces: localidad temporal. Abajo, en azul, las 5 lecturas de datos que suben de 0x100 a 0x110 de 4 en 4 bytes: localidad espacial." xmlns="http://www.w3.org/2000/svg">
+<text x="20" y="24" class="t t-xs t-b t-m">LOS 38 ACCESOS DEL PROGRAMA DE LA LISTA: DIRECCIÓN SEGÚN EL ORDEN</text>
+<rect x="80" y="42" width="760" height="160" rx="8" class="c-tra" style="opacity:.35"/>
+<rect x="80" y="232" width="760" height="108" rx="8" class="c-red" style="opacity:.35"/>
+<text x="74" y="194" class="t t-s t-mono t-m" text-anchor="end">0x00</text>
+<text x="74" y="174" class="t t-s t-mono t-m" text-anchor="end">0x04</text>
+<text x="74" y="154" class="t t-s t-mono t-m" text-anchor="end">0x08</text>
+<text x="74" y="134" class="t t-s t-mono t-m" text-anchor="end">0x0C</text>
+<text x="74" y="114" class="t t-s t-mono t-m" text-anchor="end">0x10</text>
+<text x="74" y="94" class="t t-s t-mono t-m" text-anchor="end">0x14</text>
+<text x="74" y="74" class="t t-s t-mono t-m" text-anchor="end">0x18</text>
+<text x="74" y="54" class="t t-s t-mono t-m" text-anchor="end">0x1C</text>
+<text x="74" y="334" class="t t-s t-mono t-m" text-anchor="end">0x100</text>
+<text x="74" y="311.5" class="t t-s t-mono t-m" text-anchor="end">0x104</text>
+<text x="74" y="289" class="t t-s t-mono t-m" text-anchor="end">0x108</text>
+<text x="74" y="266.5" class="t t-s t-mono t-m" text-anchor="end">0x10C</text>
+<text x="74" y="244" class="t t-s t-mono t-m" text-anchor="end">0x110</text>
+<circle cx="90.0" cy="190.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="110.0" cy="170.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="130.0" cy="150.0" r="5" class="c-tra" style="stroke-width:2"/>
+<rect x="145.0" y="325.0" width="10" height="10" class="c-red" style="stroke-width:2"/>
+<circle cx="170.0" cy="130.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="190.0" cy="110.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="210.0" cy="90.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="230.0" cy="70.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="250.0" cy="170.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="270.0" cy="150.0" r="5" class="c-tra" style="stroke-width:2"/>
+<rect x="285.0" y="302.5" width="10" height="10" class="c-red" style="stroke-width:2"/>
+<circle cx="310.0" cy="130.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="330.0" cy="110.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="350.0" cy="90.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="370.0" cy="70.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="390.0" cy="170.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="410.0" cy="150.0" r="5" class="c-tra" style="stroke-width:2"/>
+<rect x="425.0" y="280.0" width="10" height="10" class="c-red" style="stroke-width:2"/>
+<circle cx="450.0" cy="130.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="470.0" cy="110.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="490.0" cy="90.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="510.0" cy="70.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="530.0" cy="170.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="550.0" cy="150.0" r="5" class="c-tra" style="stroke-width:2"/>
+<rect x="565.0" y="257.5" width="10" height="10" class="c-red" style="stroke-width:2"/>
+<circle cx="590.0" cy="130.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="610.0" cy="110.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="630.0" cy="90.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="650.0" cy="70.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="670.0" cy="170.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="690.0" cy="150.0" r="5" class="c-tra" style="stroke-width:2"/>
+<rect x="705.0" y="235.0" width="10" height="10" class="c-red" style="stroke-width:2"/>
+<circle cx="730.0" cy="130.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="750.0" cy="110.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="770.0" cy="90.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="790.0" cy="70.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="810.0" cy="170.0" r="5" class="c-tra" style="stroke-width:2"/>
+<circle cx="830.0" cy="50.0" r="5" class="c-tra" style="stroke-width:2"/>
+<text x="830" y="60" class="t t-s t-b k-tra" text-anchor="end">temporal: el bucle 0x04–0x18 se repite 5 veces</text>
+<text x="830" y="252" class="t t-s t-b k-red" text-anchor="end">espacial: 0x100, 0x104, 0x108… de 4 en 4 bytes</text>
+<text x="90" y="362" class="t t-s t-m">acceso 1</text>
+<text x="830" y="362" class="t t-s t-m" text-anchor="end">acceso 38</text>
+<text x="460" y="362" class="t t-s t-m" text-anchor="middle">orden de los accesos →</text>
+</svg></div><figcaption><b>Los 38 accesos del programa de la lista, en el tiempo.</b> El eje horizontal es el orden de los accesos, del 1 al 38; el vertical, la dirección. Arriba, en morado, las lecturas de instrucción: el mismo dibujo se repite cinco veces porque el bucle vuelve a <code>0x04</code> (localidad temporal). Abajo, en azul, las cinco lecturas de la lista: suben de 4 en 4 bytes, de <code>0x100</code> a <code>0x110</code> (localidad espacial). Todo el programa toca 32 bytes de código y 20 de datos.</figcaption></figure><div class="prose"><p>La jerarquía explota cada hábito de una manera. Para la localidad temporal, guarda en el nivel rápido lo que se acaba de usar. Para la espacial, no trae un byte suelto sino un bloque entero con sus vecinos, la <b>línea de caché</b> (<i>cache line</i>), de 64 bytes en casi todos los procesadores actuales. Cuando el programa pide <code>lista[0]</code>, la caché trae también <code>lista[1]</code> a <code>lista[4]</code>, y las cuatro lecturas siguientes son aciertos. El <a href="12-la-cache.html">capítulo 12</a> cuenta cómo.</p><p>Un programa sin localidad, que salta por la memoria al azar, anula la jerarquía: cada acceso es un fallo y el procesador espera a la RAM todo el tiempo. El curso Algoritmos lo mide en su <a href="https://aaramirez.github.io/algoritmos/01-que-es-un-algoritmo.html" target="_blank" rel="noopener">capítulo 1</a>: sumar los mismos números en orden o en orden aleatorio hace las mismas operaciones, pero el recorrido al azar tarda unas cuatro veces más.</p></div></section>
+<section><h2>La pirámide: tamaño, latencia y costo de cada nivel</h2><div class="prose"><p>Cada nivel usa una tecnología distinta, y esa tecnología fija su tamaño, su velocidad y su precio:</p><ul><li>Los <b>registros</b> (<i>registers</i>) son biestables (<i>flip-flops</i>) dentro del procesador (<a href="05-circuitos-secuenciales.html">capítulo 5</a>): RV32I tiene 32 de 32 bits, 128 bytes en total. Se leen dentro del mismo ciclo.</li><li>Las <b>cachés</b> (<i>caches</i>) L1, L2 y L3 son <b>SRAM</b> (<i>Static Random Access Memory</i>, memoria estática de acceso aleatorio): seis transistores por bit, en el mismo chip que el procesador. Son rápidas y caras en área. La L1 está pegada a cada núcleo y viene en dos: una de instrucciones y otra de datos. La L2 suele ser de cada núcleo; la L3, compartida por todos.</li><li>La <b>memoria principal</b> (<i>main memory</i>) es <b>DRAM</b> (<i>Dynamic Random Access Memory</i>, memoria dinámica de acceso aleatorio): un transistor y un capacitor por bit, en módulos fuera del procesador. Es densa y barata, pero lenta y hay que refrescarla.</li><li>El <b>almacenamiento</b> (<i>storage</i>), el SSD o el disco, guarda los datos aunque se apague el equipo. Es miles de veces más lento que la RAM.</li></ul></div><figure class="fig fig-capas" id="11-diagrama-4"><div class="lienzo"><svg viewBox="0 0 860 400" style="min-width:680px" role="img" aria-label="Pirámide de siete niveles con tamaño y latencia: registros, 128 bytes, 0,25 ns; L1, 32 KB por núcleo, 1 ns; L2, 256 KB, 3 ns; L3, 8 MB compartida, 10,5 ns; DRAM, de 8 a 64 GB, 61,5 ns; SSD, de 0,5 a 4 TB, 75 microsegundos; disco, varios TB, 8 ms. Hacia arriba, más rápido y caro; hacia abajo, más grande y barato." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a11d4-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--muted)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b t-m">LA PIRÁMIDE DE LA MEMORIA: TAMAÑO TÍPICO Y LATENCIA DE REFERENCIA (I7-6700 A 4 GHZ)</text>
+<polygon points="420,40 540,40 570,82 390,82" class="c-tra"/>
+<text x="480" y="67" class="t t-b" text-anchor="middle">Registros</text>
+<text x="376" y="67" class="t t-s" text-anchor="end">128 bytes en RV32I</text>
+<text x="584" y="67" class="t t-s t-mono">0,25 ns · 1 ciclo</text>
+<polygon points="390,86 570,86 600,128 360,128" class="c-red"/>
+<text x="480" y="113" class="t t-b" text-anchor="middle">Caché L1</text>
+<text x="346" y="113" class="t t-s" text-anchor="end">32 KB por núcleo</text>
+<text x="614" y="113" class="t t-s t-mono">1 ns · 4 ciclos</text>
+<polygon points="360,132 600,132 630,174 330,174" class="c-red"/>
+<text x="480" y="159" class="t t-b" text-anchor="middle">Caché L2</text>
+<text x="316" y="159" class="t t-s" text-anchor="end">256 KB por núcleo</text>
+<text x="644" y="159" class="t t-s t-mono">3 ns · 12 ciclos</text>
+<polygon points="330,178 630,178 660,220 300,220" class="c-red"/>
+<text x="480" y="205" class="t t-b" text-anchor="middle">Caché L3</text>
+<text x="286" y="205" class="t t-s" text-anchor="end">8 MB compartida</text>
+<text x="674" y="205" class="t t-s t-mono">10,5 ns · 42 ciclos</text>
+<polygon points="300,224 660,224 690,266 270,266" class="c-fis"/>
+<text x="480" y="251" class="t t-b" text-anchor="middle">Memoria principal (DRAM)</text>
+<text x="256" y="251" class="t t-s" text-anchor="end">8 a 64 GB</text>
+<text x="704" y="251" class="t t-s t-mono">61,5 ns · 246 ciclos</text>
+<polygon points="270,270 690,270 720,312 240,312" class="d-inet"/>
+<text x="480" y="297" class="t t-b" text-anchor="middle">SSD</text>
+<text x="226" y="297" class="t t-s" text-anchor="end">0,5 a 4 TB</text>
+<text x="734" y="297" class="t t-s t-mono">75 µs</text>
+<polygon points="240,316 720,316 750,358 210,358" class="d-inet"/>
+<text x="480" y="343" class="t t-b" text-anchor="middle">Disco magnético</text>
+<text x="196" y="343" class="t t-s" text-anchor="end">varios TB</text>
+<text x="764" y="343" class="t t-s t-mono">8 ms</text>
+<path d="M40 360L40 60" class="ln" marker-end="url(#a11d4-m)"/>
+<text x="52" y="70" class="t t-s t-m">más rápido</text>
+<text x="52" y="86" class="t t-s t-m">más caro por byte</text>
+<text x="52" y="350" class="t t-s t-m">más grande</text>
+<text x="52" y="366" class="t t-s t-m">más barato</text>
+<text x="20" y="390" class="t t-s t-m">SRAM en el chip (registros y cachés) · DRAM en módulos · flash y disco: no se borran al apagar</text>
+</svg></div><figcaption><b>La pirámide de la memoria.</b> Cada franja es un nivel, del más pequeño y rápido arriba al más grande y lento abajo. A la izquierda, el tamaño típico en un equipo de escritorio como el Core i7-6700 (32 KB de L1 de datos por núcleo, 256 KB de L2, 8 MB de L3 compartida, y gigabytes de RAM y terabytes de SSD o disco). A la derecha, la latencia de referencia del curso. La flecha de la izquierda resume el intercambio: hacia arriba, más rápido y más caro por byte; hacia abajo, más grande y más barato.</figcaption></figure><div class="prose"><p>Las proporciones importan más que los números exactos. De un nivel de caché al siguiente, el tamaño crece unas 8 a 32 veces y la latencia unas 3 a 4 veces. Entre la L3 y la RAM la latencia salta 6 veces; entre la RAM y el SSD, más de mil, y entre el SSD y el disco, unas cien.</p><p>¿Quién decide qué va en cada nivel? Depende del nivel. Los registros los reparte el compilador (<a href="https://aaramirez.github.io/compiladores/temario.html" target="_blank" rel="noopener">Compiladores</a>). Las cachés las maneja el hardware solo, sin que el programa lo sepa: por eso se dice que son <b>transparentes</b> (<i>transparent</i>). Entre la RAM y el disco manda el sistema operativo, con la memoria virtual (<a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>).</p></div><div class="practica"><div class="practica-title"><span class="tag">En la terminal</span><h3>Mira los tamaños de caché de tu procesador</h3></div><p>Vas a preguntarle al sistema cuántas cachés tiene tu procesador, de qué nivel y de qué tamaño. Es una consulta de solo lectura.</p><div class="cmds"><div class="cmd-tabs" role="tablist" aria-label="Sistema operativo"><button type="button" role="tab" data-so="win">Windows</button><button type="button" role="tab" data-so="mac">macOS</button><button type="button" role="tab" data-so="linux">Linux</button></div><div class="cmd-panel" role="tabpanel" data-so="win"><p class="cmd-nota">Windows (PowerShell)</p><div class="cmd-l"><code>Get-CimInstance Win32_CacheMemory | Select-Object Purpose, InstalledSize, Associativity, CacheType</code><button type="button" class="copiar">Copiar</button></div><div class="cmd-l"><code>Get-CimInstance Win32_Processor | Select-Object Name, NumberOfCores, L2CacheSize, L3CacheSize</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="mac"><div class="cmd-l"><code>sysctl hw.l1icachesize hw.l1dcachesize hw.l2cachesize hw.cachelinesize</code><button type="button" class="copiar">Copiar</button></div></div><div class="cmd-panel" role="tabpanel" data-so="linux"><div class="cmd-l"><code>lscpu --caches</code><button type="button" class="copiar">Copiar</button></div></div></div><ol class="steps"><li><span>Anota el tamaño de cada nivel. En Windows, <code>InstalledSize</code> viene en KB y suma las cachés de todos los núcleos: en un Core i7-6700 de 4 núcleos aparecen dos L1 de 128 KB (<code>CacheType</code> 3 es de instrucciones y 4 de datos), una L2 de 1.024 KB y una L3 de 8.192 KB. Divide L1 y L2 entre el número de núcleos.</span></li><li><span>En macOS, los valores vienen en bytes. En los procesadores Apple con núcleos de rendimiento y de eficiencia, <code>sysctl hw.perflevel0</code> muestra los de los primeros.</span></li><li><span>En Linux, <code>lscpu --caches</code> muestra una fila por caché, con <code>ONE-SIZE</code> (el tamaño de una) y <code>ALL-SIZE</code> (la suma de todas).</span></li></ol><p><b>Qué observar:</b> cuántas veces más grande es cada nivel que el anterior. En el i7-6700, la L2 de un núcleo (256 KB) es 8 veces la L1 de datos (32 KB), y la L3 (8 MB) es 32 veces la L2. Tu procesador puede tener otros tamaños, pero el escalón se repite: cada nivel varias veces mayor que el de arriba. Guarda estos números: el laboratorio de la montaña de la memoria los muestra como escalones.</p></div></section>
+<section><h2>DRAM por dentro: bancos, filas abiertas y DDR</h2><div class="prose"><p>Viste en el <a href="05-circuitos-secuenciales.html">capítulo 5</a> que una celda de DRAM es un capacitor que se descarga y que hay que refrescar cada 64 ms. Lo que importa ahora es cómo se organizan miles de millones de esas celdas, porque esa organización explica por qué la latencia es tan alta y por qué no siempre es la misma.</p><p>Un chip de DRAM está dividido en <b>bancos</b> (<i>banks</i>): matrices independientes de filas y columnas. Un chip DDR4 (<i>Double Data Rate</i>, doble tasa de datos, en su cuarta generación) de los más comunes tiene 16 bancos, agrupados en 4 grupos. Para leer, el chip no puede tomar un bit suelto de la matriz: primero copia una <b>fila</b> (<i>row</i>) completa, de 512 bytes a 2 KB según el chip, a un <b>búfer de fila</b> (<i>row buffer</i>) hecho de amplificadores. Esa lectura descarga los capacitores, así que la fila hay que reescribirla al cerrarla. Después se eligen las columnas que se quieren dentro del búfer.</p><p>El que da las órdenes es el <b>controlador de memoria</b> (<i>memory controller</i>), que hoy vive dentro del procesador. Habla con el chip con tres comandos principales:</p><ol class="steps"><li><span><b>ACTIVATE</b>: abre una fila del banco y la copia al búfer. Tarda <span class="math">t_{RCD}</span> (<i>RAS to CAS delay</i>), el retardo entre la señal que elige la fila (RAS, <i>Row Address Strobe</i>) y la que elige la columna (CAS, <i>Column Address Strobe</i>).</span></li><li><span><b>READ</b>: elige una columna del búfer y la envía. Los datos empiezan a salir después de la <b>latencia CAS</b>, <span class="math">t_{CL}</span> (<i>CAS latency</i>).</span></li><li><span><b>PRECHARGE</b>: cierra la fila, la devuelve a la matriz y deja el banco listo para abrir otra. Tarda <span class="math">t_{RP}</span> (<i>row precharge time</i>).</span></li></ol></div><figure class="fig fig-flujo" id="11-diagrama-5"><div class="lienzo"><svg viewBox="0 0 860 484" style="min-width:680px" role="img" aria-label="Diagrama de secuencia entre el controlador de memoria y un banco de DRAM DDR4-2400 15-15-15: ACTIVATE abre la fila 37 en 12,5 ns, READ pide una columna y tras la latencia CAS de 12,5 ns llega una ráfaga de 64 bytes; una segunda lectura en la misma fila solo paga 12,5 ns; para otra fila hay que hacer PRECHARGE (12,5 ns) y ACTIVATE. Costos: banco cerrado 25 ns, fila abierta 12,5 ns, otra fila abierta 37,5 ns." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a11d5-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-red)"/></marker><marker id="a11d5-f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b t-m">UNA LECTURA DE DRAM, COMANDO POR COMANDO (DDR4-2400, TIEMPOS 15-15-15 = 12,5 NS CADA UNO)</text>
+<rect x="60" y="40" width="180" height="44" rx="8" class="c-tra"/>
+<text x="150" y="60" class="t t-b" text-anchor="middle">Controlador de memoria</text>
+<text x="150" y="76" class="t t-s t-m" text-anchor="middle">dentro del procesador</text>
+<rect x="430" y="40" width="180" height="44" rx="8" class="c-fis"/>
+<text x="520" y="60" class="t t-b" text-anchor="middle">Banco de DRAM</text>
+<text x="520" y="76" class="t t-s t-m" text-anchor="middle">filas + búfer de fila</text>
+<path d="M150 84L150 470" class="vida"/>
+<path d="M520 84L520 470" class="vida"/>
+<path d="M150 112L518 112" class="ln s-red" style="stroke-width:2" marker-end="url(#a11d5-r)"/>
+<text x="335" y="105" class="t t-s t-b" text-anchor="middle">① ACTIVATE fila 37</text>
+<text x="335" y="127" class="t t-s t-m" text-anchor="middle">copia la fila al búfer · tRCD 12,5 ns</text>
+<path d="M150 172L518 172" class="ln s-red" style="stroke-width:2" marker-end="url(#a11d5-r)"/>
+<text x="335" y="165" class="t t-s t-b" text-anchor="middle">② READ columna 5</text>
+<text x="335" y="187" class="t t-s t-m" text-anchor="middle">latencia CAS · tCL 12,5 ns</text>
+<path d="M520 222L152 222" class="ln s-fis" style="stroke-width:2" marker-end="url(#a11d5-f)"/>
+<text x="335" y="215" class="t t-s t-b" text-anchor="middle">③ ráfaga: 8 × 8 bytes = 64 bytes</text>
+<text x="335" y="237" class="t t-s t-m" text-anchor="middle">una línea de caché en 3,3 ns</text>
+<path d="M150 282L518 282" class="ln s-red" style="stroke-width:2" marker-end="url(#a11d5-r)"/>
+<text x="335" y="275" class="t t-s t-b" text-anchor="middle">④ READ columna 9 (misma fila)</text>
+<text x="335" y="297" class="t t-s t-m" text-anchor="middle">acierto de fila: solo tCL</text>
+<path d="M150 342L518 342" class="ln s-red" style="stroke-width:2" marker-end="url(#a11d5-r)"/>
+<text x="335" y="335" class="t t-s t-b" text-anchor="middle">⑤ PRECHARGE</text>
+<text x="335" y="357" class="t t-s t-m" text-anchor="middle">cierra la fila · tRP 12,5 ns</text>
+<path d="M150 402L518 402" class="ln s-red" style="stroke-width:2" marker-end="url(#a11d5-r)"/>
+<text x="335" y="395" class="t t-s t-b" text-anchor="middle">⑥ ACTIVATE fila 12</text>
+<text x="335" y="417" class="t t-s t-m" text-anchor="middle">abre la nueva fila · tRCD</text>
+<path d="M520 452L152 452" class="ln s-fis" style="stroke-width:2" marker-end="url(#a11d5-f)"/>
+<text x="335" y="445" class="t t-s t-b" text-anchor="middle">⑦ READ y datos</text>
+<text x="335" y="467" class="t t-s t-m" text-anchor="middle">conflicto de fila: 37,5 ns en total</text>
+<rect x="640" y="100" width="200" height="132" rx="6" class="c-red" style="opacity:.8"/>
+<text x="740" y="164" class="t t-s t-b" text-anchor="middle">banco cerrado</text>
+<text x="740" y="181" class="t t-mono t-b k-red" text-anchor="middle">25 ns</text>
+<rect x="640" y="262" width="200" height="38" rx="6" class="c-red" style="opacity:.8"/>
+<text x="740" y="279" class="t t-s t-b" text-anchor="middle">fila abierta</text>
+<text x="740" y="296" class="t t-mono t-b k-red" text-anchor="middle">12,5 ns</text>
+<rect x="640" y="330" width="200" height="140" rx="6" class="c-red" style="opacity:.8"/>
+<text x="740" y="398" class="t t-s t-b" text-anchor="middle">otra fila abierta</text>
+<text x="740" y="415" class="t t-mono t-b k-red" text-anchor="middle">37,5 ns</text>
+</svg></div><figcaption><b>Una lectura de DRAM, comando por comando.</b> A la izquierda, el controlador de memoria del procesador; a la derecha, un banco de un chip DDR4-2400 con tiempos 15-15-15. ① ACTIVATE copia la fila 37 al búfer de fila (12,5 ns). ② READ pide una columna y, tras la latencia CAS (12,5 ns), ③ llega la ráfaga de 64 bytes. ④ Una segunda lectura en la misma fila, ya abierta, solo paga la latencia CAS. ⑤ Para leer otra fila hay que cerrar la actual con PRECHARGE (12,5 ns) y ⑥ abrir la nueva. A la derecha, el costo de cada caso: fila abierta 12,5 ns, banco cerrado 25 ns, otra fila abierta 37,5 ns.</figcaption></figure><div class="prose"><p>Las cifras salen de la etiqueta del módulo. Un módulo <b>DDR4-2400 15-15-15</b> transfiere 2.400 millones de datos por segundo con un reloj de 1.200 MHz: <b>DDR</b> quiere decir que envía un dato en cada flanco del reloj, el de subida y el de bajada. Los tres 15 son <span class="math">t_{CL}</span>, <span class="math">t_{RCD}</span> y <span class="math">t_{RP}</span> contados en ciclos de ese reloj: 15 ciclos de 0,833 ns son 12,5 ns cada uno. Entonces:</p><ul><li>si la fila ya está abierta (<b>acierto de fila</b>, <i>row hit</i>), el dato tarda 12,5 ns;</li><li>si el banco está cerrado, 12,5 + 12,5 = 25 ns;</li><li>si hay otra fila abierta (<b>conflicto de fila</b>, <i>row conflict</i>), 37,5 ns.</li></ul><p>A eso se suma el viaje por el procesador: pasar por las cachés, que fallen todas y llegar al controlador. Por eso la latencia total medida es de unos 60 ns aunque el chip responda en 12,5. Y cada lectura entrega una <b>ráfaga</b> (<i>burst</i>) de 8 transferencias de 8 bytes, 64 bytes: justo una línea de caché, en 3,3 ns. Un canal da 2.400 millones × 8 bytes = 19,2 GB/s de ancho de banda; un equipo con dos canales, el doble. El recorrido completo de una lectura, de la caché a la memoria principal y de vuelta, tiene su diagrama de flujo en el <a href="12-la-cache.html">capítulo 12</a>.</p><p>Dos ideas se desprenden. La primera: la latencia de la DRAM depende del orden de los accesos. Recorrer la memoria en orden mantiene la fila abierta y encadena aciertos de fila; saltar al azar provoca conflictos. La segunda: los fabricantes suben la tasa de datos en cada generación (DDR5 llega a 6.400 millones por segundo y más, con 32 bancos por chip), pero los tiempos en nanosegundos casi no bajan, porque los números de la etiqueta suben al mismo ritmo que el reloj. Es el muro de la memoria visto desde el chip.</p></div></section>
+<section><h2>Almacenamiento: disco magnético y memoria flash (el SSD visto por el sistema operativo está en Sistemas operativos)</h2><div class="prose"><p>Debajo de la RAM está el almacenamiento, que no se borra al apagar. Hay dos tecnologías, y las dos son mucho más lentas que la DRAM por razones distintas.</p><p>El <b>disco duro</b> (<i>hard disk drive</i>, HDD) guarda los bits como zonas magnetizadas en platos que giran. Una cabeza montada en un brazo lee y escribe. Para leer un sector, el brazo tiene que moverse hasta la pista correcta, la <b>búsqueda</b> (<i>seek</i>), y después esperar a que el sector pase por debajo, la <b>latencia rotacional</b> (<i>rotational latency</i>). Un disco de 7.200 revoluciones por minuto da una vuelta cada 8,33 ms, así que en promedio espera media vuelta: 4,17 ms. Sumando la búsqueda, leer un bloque en una posición nueva del disco cuesta del orden de <b>8 ms</b>. Una vez que la cabeza está en su lugar, leer en orden es rápido; saltar es carísimo. El primer disco comercial, el IBM 350 del sistema RAMAC (1956), guardaba unos 5 millones de caracteres en 50 platos.</p><p>La <b>memoria flash</b> (<i>flash memory</i>) no tiene partes móviles: guarda carga eléctrica en transistores con una compuerta aislada, que la retienen sin energía. Un <b>SSD</b> junta muchos chips flash con un controlador. La flash NAND se lee y se escribe por <b>páginas</b> (<i>pages</i>) de unos kilobytes, pero solo se borra por <b>bloques</b> (<i>blocks</i>) de cientos de páginas, y cada bloque aguanta un número limitado de borrados. Por eso el controlador del SSD lleva su propio software, que decide dónde escribir y reparte el desgaste.</p></div><figure class="fig fig-esquema" id="11-diagrama-6"><div class="lienzo"><svg viewBox="0 0 860 434" style="min-width:680px" role="img" aria-label="A la izquierda, un disco visto desde arriba con sus pistas, un sector resaltado y el brazo con la cabeza: una lectura en una posición nueva suma la búsqueda y la latencia rotacional, media vuelta de 4,17 ms a 7.200 rpm, unos 8 ms en total. A la derecha, un bloque de flash NAND dividido en 32 páginas, 13 escritas: se lee y se escribe por página y se borra por bloque; un SSD NVMe de ejemplo lee 4 KB en 75 microsegundos." xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="a11d6-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--c-fis)"/></marker></defs>
+<text x="20" y="24" class="t t-xs t-b t-m">DISCO MAGNÉTICO Y MEMORIA FLASH</text>
+<circle cx="200" cy="190" r="130" class="caja"/>
+<circle cx="200" cy="190" r="105" class="caja"/>
+<circle cx="200" cy="190" r="80" class="caja"/>
+<circle cx="200" cy="190" r="55" class="caja"/>
+<circle cx="200" cy="190" r="18" class="c-fis"/>
+<path d="M280 182A80 80 0 0 0 257 126" class="ln s-apl" style="stroke-width:7;opacity:.8"/>
+<text x="296" y="132" class="t t-s t-b k-apl">sector</text>
+<path d="M380 330L280 210" class="ln" style="stroke-width:6"/>
+<circle cx="380" cy="330" r="10" class="caja"/>
+<text x="400" y="356" class="t t-s t-m" text-anchor="middle">brazo y cabeza</text>
+<path d="M63.7 140.4A145 145 0 0 1 162.5 49.9" class="ln s-fis" style="stroke-width:2" marker-end="url(#a11d6-m)"/>
+<text x="40" y="362" class="t t-s t-b">7.200 rpm: una vuelta cada 8,33 ms</text>
+<text x="40" y="380" class="t t-s">① búsqueda: mover el brazo a la pista</text>
+<text x="40" y="398" class="t t-s">② latencia rotacional: media vuelta, 4,17 ms</text>
+<text x="40" y="420" class="t t-b k-fis">Leer en una posición nueva: unos 8 ms</text>
+<text x="500" y="48" class="t t-s t-b">un bloque de flash NAND = muchas páginas</text>
+<rect x="500" y="60" width="76" height="28" rx="4" class="c-enl"/>
+<text x="538" y="79" class="t t-s t-mono" text-anchor="middle">pág. 0</text>
+<rect x="582" y="60" width="76" height="28" rx="4" class="c-enl"/>
+<text x="620" y="79" class="t t-s t-mono" text-anchor="middle">pág. 1</text>
+<rect x="664" y="60" width="76" height="28" rx="4" class="c-enl"/>
+<text x="702" y="79" class="t t-s t-mono" text-anchor="middle">pág. 2</text>
+<rect x="746" y="60" width="76" height="28" rx="4" class="c-enl"/>
+<text x="784" y="79" class="t t-s t-mono" text-anchor="middle">pág. 3</text>
+<rect x="500" y="94" width="76" height="28" rx="4" class="c-enl"/>
+<text x="538" y="113" class="t t-s t-mono" text-anchor="middle">pág. 4</text>
+<rect x="582" y="94" width="76" height="28" rx="4" class="c-enl"/>
+<text x="620" y="113" class="t t-s t-mono" text-anchor="middle">pág. 5</text>
+<rect x="664" y="94" width="76" height="28" rx="4" class="c-enl"/>
+<text x="702" y="113" class="t t-s t-mono" text-anchor="middle">pág. 6</text>
+<rect x="746" y="94" width="76" height="28" rx="4" class="c-enl"/>
+<text x="784" y="113" class="t t-s t-mono" text-anchor="middle">pág. 7</text>
+<rect x="500" y="128" width="76" height="28" rx="4" class="c-enl"/>
+<text x="538" y="147" class="t t-s t-mono" text-anchor="middle">pág. 8</text>
+<rect x="582" y="128" width="76" height="28" rx="4" class="c-enl"/>
+<text x="620" y="147" class="t t-s t-mono" text-anchor="middle">pág. 9</text>
+<rect x="664" y="128" width="76" height="28" rx="4" class="c-enl"/>
+<text x="702" y="147" class="t t-s t-mono" text-anchor="middle">pág. 10</text>
+<rect x="746" y="128" width="76" height="28" rx="4" class="c-enl"/>
+<text x="784" y="147" class="t t-s t-mono" text-anchor="middle">pág. 11</text>
+<rect x="500" y="162" width="76" height="28" rx="4" class="c-enl"/>
+<text x="538" y="181" class="t t-s t-mono" text-anchor="middle">pág. 12</text>
+<rect x="582" y="162" width="76" height="28" rx="4" class="caja"/>
+<text x="620" y="181" class="t t-s t-mono" text-anchor="middle">pág. 13</text>
+<rect x="664" y="162" width="76" height="28" rx="4" class="caja"/>
+<text x="702" y="181" class="t t-s t-mono" text-anchor="middle">pág. 14</text>
+<rect x="746" y="162" width="76" height="28" rx="4" class="caja"/>
+<text x="784" y="181" class="t t-s t-mono" text-anchor="middle">pág. 15</text>
+<rect x="500" y="196" width="76" height="28" rx="4" class="caja"/>
+<text x="538" y="215" class="t t-s t-mono" text-anchor="middle">pág. 16</text>
+<rect x="582" y="196" width="76" height="28" rx="4" class="caja"/>
+<text x="620" y="215" class="t t-s t-mono" text-anchor="middle">pág. 17</text>
+<rect x="664" y="196" width="76" height="28" rx="4" class="caja"/>
+<text x="702" y="215" class="t t-s t-mono" text-anchor="middle">pág. 18</text>
+<rect x="746" y="196" width="76" height="28" rx="4" class="caja"/>
+<text x="784" y="215" class="t t-s t-mono" text-anchor="middle">pág. 19</text>
+<rect x="500" y="230" width="76" height="28" rx="4" class="caja"/>
+<text x="538" y="249" class="t t-s t-mono" text-anchor="middle">pág. 20</text>
+<rect x="582" y="230" width="76" height="28" rx="4" class="caja"/>
+<text x="620" y="249" class="t t-s t-mono" text-anchor="middle">pág. 21</text>
+<rect x="664" y="230" width="76" height="28" rx="4" class="caja"/>
+<text x="702" y="249" class="t t-s t-mono" text-anchor="middle">pág. 22</text>
+<rect x="746" y="230" width="76" height="28" rx="4" class="caja"/>
+<text x="784" y="249" class="t t-s t-mono" text-anchor="middle">pág. 23</text>
+<rect x="500" y="264" width="76" height="28" rx="4" class="caja"/>
+<text x="538" y="283" class="t t-s t-mono" text-anchor="middle">pág. 24</text>
+<rect x="582" y="264" width="76" height="28" rx="4" class="caja"/>
+<text x="620" y="283" class="t t-s t-mono" text-anchor="middle">pág. 25</text>
+<rect x="664" y="264" width="76" height="28" rx="4" class="caja"/>
+<text x="702" y="283" class="t t-s t-mono" text-anchor="middle">pág. 26</text>
+<rect x="746" y="264" width="76" height="28" rx="4" class="caja"/>
+<text x="784" y="283" class="t t-s t-mono" text-anchor="middle">pág. 27</text>
+<rect x="500" y="298" width="76" height="28" rx="4" class="caja"/>
+<text x="538" y="317" class="t t-s t-mono" text-anchor="middle">pág. 28</text>
+<rect x="582" y="298" width="76" height="28" rx="4" class="caja"/>
+<text x="620" y="317" class="t t-s t-mono" text-anchor="middle">pág. 29</text>
+<rect x="664" y="298" width="76" height="28" rx="4" class="caja"/>
+<text x="702" y="317" class="t t-s t-mono" text-anchor="middle">pág. 30</text>
+<rect x="746" y="298" width="76" height="28" rx="4" class="caja"/>
+<text x="784" y="317" class="t t-s t-mono" text-anchor="middle">pág. 31</text>
+<text x="500" y="350" class="t t-s t-m">verde: páginas escritas; blanco: libres</text>
+<text x="500" y="380" class="t t-s">se lee y se escribe por página</text>
+<text x="500" y="398" class="t t-s">se borra solo el bloque entero</text>
+<text x="500" y="420" class="t t-b k-enl">SSD NVMe de ejemplo: lectura de 4 KB en 75 µs</text>
+</svg></div><figcaption><b>Disco magnético y memoria flash.</b> A la izquierda, el disco visto desde arriba: el plato con sus pistas, la cabeza sobre el brazo y las dos esperas de una lectura, la búsqueda (mover el brazo a la pista) y la latencia rotacional (esperar el sector; media vuelta a 7.200 rpm son 4,17 ms). A la derecha, un bloque de flash dividido en páginas: se lee y se escribe una página, pero para reescribir hay que borrar el bloque entero. Abajo, las latencias de referencia: unos 8 ms para el disco y 75 µs para leer 4 KB de un SSD NVMe (<i>Non-Volatile Memory Express</i>, la conexión rápida de los SSD actuales) de ejemplo.</figcaption></figure><div class="prose"><p>Un SSD actual con interfaz NVMe, como el Seagate Nytro 5550 de su hoja de datos pública, lee 4 KB en <b>75 µs</b> de promedio cuando recibe un pedido a la vez. Escribe más rápido, 12 µs, porque el dato queda primero en un búfer interno y el controlador lo pasa a la flash después. Es unas cien veces más rápido que el disco, pero sigue a más de mil veces de la RAM. Cómo los usa el sistema operativo (colas, planificación de la entrada y salida, nivelación del desgaste y el aviso TRIM, con que el sistema le dice al SSD qué bloques ya no usa) es tema de <a href="https://aaramirez.github.io/sistemas-operativos/temario.html" target="_blank" rel="noopener">Sistemas operativos</a>.</p></div></section>
+<section><h2>Los números que todo programador debería conocer</h2><div class="prose"><p>En 2001, Peter Norvig incluyó en su ensayo <i>Teach Yourself Programming in Ten Years</i> una tabla de tiempos aproximados de un PC: leer de la L1, 0,5 ns; de la L2, 7 ns; de la memoria principal, 100 ns; buscar una posición nueva en el disco, 8 ms. Años después, Jeff Dean, de Google, la popularizó en sus charlas, y circula desde entonces como «los números que todo programador debería conocer» (<i>latency numbers every programmer should know</i>). Los valores exactos envejecieron, pero las proporciones siguen valiendo, y conocerlas permite estimar sin medir.</p><p>El curso fija sus propias latencias de referencia con fuentes públicas: el Intel Core i7-6700 (Skylake) a 4 GHz, su frecuencia turbo, medido por 7-cpu.com para los niveles del procesador, la hoja de datos del SSD Seagate Nytro 5550 y la cifra de Norvig para el disco. Los demás capítulos usan estos mismos valores.</p><div class="tbl"><table><thead><tr><th>Nivel</th><th>Latencia</th><th>Ciclos a 4 GHz</th><th>Si un ciclo durara 1 segundo</th></tr></thead><tbody><tr><td>Registro</td><td>0,25 ns</td><td>1</td><td>1 segundo</td></tr><tr><td>Caché L1</td><td>1 ns</td><td>4</td><td>4 segundos</td></tr><tr><td>Caché L2</td><td>3 ns</td><td>12</td><td>12 segundos</td></tr><tr><td>Caché L3</td><td>10,5 ns</td><td>42</td><td>42 segundos</td></tr><tr><td>DRAM</td><td>61,5 ns</td><td>246</td><td>4 minutos</td></tr><tr><td>SSD (lectura de 4 KB)</td><td>75 µs</td><td>300.000</td><td>3,5 días</td></tr><tr><td>Disco (posición nueva)</td><td>8 ms</td><td>32 millones</td><td>algo más de un año</td></tr></tbody></table></div><p>En 7-cpu.com, la DRAM aparece como 42 ciclos más 51 ns: los 42 ciclos son el camino por dentro del procesador, que se acorta si el reloj sube, y los 51 ns son la memoria, que no. Por eso un procesador más rápido espera <b>más ciclos</b> por el mismo dato. El laboratorio lo deja comprobar.</p></div><div class="lab" id="11-lab-1"><div class="lab-title"><span class="tag">Laboratorio</span><h3>Escala humana: si un ciclo durara un segundo, cuánto tardaría cada nivel de la jerarquía</h3></div><p class="hint">Elige un nivel y mira cuánto tarda en ciclos y en tiempo humano. Después mueve la frecuencia del procesador: los niveles de caché, que van al ritmo del reloj, no cambian en ciclos; la RAM, el SSD y el disco cuestan cada vez más ciclos.</p><style>
+[id="11-lab-1"] .c11a-svg{width:100%;height:auto;display:block;background:var(--paper);border-radius:8px}
+[id="11-lab-1"] .c11a-svg text{font-family:var(--f-display);fill:var(--ink)}
+[id="11-lab-1"] .c11a-svg .m{fill:var(--muted)}
+[id="11-lab-1"] .c11a-svg .mono{font-family:var(--f-mono)}
+[id="11-lab-1"] .c11a-svg g.fila{cursor:pointer}
+</style>
+<div class="ctls">
+  <label class="ctl">Frecuencia del procesador <output id="c11a-f-o">4,0 GHz</output><input id="c11a-f" type="range" min="10" max="50" step="1" value="40" aria-label="Frecuencia del procesador en décimas de GHz"></label>
+</div>
+<div class="btns" role="group" aria-label="Nivel de la jerarquía" id="c11a-niv"></div>
+<svg class="c11a-svg" id="c11a-svg" viewBox="0 0 640 300" role="img" aria-label="Barras en escala logarítmica con los ciclos que cuesta cada nivel de la jerarquía, del registro al disco"></svg>
+<div class="readout texto" id="c11a-out" aria-live="polite"></div></div><div class="prose"><p>Los números de la tabla salen de mediciones como la del segundo laboratorio. La técnica es la <b>persecución de punteros</b> (<i>pointer chasing</i>): se arma una cadena en un arreglo, donde cada elemento guarda la posición del siguiente en orden aleatorio, y se recorre. Cada lectura depende de la anterior, así que el procesador no puede adelantarse, y el tiempo por paso es la latencia del nivel donde cabe el arreglo. Si el arreglo cabe en la L1, cada paso es rápido; cuando deja de caber, el tiempo sube de escalón.</p></div><div class="lab" id="11-lab-2"><div class="lab-title"><span class="tag">Laboratorio</span><h3>La montaña de la memoria: recorre arreglos de 1 KB a 1 GB en tu navegador y mira los escalones de latencia donde se acaba cada nivel de caché</h3></div><p class="hint">Elige el tamaño máximo y pulsa «Medir en mi navegador». Tu navegador recorre cadenas de punteros en arreglos cada vez más grandes y dibuja el tiempo por acceso. La línea punteada es la escalera que predice la tabla de referencia; las marcas verticales son los tamaños de L1, L2 y L3 del i7-6700. Compara tus escalones con los tamaños que encontraste en la práctica.</p><style>
+[id="11-lab-2"] canvas{width:100%;display:block;border-radius:8px;background:var(--paper)}
+</style>
+<div class="ctls">
+  <label class="ctl">Tamaño máximo del arreglo <output id="c11b-max-o">64 MB</output><input id="c11b-max" type="range" min="4" max="20" step="1" value="16" aria-label="Tamaño máximo del arreglo, de 16 KB a 1 GB"></label>
+</div>
+<div class="btns">
+  <button type="button" class="primary" id="c11b-medir">Medir en mi navegador</button>
+  <button type="button" id="c11b-borrar">Borrar la medición</button>
+</div>
+<canvas id="c11b-c" role="img" aria-label="Tiempo por acceso en nanosegundos según el tamaño del arreglo, de 1 KB al máximo elegido, con la escalera de referencia del i7-6700 en línea punteada"></canvas>
+<div class="legend"><span><i style="background:var(--c-apl)"></i>medido en tu navegador</span><span><i style="background:var(--muted)"></i>referencia (i7-6700: L1 32 KB, L2 256 KB, L3 8 MB)</span></div>
+<div class="readout texto" id="c11b-out" aria-live="polite"></div></div><div class="prose"><p>Tu curva no será tan limpia como la de referencia. JavaScript agrega su propio costo por paso, el navegador mide el tiempo con una precisión reducida a propósito, y en los arreglos grandes aparece un costo extra: la traducción de direcciones virtuales, que tiene su propia caché, la TLB (<i>Translation Lookaside Buffer</i>, búfer de traducción de direcciones; <a href="13-interrupciones-y-privilegios.html">capítulo 13</a>). Pero los escalones suelen verse, y su altura relativa se parece a la de la tabla.</p></div><div class="caso"><b>Un caso real</b><p>Wulf y McKee predijeron en 1995 que hacia 2010 un procesador gastaría en promedio casi 100 ciclos por acceso a memoria. No pasó, y no porque la DRAM se haya acelerado: la latencia en nanosegundos apenas bajó. Lo que cambió fue el resto de la jerarquía. Las cachés crecieron de unos pocos kilobytes a decenas de megabytes de L3; los procesadores aprendieron a ejecutar fuera de orden (<a href="10-paralelismo-de-instrucciones.html">capítulo 10</a>) y a seguir trabajando mientras esperan un fallo; y los <b>precargadores</b> (<i>prefetchers</i>) del hardware detectan recorridos regulares y piden las líneas antes de que el programa las necesite. El muro sigue ahí, como muestra la figura del comienzo, pero la jerarquía lo esconde para los programas con buena localidad. Los que saltan por la memoria lo siguen sintiendo entero: en muchos servidores de bases de datos y de análisis, buena parte de los ciclos se pierden esperando a la RAM.</p></div></section>
+<section><h2>La idea clave</h2><div class="prose"><p>El procesador se aceleró mucho más que la memoria: hoy un dato de la RAM cuesta unos 246 ciclos, el <b>muro de la memoria</b>. La <b>jerarquía de memoria</b> lo esconde con varios niveles, cada uno más grande y más lento que el anterior: registros (0,25 ns), L1 (1 ns), L2 (3 ns), L3 (10,5 ns), DRAM (61,5 ns), SSD (75 µs) y disco (8 ms). Funciona porque los programas tienen <b>localidad temporal</b>, reusan lo que acaban de tocar, y <b>localidad espacial</b>, usan lo que está al lado. El programa de la lista hace 38 accesos pero solo toca 8 instrucciones y 5 palabras vecinas: si esas pocas líneas están cerca del procesador, casi todos los accesos son aciertos. El siguiente capítulo construye esa caché.</p></div></section>
+<section><h2>Pruébate</h2><div class="quiz"><h3>Pruébate</h3><details><summary>¿Por qué el procesador de un ciclo del capítulo 8 no podría funcionar con una memoria real a 4 GHz?</summary><p>Porque supone que la memoria responde dentro del ciclo, y una lectura de DRAM tarda unos 61,5 ns, 246 ciclos de 0,25 ns. El ciclo tendría que durar 246 veces más, o el procesador tendría que esperar.</p></details><details><summary>¿Qué localidad aprovecha una caché al traer una línea de 64 bytes en lugar de 4? ¿Y al guardar lo que se acaba de usar?</summary><p>La línea entera aprovecha la localidad espacial (los vecinos se usarán pronto); guardar lo reciente aprovecha la localidad temporal (se volverá a usar).</p></details><details><summary>En el programa de la lista, ¿cuántos accesos a memoria hay y cuántas direcciones distintas tocan?</summary><p>38 accesos (33 lecturas de instrucción y 5 de datos) sobre 8 direcciones de código y 5 de datos.</p></details><details><summary>Un módulo DDR4-3200 tiene tiempos 22-22-22. ¿Cuánto tarda un acierto de fila?</summary><p>Su reloj es de 1.600 MHz (la mitad de 3.200 millones de transferencias), así que un ciclo dura 0,625 ns, y 22 ciclos son 13,75 ns: casi lo mismo que el DDR4-2400 15-15-15 (12,5 ns), aunque su etiqueta parezca más lenta.</p></details><details><summary>Si el reloj del procesador sube de 4 a 5 GHz, ¿cuántos ciclos cuesta la DRAM de la tabla?</summary><p>42 ciclos más 51 ns × 5 GHz = 42 + 255 = 297 ciclos, frente a 246 a 4 GHz. La memoria cuesta más ciclos cuanto más rápido es el procesador.</p></details><details><summary>¿Por qué un disco magnético castiga tanto los accesos al azar?</summary><p>Porque cada salto exige mover el brazo a otra pista y esperar a que el sector pase por debajo de la cabeza: unos 8 ms entre búsqueda y rotación. Leer en orden evita casi todas esas esperas.</p></details></div></section>
+<section><h2>Para investigar</h2><div class="investiga"><h3>Para investigar</h3><p class="hint">Estas preguntas no se responden en el capítulo: búscalas por tu cuenta.</p><ol><li>¿Qué es la memoria HBM (<i>High Bandwidth Memory</i>) y por qué la usan las GPU y los aceleradores de IA en lugar de módulos DDR?<small>Pista: busca «HBM stacked DRAM through-silicon via bandwidth».</small></li><li>¿Qué diferencia hay entre una memoria flash SLC, MLC, TLC y QLC, y cómo cambia su durabilidad?<small>Pista: busca «NAND bits per cell endurance program erase cycles».</small></li><li>¿Qué es la memoria persistente que ofrecía Intel Optane y por qué se dejó de fabricar?</li><li>¿Qué es un módulo de memoria con ECC (<i>Error-Correcting Code</i>) y qué errores corrige?<small>Pista: busca «ECC memory SECDED Hamming».</small></li><li>¿Cómo reparte el controlador las direcciones entre canales, rangos (<i>ranks</i>) y bancos, lo que se llama entrelazado (<i>interleaving</i>), y por qué un módulo de dos rangos puede rendir más que uno de un rango?<small>Pista: busca «DRAM address mapping channel rank bank interleaving».</small></li></ol></div></section>
+<section><h2>Para saber más</h2><div class="vids"><span>Para saber más</span><a class="vid" href="https://akkadia.org/drepper/cpumemory.pdf" target="_blank" rel="noopener">What Every Programmer Should Know About Memory <small>el informe de Ulrich Drepper (2007) sobre la DRAM, las cachés y cómo programar para ellas, en inglés</small></a><a class="vid" href="https://www.7-cpu.com/cpu/Skylake.html" target="_blank" rel="noopener">Intel Skylake en 7-cpu.com <small>las latencias medidas del procesador de referencia del curso, en inglés</small></a><a class="vid" href="https://norvig.com/21-days.html" target="_blank" rel="noopener">Teach Yourself Programming in Ten Years <small>el ensayo de Peter Norvig con la tabla de latencias, en inglés</small></a><a class="vid" href="https://colin-scott.github.io/personal_website/research/interactive_latency.html" target="_blank" rel="noopener">Latency numbers every programmer should know <small>la lista de latencias con un deslizador por año, en inglés</small></a><a class="vid" href="https://pages.cs.wisc.edu/~remzi/OSTEP/file-disks.pdf" target="_blank" rel="noopener">Hard Disk Drives, en Operating Systems: Three Easy Pieces <small>el capítulo gratuito de Remzi y Andrea Arpaci-Dusseau sobre el disco, en inglés</small></a></div></section>
+<label class="got"><input type="checkbox" id="got"> Lo tengo claro</label>
+<nav class="pager" id="pager" aria-label="Capítulo anterior y siguiente"></nav>
+</main>
+</div>
+<footer><span>Generado, editado y curado por <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">Alexander A. Ramírez M.</a></span><span>El contenido se comparte bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-SA 4.0, Atribución/Reconocimiento-CompartirIgual 4.0 Internacional</a>.</span><span>© 2002–<span data-anio>2026</span> Alexander A. Ramírez M. · <a href="https://www.linkedin.com/in/alexander-ramirez-morales/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aaramirez" target="_blank" rel="noopener">GitHub</a></span><script>document.querySelectorAll('[data-anio]').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script></footer>
+</div>
+<script src="assets/lab.js"></script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-1"]');
+  const $=id=>raiz.querySelector('#c11a-'+id);
+  const nf=(n,d)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+  /* Latencias de referencia del curso: 7-cpu.com (i7-6700), Seagate Nytro 5550, Norvig. ciclos fijos + ns fijos */
+  const N=[
+    {k:'registro',nom:'Registro',cic:1,ns:0,lugar:'el libro que tienes en la mano',col:'--c-tra'},
+    {k:'l1',nom:'Caché L1',cic:4,ns:0,lugar:'abrir el libro que está sobre el escritorio',col:'--c-red'},
+    {k:'l2',nom:'Caché L2',cic:12,ns:0,lugar:'estirar la mano al estante junto a la mesa',col:'--c-red'},
+    {k:'l3',nom:'Caché L3',cic:42,ns:0,lugar:'caminar hasta la estantería de la sala',col:'--c-red'},
+    {k:'dram',nom:'DRAM',cic:42,ns:51,lugar:'esperar a que el bibliotecario baje al depósito',col:'--c-fis'},
+    {k:'ssd',nom:'SSD',cic:0,ns:75000,lugar:'pedir el libro a otra sede de la biblioteca',col:'--d-inet'},
+    {k:'disco',nom:'Disco',cic:0,ns:8e6,lugar:'pedirlo al archivo histórico',col:'--d-inet'}];
+  let sel=4;
+  const humano=s=>{
+    if(s<60)return nf(s,s<10?1:0)+' segundos';
+    if(s<3600)return nf(s/60,1)+' minutos';
+    if(s<86400)return nf(s/3600,1)+' horas';
+    if(s<86400*60)return nf(s/86400,1)+' días';
+    if(s<86400*365)return nf(s/86400/30.4,1)+' meses';
+    return nf(s/86400/365,1)+' años';};
+  const real=ns=>ns<1000?nf(ns,ns<10?2:1)+' ns':ns<1e6?nf(ns/1000,ns<1e4?1:0)+' µs':nf(ns/1e6,1)+' ms';
+  const comp=r=>Math.abs(r-1)<1e-9?'':r<1?' Es '+nf(1/r,0)+' veces más rápido que la L1.':' Frente a la L1, es '+nf(r,r<10?1:0)+' veces más lento.';
+  const btns=$('niv');
+  N.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n.nom;b.setAttribute('aria-pressed',i===sel?'true':'false');
+    b.addEventListener('click',()=>{sel=i;dibujar();});btns.appendChild(b);});
+  function dibujar(){
+    const f=+$('f').value/10;$('f-o').textContent=nf(f,1)+' GHz';
+    const ciclo=1/f; /* ns */
+    const datos=N.map(n=>{const ns=n.cic*ciclo+n.ns;return {ns,c:ns/ciclo};});
+    btns.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===sel?'true':'false'));
+    const x0=150,x1=430,lmax=9; /* log10 de 1 a 1e9 ciclos */
+    const X=c=>x0+(x1-x0)*Math.log10(Math.max(c,1))/lmax;
+    let s='<text x="'+x0+'" y="16" class="m" style="font-size:11px">ciclos (escala logarítmica)</text><text x="'+(x1+90)+'" y="16" class="m" style="font-size:11px">si 1 ciclo = 1 s</text>';
+    for(let e=0;e<=lmax;e+=3){const x=X(Math.pow(10,e));s+='<line x1="'+x+'" y1="24" x2="'+x+'" y2="280" style="stroke:var(--grid)"/><text x="'+x+'" y="294" text-anchor="middle" class="m mono" style="font-size:10px">'+({0:'1',3:'mil',6:'millón',9:'mil millones'})[e]+'</text>';}
+    N.forEach((n,i)=>{const y=30+i*36,d=datos[i],w=Math.max(X(d.c)-x0,3),on=i===sel;
+      s+='<g class="fila" data-i="'+i+'"><rect x="0" y="'+(y-4)+'" width="640" height="34" style="fill:'+(on?'var(--accent-soft)':'transparent')+'"/>'+
+        '<text x="8" y="'+(y+12)+'" style="font-size:13px" font-weight="'+(on?700:500)+'">'+n.nom+'</text><text x="8" y="'+(y+26)+'" class="m mono" style="font-size:10px">'+real(d.ns)+'</text>'+
+        '<rect x="'+x0+'" y="'+(y+2)+'" width="'+w+'" height="20" rx="3" style="fill:var('+n.col+');opacity:'+(on?1:.55)+'"/>'+
+        '<text x="'+(x0+w+5)+'" y="'+(y+17)+'" class="mono" style="font-size:11px">'+nf(d.c,0)+'</text>'+
+        '<text x="'+(x1+90)+'" y="'+(y+17)+'" style="font-size:12px" font-weight="'+(on?700:400)+'">'+humano(d.c)+'</text></g>';});
+    $('svg').innerHTML=s;
+    $('svg').querySelectorAll('g.fila').forEach(g=>g.addEventListener('click',()=>{sel=+g.dataset.i;dibujar();}));
+    const n=N[sel],d=datos[sel];
+    let extra='';
+    if(n.ns>0&&n.cic>0)extra=' La DRAM son 42 ciclos dentro del procesador más 51 ns de la memoria: al subir el reloj, los 51 ns valen más ciclos. A '+nf(f,1)+' GHz son '+nf(d.c,0)+' ciclos'+(Math.abs(f-4)<1e-9?'.':'; a 4,0 GHz eran 246.');
+    else if(n.ns>0)extra=' Su tiempo está fijo en nanosegundos: un procesador más rápido lo espera más ciclos.';
+    else extra=' Las cachés van al ritmo del reloj: cuestan los mismos '+n.cic+' ciclos a cualquier frecuencia, aunque en nanosegundos se acorten.';
+    $('out').innerHTML='<span><b>'+n.nom+'</b>: '+real(d.ns)+', es decir, '+nf(d.c,0)+' ciclos de '+nf(1/f,3)+' ns. Si un ciclo durara un segundo, tardaría <b>'+humano(d.c)+'</b>, como '+n.lugar+'.'+extra+comp(d.c/datos[1].c)+'</span>';
+  }
+  $('f').addEventListener('input',dibujar);
+  dibujar();
+})();
+</script>
+<script>
+(function(){
+  const raiz=document.querySelector('[id="11-lab-2"]');
+  const $=id=>raiz.querySelector('#c11b-'+id);
+  const {tok,canvasWidget}=window.Lab;
+  const nf=(n,d)=>{const s=Math.abs(n).toFixed(d).split('.');s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (n<0?'−':'')+s.join(',');};
+  const tam=e=>e<10?(1<<e)+' KB':e<20?(1<<(e-10))+' MB':(1<<(e-20))+' GB'; /* e: exponente sobre 1 KB */
+  const ref=e=>e<=5?1:e<=8?3:e<=13?10.5:61.5; /* ns, 7-cpu.com i7-6700 */
+  const TOPE_PASOS=2000000, TOPE_MS=40, BLOQUE=5000;  /* tope de repeticiones y de tiempo por tamaño */
+  let med=[], corriendo=false, sinReloj=false, aviso='';
+  const emax=()=>+$('max').value;
+  const graf=canvasWidget($('c'),w=>w<520?0.8:0.48,(ctx,w,h)=>{
+    ctx.clearRect(0,0,w,h);
+    const p={l:46,r:12,t:14,b:30},pw=w-p.l-p.r,ph=h-p.t-p.b,E=emax();
+    const vals=med.filter(m=>m.ns!=null).map(m=>m.ns);
+    const ymax=Math.max(70,...vals)*1.1;
+    const X=e=>p.l+pw*e/E,Y=v=>p.t+ph-ph*Math.min(v,ymax)/ymax;
+    ctx.font='11px '+tok('--f-mono');ctx.strokeStyle=tok('--grid');ctx.fillStyle=tok('--muted');ctx.lineWidth=1;
+    const paso=ymax>150?50:ymax>80?20:10;
+    ctx.textAlign='right';ctx.textBaseline='middle';
+    for(let v=0;v<=ymax;v+=paso){ctx.beginPath();ctx.moveTo(p.l,Y(v));ctx.lineTo(p.l+pw,Y(v));ctx.stroke();ctx.fillText(v+' ns',p.l-4,Y(v));}
+    ctx.textAlign='center';ctx.textBaseline='top';
+    const marcas=E>12?[0,5,10,15,20]:[0,2,4,6,8,10,12];
+    marcas.filter(e=>e<=E).forEach(e=>ctx.fillText(tam(e),X(e),p.t+ph+6));
+    /* niveles de referencia */
+    [[5,'L1'],[8,'L2'],[13,'L3']].forEach(([e,t])=>{if(e>E)return;ctx.strokeStyle=tok('--line');ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(X(e+0.5),p.t);ctx.lineTo(X(e+0.5),p.t+ph);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=tok('--muted');ctx.textAlign='center';ctx.fillText(t,X(e+0.5),p.t);});
+    ctx.strokeStyle=tok('--muted');ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();
+    for(let e=0;e<=E;e++){const y=Y(ref(e));if(e===0)ctx.moveTo(X(0),y);else{ctx.lineTo(X(e-0.5),Y(ref(e-1)));ctx.lineTo(X(e-0.5),y);}if(e===E)ctx.lineTo(X(e),y);}
+    ctx.stroke();ctx.setLineDash([]);
+    const pts=med.filter(m=>m.ns!=null);
+    if(pts.length){ctx.strokeStyle=tok('--c-apl');ctx.lineWidth=2.5;ctx.beginPath();pts.forEach((m,i)=>{i?ctx.lineTo(X(m.e),Y(m.ns)):ctx.moveTo(X(m.e),Y(m.ns));});ctx.stroke();
+      ctx.fillStyle=tok('--c-apl');pts.forEach(m=>{ctx.beginPath();ctx.arc(X(m.e),Y(m.ns),4,0,7);ctx.fill();});}
+  });
+  /* Arma una cadena aleatoria con un puntero por línea de 64 bytes (16 enteros) y la recorre. */
+  function medir(e){
+    const bytes=1024*Math.pow(2,e),lineas=bytes/64;
+    const a=new Int32Array(bytes/4),orden=new Int32Array(lineas);
+    for(let i=0;i<lineas;i++)orden[i]=i;
+    for(let i=lineas-1;i>0;i--){const j=Math.floor(Math.random()*i);const t=orden[i];orden[i]=orden[j];orden[j]=t;} /* Sattolo: un solo ciclo */
+    for(let i=0;i<lineas;i++)a[orden[i]*16]=orden[(i+1)%lineas]*16;
+    let q=orden[0]*16;
+    const cal=Math.min(lineas,200000);for(let i=0;i<cal;i++)q=a[q]; /* calentar */
+    let pasos=0;const t0=performance.now();let dt=0;
+    while(pasos<TOPE_PASOS){for(let i=0;i<BLOQUE;i++)q=a[q];pasos+=BLOQUE;dt=performance.now()-t0;if(dt>=TOPE_MS)break;}
+    if(q<0)aviso='?';
+    return dt>0?{ns:dt*1e6/pasos,pasos}:{ns:null,pasos};
+  }
+  function informe(){
+    const E=emax();$('max-o').textContent=tam(E);
+    const pts=med.filter(m=>m.ns!=null);
+    let s;
+    if(corriendo)s='Midiendo '+tam(med.length)+' de '+tam(E)+'… ('+med.length+' de '+(E+1)+' tamaños)';
+    else if(sinReloj&&!pts.length)s='Tu navegador no avanzó el reloj durante la medición (pasa en navegadores sin interfaz o con la precisión del reloj reducida). Cada tamaño se detuvo en el tope de '+nf(TOPE_PASOS,0)+' pasos. La línea punteada muestra la escalera que se esperaba.';
+    else if(!pts.length)s='Pulsa «Medir en mi navegador». Se miden '+(E+1)+' tamaños, de 1 KB a '+tam(E)+', cada uno hasta '+TOPE_MS+' ms o '+nf(TOPE_PASOS,0)+' pasos. Con tamaños grandes tarda unos segundos.';
+    else{const a=pts[0],b=pts[pts.length-1];
+      s='Con '+tam(a.e)+', cada acceso tardó '+nf(a.ns,1)+' ns; con '+tam(b.e)+', '+nf(b.ns,1)+' ns: '+nf(b.ns/a.ns,1)+' veces más. Busca los saltos de la curva: cada uno marca un nivel de caché que se acabó. La referencia del i7-6700 sube de 1 a 3, 10,5 y 61,5 ns. Tus números incluyen el costo de JavaScript y, en los arreglos grandes, el de la TLB (Translation Lookaside Buffer, el búfer de traducción de direcciones).'+aviso;}
+    $('out').innerHTML='<span>'+s+'</span>';graf();
+  }
+  $('max').addEventListener('input',()=>{if(!corriendo){med=med.filter(m=>m.e<=emax());}informe();});
+  $('borrar').addEventListener('click',()=>{if(corriendo)return;med=[];sinReloj=false;aviso='';informe();});
+  $('medir').addEventListener('click',()=>{
+    if(corriendo)return;corriendo=true;med=[];sinReloj=false;aviso='';$('medir').disabled=true;const E=emax();
+    try{medir(3);}catch(err){} /* calienta el compilador de JavaScript antes de medir */
+    let e=0;const sig=()=>{
+      if(e>E){corriendo=false;$('medir').disabled=false;informe();return;}
+      try{const r=medir(e);if(r.ns==null)sinReloj=true;med.push({e,ns:r.ns});}
+      catch(err){corriendo=false;$('medir').disabled=false;aviso=' Tu navegador no dio memoria para '+tam(e)+': la medición se detuvo ahí.';informe();return;}
+      e++;informe();setTimeout(sig,15);};
+    informe();setTimeout(sig,30);});
+  informe();
+})();
+</script>
+</body>
+</html>
