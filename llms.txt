@@ -1,0 +1,37 @@
+# Arquitectura del computador
+
+> De la compuerta lógica al procesador, la memoria y el conjunto de instrucciones, hasta donde empieza el sistema operativo, con un computador que se arma en la página desde la compuerta NAND.
+
+Curso visual e interactivo de Alexander A. Ramírez M., con licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.es). Sitio: https://aaramirez.github.io/arquitectura-del-computador/
+
+Cada página tiene su versión en Markdown (el mismo nombre con .md). El curso entero en un solo archivo: https://aaramirez.github.io/arquitectura-del-computador/curso-completo.md
+
+## Tabla de contenido
+
+- [Tabla de contenido](https://aaramirez.github.io/arquitectura-del-computador/temario.md)
+
+## Parte 1 · Del bit a la compuerta
+
+- [01. Qué hay dentro](https://aaramirez.github.io/arquitectura-del-computador/01-que-hay-dentro.md)
+- [02. Representar información](https://aaramirez.github.io/arquitectura-del-computador/02-representar-informacion.md)
+- [03. Compuertas lógicas](https://aaramirez.github.io/arquitectura-del-computador/03-compuertas-logicas.md)
+- [04. Circuitos combinacionales](https://aaramirez.github.io/arquitectura-del-computador/04-circuitos-combinacionales.md)
+- [05. Circuitos secuenciales](https://aaramirez.github.io/arquitectura-del-computador/05-circuitos-secuenciales.md)
+
+## Parte 2 · El procesador
+
+- [06. Conjunto de instrucciones](https://aaramirez.github.io/arquitectura-del-computador/06-conjunto-de-instrucciones.md)
+- [07. Funciones y pila](https://aaramirez.github.io/arquitectura-del-computador/07-funciones-y-pila.md)
+- [08. Ruta de datos](https://aaramirez.github.io/arquitectura-del-computador/08-ruta-de-datos.md)
+- [09. Segmentación](https://aaramirez.github.io/arquitectura-del-computador/09-segmentacion.md)
+- [10. Paralelismo de instrucciones](https://aaramirez.github.io/arquitectura-del-computador/10-paralelismo-de-instrucciones.md)
+
+## Parte 3 · La memoria
+
+- [11. Jerarquía de memoria](https://aaramirez.github.io/arquitectura-del-computador/11-jerarquia-de-memoria.md)
+- [12. La caché](https://aaramirez.github.io/arquitectura-del-computador/12-la-cache.md)
+
+## Parte 4 · La frontera y el chip de hoy
+
+- [13. Interrupciones y privilegios](https://aaramirez.github.io/arquitectura-del-computador/13-interrupciones-y-privilegios.md)
+- [14. Multinúcleo y energía](https://aaramirez.github.io/arquitectura-del-computador/14-multinucleo-y-energia.md)
